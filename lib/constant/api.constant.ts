@@ -1,0 +1,9 @@
+const prefix = "";
+
+export const ApiPath = {
+  PROFILE: `${prefix}/profile`,
+  AUTH: `${prefix}/auth`,
+  FACILITY: `${prefix}/facility`,
+  BATCH: `${prefix}/batch`,
+  INDUSTRY: `${prefix}/industry`,
+};

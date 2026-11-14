@@ -1,0 +1,14 @@
+import { fa } from 'zod/locales';
+const routeLv1 = {
+  dashboard: '/dashboard',
+};
+export const RouteConstant = {
+  login: {
+    route: '/login',
+  },
+  dashboard: {
+    route: routeLv1.dashboard,
+    facility: `${routeLv1.dashboard}/facility`,
+    dailyReport: `${routeLv1.dashboard}/daily-report`,
+  },
+};

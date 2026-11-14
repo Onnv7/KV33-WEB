@@ -1,0 +1,50 @@
+import { ModalTabs } from '../../../../../../components/ui/modal-tabs';
+import { StatisticGroup } from './statistics-component';
+import { StatisticFacilityTab } from './statistics-facility-tab';
+import { StatisticsIndustryTab } from './statistics-industry-tab';
+import { StatisticsChartTab } from './statistics-chart-tab';
+
+export function FacilityStatisticalDetailsModal({
+  batchId,
+  open,
+  onClose,
+  detailGroups,
+}: {
+  batchId: string;
+  open: boolean;
+  onClose: () => void;
+  detailGroups: StatisticGroup[];
+}) {
+  return (
+    <ModalTabs
+      open={open}
+      onClose={onClose}
+      title="Chi tiết thống kê cơ sở"
+      maxWidth="max-w-6xl"
+      defaultTab="detail"
+      tabs={[
+        {
+          key: 'detail',
+          label: 'Thống kê chi tiết',
+          content: (
+            <div className="space-y-4">
+              {detailGroups.map((group) => (
+                <StatisticFacilityTab key={group.title} group={group} />
+              ))}
+            </div>
+          ),
+        },
+        {
+          key: 'industry',
+          label: 'Thống kê lĩnh vực',
+          content: <StatisticsIndustryTab batchId={batchId} />,
+        },
+        {
+          key: 'chart',
+          label: 'Biểu đồ',
+          content: <StatisticsChartTab batchId={batchId} />,
+        },
+      ]}
+    />
+  );
+}
