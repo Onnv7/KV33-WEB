@@ -4,8 +4,8 @@ import { saveAs } from 'file-saver';
 import {
   OwnerType,
   ownerTypeMap,
-  FacilityClassification,
-  facilityClassificationMap,
+  FacilityAppendix,
+  facilityAppendixMap,
   FireSafetyApprovalStatus,
   approvalStatusMap,
   facilityStatusMap,
@@ -45,27 +45,39 @@ class ExcelService {
     { header: 'Tên cơ sở *', key: 'name', width: 30 },
     { header: 'Loại chủ sở hữu *', key: 'ownerType', width: 22 },
     { header: 'Mã hồ sơ PC07 *', key: 'pc07RecordCode', width: 22 },
+
     {
       header: 'Mã trung tâm chỉ huy (13 số) *',
       key: 'commandCenterCode',
       width: 27,
     },
+    {
+      header: 'Đã khai báo CSDL trung tâm chỉ huy?',
+      key: 'isDbDeclared',
+      width: 30,
+    },
+    {
+      header: 'Đã cam kết truyền tin?',
+      key: 'isTransmissionCommitted',
+      width: 25,
+    },
+    {
+      header: 'Đã lắp đặt thiết bị truyền tin?',
+      key: 'hasInstalledTransmission',
+      width: 30,
+    },
+
     { header: 'Tên đường *', key: 'streetName', width: 22 },
     { header: 'Khu phố *', key: 'neighborhood', width: 18 },
     { header: 'Phường *', key: 'ward', width: 20 },
     { header: 'Năm thành lập *', key: 'establishedYear', width: 16 },
     { header: 'Phụ lục II *', key: 'appendixII', width: 25 },
     { header: 'Thuộc Phụ lục III? *', key: 'appendixIII', width: 22 },
-    { header: 'Thuộc Phụ lục IV? *', key: 'appendixIV', width: 22 },
+    { header: 'Thuộc Phụ lục VII? *', key: 'appendixVII', width: 22 },
     {
       header: 'Tình trạng thẩm duyệt, nghiệm thu',
       key: 'fireSafetyApprovalStatus',
       width: 35,
-    },
-    {
-      header: 'Thuộc diện mua bảo hiểm cháy, nổ bắt buộc? *',
-      key: 'subjectToInsurance',
-      width: 42,
     },
     { header: 'Lĩnh vực hoạt động *', key: 'field', width: 35 },
     { header: 'Ngành nghề hoạt động *', key: 'industry', width: 45 },
@@ -163,8 +175,8 @@ class ExcelService {
     );
 
     const appendixIIOptions = [
-      FacilityClassification.APPENDIX_2_GROUP_1,
-      FacilityClassification.APPENDIX_2_GROUP_2,
+      FacilityAppendix.APPENDIX_2_GROUP_1,
+      FacilityAppendix.APPENDIX_2_GROUP_2,
     ];
 
     this.addLookupList(
@@ -173,7 +185,7 @@ class ExcelService {
       5,
       'AppendixII',
       appendixIIOptions.map((value) => ({
-        label: facilityClassificationMap[value],
+        label: facilityAppendixMap[value],
         value,
       })),
       'AppendixIILabels',
@@ -401,17 +413,20 @@ class ExcelService {
       name: 'Kho hàng A',
       ownerType: ownerTypeMap[OwnerType.ORGANIZATION],
       pc07RecordCode: 'PC07-001',
+
       commandCenterCode: '1234567890123',
+      isDbDeclared: 'Có',
+      isTransmissionCommitted: 'Có',
+      hasInstalledTransmission: 'Không',
+
       streetName: 'Đường số 1',
       neighborhood: 'Khu phố 1',
       ward: 'Dĩ An',
       establishedYear: 2020,
-      appendixII:
-        facilityClassificationMap[FacilityClassification.APPENDIX_2_GROUP_1],
+      appendixII: facilityAppendixMap[FacilityAppendix.APPENDIX_2_GROUP_1],
       appendixIII: 'Không',
-      appendixIV: 'Không',
+      appendixVII: 'Không',
       fireSafetyApprovalStatus: '',
-      subjectToInsurance: 'Có',
       field: sampleField?.name ?? '',
       industry: sampleIndustry?.name ?? '',
       numberOfFloors: 1,
@@ -433,10 +448,15 @@ class ExcelService {
 
     worksheet.getColumn('C').numFmt = '@';
     worksheet.getColumn('D').numFmt = '@';
-    worksheet.getColumn('H').numFmt = '0';
-    worksheet.getColumn('P').numFmt = '0';
-    worksheet.getColumn('Q').numFmt = '#,##0.##';
-    worksheet.getColumn('R').numFmt = '#,##0.##';
+
+    worksheet.getColumn('E').numFmt = '@';
+    worksheet.getColumn('F').numFmt = '@';
+    worksheet.getColumn('G').numFmt = '@';
+
+    worksheet.getColumn('K').numFmt = '0';
+    worksheet.getColumn('S').numFmt = '0';
+    worksheet.getColumn('T').numFmt = '#,##0.##';
+    worksheet.getColumn('U').numFmt = '#,##0.##';
 
     const headerRow = worksheet.getRow(1);
 
@@ -483,7 +503,7 @@ class ExcelService {
 
     worksheet.autoFilter = {
       from: 'A1',
-      to: 'T501',
+      to: 'W501',
     };
   }
 
@@ -492,31 +512,39 @@ class ExcelService {
     industryGroups: GetIndustryListResponse[],
   ): void {
     this.addDropdown(worksheet, 'B', 'OwnerTypeLabels');
-    this.addDropdown(worksheet, 'G', 'WardLabels');
-    this.addDropdown(worksheet, 'I', 'AppendixIILabels');
-    this.addDropdown(worksheet, 'J', 'YesNoLabels');
-    this.addDropdown(worksheet, 'K', 'YesNoLabels');
+    this.addDropdown(worksheet, 'I', 'WardLabels');
+    this.addDropdown(worksheet, 'K', 'AppendixIILabels');
+
+    // Trung tâm chỉ huy
+    this.addDropdown(worksheet, 'E', 'YesNoLabels', true);
+    this.addDropdown(worksheet, 'F', 'YesNoLabels', true);
+    this.addDropdown(worksheet, 'G', 'YesNoLabels', true);
+
+    // Phụ lục III, VII
+    this.addDropdown(worksheet, 'L', 'YesNoLabels');
+    this.addDropdown(worksheet, 'M', 'YesNoLabels');
 
     this.addApprovalStatusDropdown(worksheet);
 
-    this.addDropdown(worksheet, 'M', 'YesNoLabels');
-    this.addDropdown(worksheet, 'N', 'FieldLabels');
-    // S: Trạng thái hoạt động
-    this.addDropdown(worksheet, 'S', 'FacilityStatusLabels');
+    // Lĩnh vực
+    this.addDropdown(worksheet, 'P', 'FieldLabels');
 
-    // T: Trạng thái hồ sơ
-    this.addDropdown(worksheet, 'T', 'FacilityRecordStatusLabels');
+    // Trạng thái hoạt động
+    this.addDropdown(worksheet, 'U', 'FacilityStatusLabels');
+
+    // Trạng thái hồ sơ
+    this.addDropdown(worksheet, 'V', 'FacilityRecordStatusLabels');
 
     this.addDependentIndustryDropdown(worksheet, industryGroups);
   }
 
   private addApprovalStatusDropdown(worksheet: ExcelJS.Worksheet): void {
     for (let row = 2; row <= MAX_ROWS; row++) {
-      worksheet.getCell(`L${row}`).dataValidation = {
+      worksheet.getCell(`O${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: [
-          `=INDIRECT(IF($J${row}="Có","ApprovalStatusLabels","EmptyLabels"))`,
+          `=INDIRECT(IF($L${row}="Có","ApprovalStatusLabels","EmptyLabels"))`,
         ],
         showErrorMessage: true,
         errorStyle: 'stop',
@@ -566,10 +594,10 @@ class ExcelService {
       const formula =
         `=INDIRECT("IND_"&INDEX(` +
         `'${LOOKUP_SHEET_NAME}'!$M$2:$M$${lastFieldRow},` +
-        `MATCH(N${row},` +
+        `MATCH(P${row},` +
         `'${LOOKUP_SHEET_NAME}'!$K$2:$K$${lastFieldRow},0)))`;
 
-      worksheet.getCell(`O${row}`).dataValidation = {
+      worksheet.getCell(`Q${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: [formula],
@@ -693,12 +721,14 @@ class ExcelService {
       ['2. Các cột có dấu * là thông tin bắt buộc.'],
       ['3. Các trường có danh sách lựa chọn phải chọn giá trị trong dropdown.'],
       ['4. Mã trung tâm chỉ huy phải gồm đúng 13 chữ số.'],
-      ['5. Phụ lục II bắt buộc chọn một trong hai nhóm.'],
-      ['6. Phụ lục III và Phụ lục IV chọn Có hoặc Không.'],
       [
-        '7. Tình trạng thẩm duyệt, nghiệm thu chỉ áp dụng khi cơ sở thuộc Phụ lục III.',
+        '5. Các trường "Đã khai báo CSDL trung tâm chỉ huy", "Đã cam kết truyền tin" và "Đã lắp đặt thiết bị truyền tin" chọn Có hoặc Không; có thể để trống nếu chưa có thông tin.',
       ],
-      ['8. Thuộc diện mua bảo hiểm cháy, nổ bắt buộc: chọn Có hoặc Không.'],
+      ['6. Phụ lục II bắt buộc chọn một trong hai nhóm.'],
+      ['7. Phụ lục III và Phụ lục VII chọn Có hoặc Không.'],
+      [
+        '8. Tình trạng thẩm duyệt, nghiệm thu chỉ áp dụng khi cơ sở thuộc Phụ lục III.',
+      ],
       [
         '9. Chọn lĩnh vực trước, sau đó chọn ngành nghề tương ứng với lĩnh vực đó.',
       ],

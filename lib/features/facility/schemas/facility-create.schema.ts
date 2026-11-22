@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   OwnerType,
   FireSafetyApprovalStatus,
-  FacilityClassification,
+  FacilityAppendix,
   FacilityRecordStatus,
   FacilityStatus,
 } from '../../../constant/enum.constant';
@@ -24,11 +24,17 @@ export const facilitySchema = z
 
     pc07RecordCode: z.string().trim().min(1, 'Vui lòng nhập mã hồ sơ PC07'),
 
-    commandCenterCode: z
-      .string()
-      .trim()
-      .length(13, 'Mã trung tâm chỉ huy phải gồm 13 chữ số')
-      .regex(/^\d{13}$/, 'Mã trung tâm chỉ huy chỉ được chứa chữ số'),
+    commandCenter: z.object({
+      code: z
+        .string()
+        .trim()
+        .length(13, 'Mã trung tâm chỉ huy phải gồm 13 chữ số')
+        .regex(/^\d{13}$/, 'Mã trung tâm chỉ huy chỉ được chứa chữ số'),
+
+      isDbDeclared: z.boolean(),
+      isTransmissionCommitted: z.boolean(),
+      hasInstalledTransmission: z.boolean(),
+    }),
 
     streetName: z.string().trim().min(1, 'Vui lòng nhập tên đường'),
 
@@ -44,21 +50,17 @@ export const facilitySchema = z
 
     fireSafetyApprovalStatus: z.enum(FireSafetyApprovalStatus).optional(),
 
-    facilityClassificationList: z
-      .array(z.enum(FacilityClassification))
+    facilityAppendixList: z
+      .array(z.enum(FacilityAppendix))
       .min(1, 'Vui lòng chọn phân loại cơ sở')
       .refine(
         (items) =>
-          items.includes(FacilityClassification.APPENDIX_2_GROUP_1) ||
-          items.includes(FacilityClassification.APPENDIX_2_GROUP_2),
+          items.includes(FacilityAppendix.APPENDIX_2_GROUP_1) ||
+          items.includes(FacilityAppendix.APPENDIX_2_GROUP_2),
         {
           message: 'Vui lòng chọn Phụ lục II - Nhóm 1 hoặc Nhóm 2',
         },
       ),
-
-    subjectToInsurance: z.boolean({
-      error: 'Vui lòng chọn tình trạng bảo hiểm',
-    }),
 
     numberOfFloors: z
       .number({ error: 'Vui lòng nhập số tầng' })
@@ -77,8 +79,8 @@ export const facilitySchema = z
     industryId: z.string().trim().min(1, 'Vui lòng chọn ngành nghề'),
   })
   .superRefine((data, ctx) => {
-    const isAppendix3 = data.facilityClassificationList.includes(
-      FacilityClassification.APPENDIX_3,
+    const isAppendix3 = data.facilityAppendixList.includes(
+      FacilityAppendix.APPENDIX_3,
     );
 
     if (isAppendix3 && !data.fireSafetyApprovalStatus) {

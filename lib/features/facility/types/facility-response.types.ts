@@ -1,5 +1,5 @@
 import {
-  FacilityClassification,
+  FacilityAppendix,
   FacilityRecordStatus,
   FacilityStatus,
   FireSafetyApprovalStatus,
@@ -12,14 +12,18 @@ export type FacilityItemType = {
   facilityRecordStatus: FacilityRecordStatus;
   ownerType: OwnerType;
   pc07RecordCode: string;
-  commandCenterCode: string;
+  commandCenter: {
+    code: string;
+    isDbDeclared: boolean;
+    isTransmissionCommitted: boolean;
+    hasInstalledTransmission: boolean;
+  };
   streetName: string;
   neighborhood: string;
   ward: string;
   establishedYear: number;
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
-  facilityClassifications: FacilityClassification[];
-  subjectToInsurance: boolean;
+  facilityAppendixList: FacilityAppendix[];
   facilityScale: {
     numberOfFloors: number;
     totalArea: number;
@@ -50,14 +54,14 @@ export type GetMyFacilityResponse = {
 };
 
 export type GetFacilityStatisticsResponse = {
-  totalFacilities: {
+  totalFacilityList: {
     total: number;
     active: number;
     new: number;
     ended: number;
   };
 
-  facilityClassificationStatistics: {
+  facilityAppendixStatistics: {
     appendix2Group1: number;
     appendix2Group2: number;
     appendix3: number;
@@ -69,11 +73,6 @@ export type GetFacilityStatisticsResponse = {
     approvedAndAccepted: number;
     approvedNotAccepted: number;
     notApprovedNotAccepted: number;
-  };
-
-  insuranceStatistics: {
-    subjectToInsurance: number;
-    notSubjectToInsurance: number;
   };
 
   ownerTypeStatistics: {
@@ -89,14 +88,18 @@ export type GetFacilityResponse = {
   facilityRecordStatus: FacilityRecordStatus;
   ownerType: OwnerType;
   pc07RecordCode: string;
-  commandCenterCode: string;
+  commandCenter: {
+    code: string;
+    isDbDeclared: boolean;
+    isTransmissionCommitted: boolean;
+    hasInstalledTransmission: boolean;
+  };
   streetName: string;
   neighborhood: string;
   ward: string;
   establishedYear: number;
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
-  facilityClassifications: FacilityClassification[];
-  subjectToInsurance: boolean;
+  facilityAppendixList: FacilityAppendix[];
   facilityScale: {
     numberOfFloors: number;
     totalArea: number;

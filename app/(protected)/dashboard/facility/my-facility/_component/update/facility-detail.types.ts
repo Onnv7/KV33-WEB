@@ -2,7 +2,7 @@ import {
   OwnerType,
   FireSafetyApprovalStatus,
   FacilityRecordStatus,
-  FacilityClassification,
+  FacilityAppendix,
 } from '../../../../../../../lib/constant/enum.constant';
 
 export interface FacilityDetailResponse {
@@ -11,7 +11,12 @@ export interface FacilityDetailResponse {
   ownerType: OwnerType;
 
   pc07RecordCode: string;
-  commandCenterCode: string;
+  commandCenter: {
+    code: string;
+    isDbDeclared: boolean;
+    isTransmissionCommitted: boolean;
+    hasInstalledTransmission: boolean;
+  };
 
   streetName: string;
   neighborhood: string;
@@ -22,9 +27,7 @@ export interface FacilityDetailResponse {
   fireSafetyApprovalStatus?: FireSafetyApprovalStatus;
   status: FacilityRecordStatus;
 
-  facilityClassificationList: FacilityClassification[];
-
-  subjectToInsurance: boolean;
+  facilityAppendixList: FacilityAppendix[];
 
   numberOfFloors: number;
   totalArea: number;

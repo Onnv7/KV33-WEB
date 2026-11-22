@@ -27,7 +27,7 @@ interface FacilityStatisticsType {
     new: number;
     ended: number;
   };
-  facilityClassificationStatistics: {
+  facilityAppendixStatistics: {
     appendix2Group1: number;
     appendix2Group2: number;
     appendix3: number;
@@ -39,10 +39,7 @@ interface FacilityStatisticsType {
     approvedNotAccepted: number;
     notApprovedNotAccepted: number;
   };
-  insuranceStatistics: {
-    subjectToInsurance: number;
-    notSubjectToInsurance: number;
-  };
+
   ownerTypeStatistics: {
     individual: number;
     organization: number;
@@ -66,7 +63,7 @@ interface StatisticsChartTabProps {
   batchId: string;
 }
 
-type ChartSection = 'overview' | 'classification' | 'approval' | 'industry';
+type ChartSection = 'overview' | 'appendix' | 'approval' | 'industry';
 type TopOption = 5 | 10 | 20 | 999;
 
 // ======================================================
@@ -222,7 +219,7 @@ export function StatisticsChartTab({ batchId }: StatisticsChartTabProps) {
 
   const sections = [
     { key: 'overview', label: 'Tổng quan', icon: Building2 },
-    { key: 'classification', label: 'Phân loại', icon: ClipboardList },
+    { key: 'appendix', label: 'Phân loại', icon: ClipboardList },
     { key: 'approval', label: 'Tình trạng PCCC', icon: ShieldCheck },
     { key: 'industry', label: 'Lĩnh vực & ngành nghề', icon: BarChart3 },
   ] as const;
@@ -245,25 +242,25 @@ export function StatisticsChartTab({ batchId }: StatisticsChartTabProps) {
     },
   ];
 
-  const classificationItems = [
+  const appendixItems = [
     {
       label: 'Phụ lục II - Nhóm 1',
-      value: facilityStats.facilityClassificationStatistics.appendix2Group1,
+      value: facilityStats.facilityAppendixStatistics.appendix2Group1,
       color: '#2563eb',
     },
     {
       label: 'Phụ lục II - Nhóm 2',
-      value: facilityStats.facilityClassificationStatistics.appendix2Group2,
+      value: facilityStats.facilityAppendixStatistics.appendix2Group2,
       color: '#8b5cf6',
     },
     {
       label: 'Phụ lục III',
-      value: facilityStats.facilityClassificationStatistics.appendix3,
+      value: facilityStats.facilityAppendixStatistics.appendix3,
       color: '#0d9488',
     },
     {
-      label: 'Phụ lục IV',
-      value: facilityStats.facilityClassificationStatistics.appendix4,
+      label: 'Phụ lục VII',
+      value: facilityStats.facilityAppendixStatistics.appendix4,
       color: '#f59e0b',
     },
   ];
@@ -438,15 +435,15 @@ export function StatisticsChartTab({ batchId }: StatisticsChartTabProps) {
         </div>
       )}
 
-      {/* CLASSIFICATION */}
-      {section === 'classification' && (
+      {/* APPENDIX */}
+      {section === 'appendix' && (
         <div className="grid gap-4 lg:grid-cols-2">
           <ChartCard
             title="Phân loại cơ sở"
             description="Số lượng cơ sở theo từng phụ lục"
           >
             <div className="space-y-5 py-3">
-              {classificationItems.map((item) => (
+              {appendixItems.map((item) => (
                 <HorizontalBar
                   key={item.label}
                   {...item}
@@ -463,32 +460,6 @@ export function StatisticsChartTab({ batchId }: StatisticsChartTabProps) {
             <DonutChart
               items={ownerItems}
               total={ownerItems.reduce((sum, item) => sum + item.value, 0)}
-            />
-          </ChartCard>
-
-          <ChartCard
-            title="Tình hình tham gia bảo hiểm"
-            description="Số lượng cơ sở thuộc diện và không thuộc diện bảo hiểm"
-            className="lg:col-span-2"
-          >
-            <DonutChart
-              items={[
-                {
-                  label: 'Thuộc diện bảo hiểm',
-                  value: facilityStats.insuranceStatistics.subjectToInsurance,
-                  color: '#2563eb',
-                },
-                {
-                  label: 'Không thuộc diện bảo hiểm',
-                  value:
-                    facilityStats.insuranceStatistics.notSubjectToInsurance,
-                  color: '#cbd5e1',
-                },
-              ]}
-              total={
-                facilityStats.insuranceStatistics.subjectToInsurance +
-                facilityStats.insuranceStatistics.notSubjectToInsurance
-              }
             />
           </ChartCard>
         </div>

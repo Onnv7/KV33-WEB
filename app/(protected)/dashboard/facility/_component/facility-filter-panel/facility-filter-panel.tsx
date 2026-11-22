@@ -34,8 +34,7 @@ type FacilityFilterPanelProps<
   TStatus extends string = string,
   TOwnerType extends string = string,
   TApproval extends string = string,
-  TClassification extends string = string,
-  TInsurance extends 'true' | 'false' = 'true' | 'false',
+  TAppendix extends string = string,
 > = {
   batches?: BatchOption[];
   selectedBatchId?: string;
@@ -52,8 +51,7 @@ type FacilityFilterPanelProps<
   ownerTypeFilter?: SelectFilterProps<TOwnerType>;
 
   approvalFilter?: SelectFilterProps<TApproval>;
-  classificationFilter?: SelectFilterProps<TClassification>;
-  insuranceFilter?: SelectFilterProps<TInsurance>;
+  appendixFilter?: SelectFilterProps<TAppendix>;
   fieldFilter?: SelectFilterProps<string>;
   industryFilter?: SelectFilterProps<string>;
 
@@ -102,8 +100,7 @@ export default function FacilityFilterPanel<
   TStatus extends string = string,
   TOwnerType extends string = string,
   TApproval extends string = string,
-  TClassification extends string = string,
-  TInsurance extends 'true' | 'false' = 'true' | 'false',
+  TAppendix extends string = string,
 >({
   batches,
   selectedBatchId = '',
@@ -120,8 +117,7 @@ export default function FacilityFilterPanel<
   ownerTypeFilter,
 
   approvalFilter,
-  classificationFilter,
-  insuranceFilter,
+  appendixFilter,
   fieldFilter,
   industryFilter,
 
@@ -147,13 +143,7 @@ export default function FacilityFilterPanel<
   showSearchButton = true,
 
   className = '',
-}: FacilityFilterPanelProps<
-  TStatus,
-  TOwnerType,
-  TApproval,
-  TClassification,
-  TInsurance
->) {
+}: FacilityFilterPanelProps<TStatus, TOwnerType, TApproval, TAppendix>) {
   const [isFilterExpanded, setIsFilterExpanded] = useState(defaultExpanded);
 
   // Phần code xử lý và return JSX bên dưới giữ nguyên
@@ -162,11 +152,7 @@ export default function FacilityFilterPanel<
     showBatchFilter || showSearch || !!statusFilter || !!ownerTypeFilter;
 
   const hasExtendedFilters =
-    !!approvalFilter ||
-    !!classificationFilter ||
-    !!insuranceFilter ||
-    !!fieldFilter ||
-    !!industryFilter;
+    !!approvalFilter || !!appendixFilter || !!fieldFilter || !!industryFilter;
 
   const hasActions =
     (showDeleteButton && !!onDeleteModeChange && !!onDelete) ||
@@ -248,8 +234,7 @@ export default function FacilityFilterPanel<
       {hasExtendedFilters && (!showExpandButton || isFilterExpanded) && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <FilterItem filter={approvalFilter} />
-          <FilterItem filter={classificationFilter} />
-          <FilterItem filter={insuranceFilter} />
+          <FilterItem filter={appendixFilter} />
           <FilterItem filter={fieldFilter} />
           <FilterItem filter={industryFilter} />
         </div>

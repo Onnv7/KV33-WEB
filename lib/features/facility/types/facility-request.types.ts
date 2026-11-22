@@ -1,5 +1,5 @@
 import {
-  FacilityClassification,
+  FacilityAppendix,
   FacilityRecordStatus,
   FacilityStatus,
   FireSafetyApprovalStatus,
@@ -12,14 +12,18 @@ export interface CreateFacilityRequest {
   facilityRecordStatus: FacilityRecordStatus;
   ownerType: OwnerType;
   pc07RecordCode: string;
-  commandCenterCode: string;
+  commandCenter: {
+    code: string;
+    isDbDeclared: boolean;
+    isTransmissionCommitted: boolean;
+    hasInstalledTransmission: boolean;
+  };
   streetName: string;
   neighborhood: string;
   ward: string;
   establishedYear: number;
   fireSafetyApprovalStatus?: FireSafetyApprovalStatus;
-  facilityClassificationList: FacilityClassification[];
-  subjectToInsurance: boolean;
+  facilityAppendixList: FacilityAppendix[];
   numberOfFloors: number;
   totalArea: number;
   volume: number;
@@ -28,20 +32,24 @@ export interface CreateFacilityRequest {
 }
 
 export interface CreateFacilityListRequest {
-  facilities: {
+  facilityList: {
     name: string;
     facilityStatus: FacilityStatus;
     facilityRecordStatus: FacilityRecordStatus;
     ownerType: OwnerType;
     pc07RecordCode: string;
-    commandCenterCode: string;
+    commandCenter: {
+      code: string;
+      isDbDeclared: boolean;
+      isTransmissionCommitted: boolean;
+      hasInstalledTransmission: boolean;
+    };
     streetName: string;
     neighborhood: string;
     ward: string;
     establishedYear: number;
     fireSafetyApprovalStatus?: FireSafetyApprovalStatus;
-    facilityClassificationList: FacilityClassification[];
-    subjectToInsurance: boolean;
+    facilityAppendixList: FacilityAppendix[];
     numberOfFloors: number;
     totalArea: number;
     volume: number;
@@ -56,14 +64,18 @@ export interface UpdateFacilityRequest {
   facilityRecordStatus: FacilityRecordStatus;
   ownerType: OwnerType;
   pc07RecordCode: string;
-  commandCenterCode: string;
+  commandCenter: {
+    code: string;
+    isDbDeclared: boolean;
+    isTransmissionCommitted: boolean;
+    hasInstalledTransmission: boolean;
+  };
   streetName: string;
   neighborhood: string;
   ward: string;
   establishedYear: number;
   fireSafetyApprovalStatus?: FireSafetyApprovalStatus;
-  facilityClassificationList: FacilityClassification[];
-  subjectToInsurance: boolean;
+  facilityAppendixList: FacilityAppendix[];
   numberOfFloors: number;
   totalArea: number;
   volume: number;

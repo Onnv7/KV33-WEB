@@ -25,7 +25,7 @@ export type FacilityStatisticsType = {
     ended: number;
   };
 
-  facilityClassificationStatistics: {
+  facilityAppendixStatistics: {
     appendix2Group1: number;
     appendix2Group2: number;
     appendix3: number;
@@ -37,11 +37,6 @@ export type FacilityStatisticsType = {
     approvedAndAccepted: number;
     approvedNotAccepted: number;
     notApprovedNotAccepted: number;
-  };
-
-  insuranceStatistics: {
-    subjectToInsurance: number;
-    notSubjectToInsurance: number;
   };
 
   ownerTypeStatistics: {
@@ -186,12 +181,6 @@ export function FacilityStatisticsComponent({
       icon: ShieldCheck,
     },
     {
-      title: 'Thuộc diện bảo hiểm',
-      value: data.insuranceStatistics.subjectToInsurance,
-      description: 'Bảo hiểm cháy, nổ',
-      icon: ShieldAlert,
-    },
-    {
       title: 'Chủ thể tổ chức',
       value: data.ownerTypeStatistics.organization,
       description: `${formatNumber(data.ownerTypeStatistics.individual)} cá nhân`,
@@ -229,19 +218,19 @@ export function FacilityStatisticsComponent({
       items: [
         {
           label: 'Phụ lục II - Nhóm 1',
-          value: data.facilityClassificationStatistics.appendix2Group1,
+          value: data.facilityAppendixStatistics.appendix2Group1,
         },
         {
           label: 'Phụ lục II - Nhóm 2',
-          value: data.facilityClassificationStatistics.appendix2Group2,
+          value: data.facilityAppendixStatistics.appendix2Group2,
         },
         {
           label: 'Phụ lục III',
-          value: data.facilityClassificationStatistics.appendix3,
+          value: data.facilityAppendixStatistics.appendix3,
         },
         {
-          label: 'Phụ lục IV',
-          value: data.facilityClassificationStatistics.appendix4,
+          label: 'Phụ lục VII',
+          value: data.facilityAppendixStatistics.appendix4,
         },
       ],
     },
@@ -267,20 +256,7 @@ export function FacilityStatisticsComponent({
         },
       ],
     },
-    {
-      title: 'Tình hình bảo hiểm cháy, nổ',
-      icon: ShieldAlert,
-      items: [
-        {
-          label: 'Thuộc diện bảo hiểm',
-          value: data.insuranceStatistics.subjectToInsurance,
-        },
-        {
-          label: 'Không thuộc diện bảo hiểm',
-          value: data.insuranceStatistics.notSubjectToInsurance,
-        },
-      ],
-    },
+
     {
       title: 'Phân loại chủ thể quản lý',
       icon: Users,

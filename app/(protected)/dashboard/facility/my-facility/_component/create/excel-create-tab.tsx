@@ -18,11 +18,11 @@ import {
 } from '../../../../../../../lib/features/facility/schemas/facility-create.schema';
 
 import {
-  FacilityClassification,
+  FacilityAppendix,
   OwnerType,
   FireSafetyApprovalStatus,
   ownerTypeMap,
-  facilityClassificationMap,
+  facilityAppendixMap,
   approvalStatusMap,
   FacilityRecordStatus,
   facilityRecordStatusMap,
@@ -59,16 +59,18 @@ const FIELD_LABELS: Record<string, string> = {
   name: 'Tên cơ sở',
   ownerType: 'Loại chủ sở hữu',
   pc07RecordCode: 'Mã hồ sơ PC07',
-  commandCenterCode: 'Mã trung tâm chỉ huy',
+  'commandCenter.code': 'Mã trung tâm chỉ huy',
+  isDbDeclared: 'Đã khai báo CSDL trung tâm chỉ huy',
+  isTransmissionCommitted: 'Đã cam kết truyền tin',
+  hasInstalledTransmission: 'Đã lắp đặt thiết bị truyền tin',
   streetName: 'Tên đường',
   neighborhood: 'Khu phố',
   ward: 'Phường',
   establishedYear: 'Năm thành lập',
   appendixII: 'Phụ lục II',
   appendixIII: 'Phụ lục III',
-  appendixIV: 'Phụ lục IV',
+  appendixVII: 'Phụ lục VII',
   fireSafetyApprovalStatus: 'Tình trạng thẩm duyệt, nghiệm thu',
-  subjectToInsurance: 'Bảo hiểm cháy, nổ bắt buộc',
   field: 'Lĩnh vực hoạt động',
   industry: 'Ngành nghề hoạt động',
   numberOfFloors: 'Số tầng',
@@ -83,15 +85,17 @@ const EXPECTED_HEADERS = [
   'Loại chủ sở hữu *',
   'Mã hồ sơ PC07 *',
   'Mã trung tâm chỉ huy (13 số) *',
+  'Đã khai báo CSDL trung tâm chỉ huy?',
+  'Đã cam kết truyền tin?',
+  'Đã lắp đặt thiết bị truyền tin?',
   'Tên đường *',
   'Khu phố *',
   'Phường *',
   'Năm thành lập *',
   'Phụ lục II *',
   'Thuộc Phụ lục III? *',
-  'Thuộc Phụ lục IV? *',
+  'Thuộc Phụ lục VII? *',
   'Tình trạng thẩm duyệt, nghiệm thu',
-  'Thuộc diện mua bảo hiểm cháy, nổ bắt buộc? *',
   'Lĩnh vực hoạt động *',
   'Ngành nghề hoạt động *',
   'Số tầng *',
@@ -179,23 +183,27 @@ function mapExcelRowToObject(row: unknown[]): RawExcelRow {
     name: row[0],
     ownerType: row[1],
     pc07RecordCode: row[2],
+
     commandCenterCode: row[3],
-    streetName: row[4],
-    neighborhood: row[5],
-    ward: row[6],
-    establishedYear: row[7],
-    appendixII: row[8],
-    appendixIII: row[9],
-    appendixIV: row[10],
-    fireSafetyApprovalStatus: row[11],
-    subjectToInsurance: row[12],
-    field: row[13],
-    industry: row[14],
-    numberOfFloors: row[15],
-    totalArea: row[16],
-    volume: row[17],
-    facilityStatus: row[18],
-    facilityRecordStatus: row[19],
+    isDbDeclared: row[4],
+    isTransmissionCommitted: row[5],
+    hasInstalledTransmission: row[6],
+
+    streetName: row[7],
+    neighborhood: row[8],
+    ward: row[9],
+    establishedYear: row[10],
+    appendixII: row[11],
+    appendixIII: row[12],
+    appendixVII: row[13],
+    fireSafetyApprovalStatus: row[14],
+    field: row[15],
+    industry: row[16],
+    numberOfFloors: row[17],
+    totalArea: row[18],
+    volume: row[19],
+    facilityStatus: row[20],
+    facilityRecordStatus: row[21],
   };
 }
 
@@ -239,26 +247,26 @@ function parseExcelRow(
     raw.facilityRecordStatus,
   );
 
-  const appendixII = findEnumValue(facilityClassificationMap, raw.appendixII);
+  const appendixII = findEnumValue(facilityAppendixMap, raw.appendixII);
 
   const appendixIII = readBoolean(raw.appendixIII);
-  const appendixIV = readBoolean(raw.appendixIV);
+  const appendixVII = readBoolean(raw.appendixVII);
 
-  const facilityClassificationList: FacilityClassification[] = [];
+  const facilityAppendixList: FacilityAppendix[] = [];
 
   if (
-    appendixII === FacilityClassification.APPENDIX_2_GROUP_1 ||
-    appendixII === FacilityClassification.APPENDIX_2_GROUP_2
+    appendixII === FacilityAppendix.APPENDIX_2_GROUP_1 ||
+    appendixII === FacilityAppendix.APPENDIX_2_GROUP_2
   ) {
-    facilityClassificationList.push(appendixII);
+    facilityAppendixList.push(appendixII);
   }
 
   if (appendixIII === true) {
-    facilityClassificationList.push(FacilityClassification.APPENDIX_3);
+    facilityAppendixList.push(FacilityAppendix.APPENDIX_3);
   }
 
-  if (appendixIV === true) {
-    facilityClassificationList.push(FacilityClassification.APPENDIX_4);
+  if (appendixVII === true) {
+    facilityAppendixList.push(FacilityAppendix.APPENDIX_7);
   }
 
   const approvalStatus = findEnumValue(
@@ -266,13 +274,16 @@ function parseExcelRow(
     raw.fireSafetyApprovalStatus,
   );
 
-  const subjectToInsurance = readBoolean(raw.subjectToInsurance);
-
   return {
     name: readText(raw.name),
     ownerType: ownerType as OwnerType,
     pc07RecordCode: readText(raw.pc07RecordCode),
-    commandCenterCode: readText(raw.commandCenterCode),
+    commandCenter: {
+      code: readText(raw.commandCenterCode),
+      isDbDeclared: readBoolean(raw.isDbDeclared),
+      isTransmissionCommitted: readBoolean(raw.isTransmissionCommitted),
+      hasInstalledTransmission: readBoolean(raw.hasInstalledTransmission),
+    },
     streetName: readText(raw.streetName),
     neighborhood: readText(raw.neighborhood),
     ward: readText(raw.ward),
@@ -280,8 +291,7 @@ function parseExcelRow(
 
     fireSafetyApprovalStatus: appendixIII === true ? approvalStatus : undefined,
 
-    facilityClassificationList,
-    subjectToInsurance: subjectToInsurance ?? false,
+    facilityAppendixList: facilityAppendixList,
 
     numberOfFloors: readNumber(raw.numberOfFloors),
     totalArea: readNumber(raw.totalArea),
@@ -357,7 +367,7 @@ function validateCommandCenterCode(value: unknown): string[] {
   const text = readText(value);
 
   if (!text) {
-    return [];
+    return ['Mã trung tâm chỉ huy không được để trống.'];
   }
 
   if (!/^\d{13}$/.test(text)) {
@@ -367,31 +377,65 @@ function validateCommandCenterCode(value: unknown): string[] {
   return [];
 }
 
+function validateOptionalBoolean(value: unknown, field: string): string[] {
+  const text = readText(value);
+
+  if (!text) return [];
+
+  if (readBoolean(value) === undefined) {
+    return [`${FIELD_LABELS[field]} phải nhập Có hoặc Không.`];
+  }
+
+  return [];
+}
 function validateExcelRow(
   raw: RawExcelRow,
   data: FacilityFormSchema,
 ): string[] {
   const messages: string[] = [];
 
-  // Kiểm tra bằng Zod schema
   const result = facilitySchema.safeParse(data);
 
   if (!result.success) {
     messages.push(
       ...result.error.issues.map((issue) => {
-        const field = String(issue.path[0] ?? '');
-        const label = FIELD_LABELS[field] ?? field;
+        const path = issue.path.join('.');
+        const label =
+          FIELD_LABELS[path] ?? FIELD_LABELS[String(issue.path[0])] ?? path;
 
         return `${label}: ${issue.message}`;
       }),
     );
   }
+  // Kiểm tra mã trung tâm chỉ huy
+  messages.push(...validateCommandCenterCode(raw.commandCenterCode));
 
+  // Kiểm tra 3 trạng thái Trung tâm chỉ huy
+  messages.push(
+    ...validateOptionalBoolean(raw.isDbDeclared, 'isDbDeclared'),
+    ...validateOptionalBoolean(
+      raw.isTransmissionCommitted,
+      'isTransmissionCommitted',
+    ),
+    ...validateOptionalBoolean(
+      raw.hasInstalledTransmission,
+      'hasInstalledTransmission',
+    ),
+  );
   // Kiểm tra dữ liệu số
   messages.push(...validateNumericFields(raw));
 
-  // Kiểm tra mã trung tâm chỉ huy
-  messages.push(...validateCommandCenterCode(raw.commandCenterCode));
+  messages.push(
+    ...validateOptionalBoolean(raw.isDbDeclared, 'isDbDeclared'),
+    ...validateOptionalBoolean(
+      raw.isTransmissionCommitted,
+      'isTransmissionCommitted',
+    ),
+    ...validateOptionalBoolean(
+      raw.hasInstalledTransmission,
+      'hasInstalledTransmission',
+    ),
+  );
 
   // Kiểm tra chủ sở hữu
   if (!findEnumValue(ownerTypeMap, raw.ownerType)) {
@@ -401,11 +445,11 @@ function validateExcelRow(
   }
 
   // Kiểm tra Phụ lục II
-  const appendixII = findEnumValue(facilityClassificationMap, raw.appendixII);
+  const appendixII = findEnumValue(facilityAppendixMap, raw.appendixII);
 
   if (
-    appendixII !== FacilityClassification.APPENDIX_2_GROUP_1 &&
-    appendixII !== FacilityClassification.APPENDIX_2_GROUP_2
+    appendixII !== FacilityAppendix.APPENDIX_2_GROUP_1 &&
+    appendixII !== FacilityAppendix.APPENDIX_2_GROUP_2
   ) {
     messages.push('Phụ lục II không hợp lệ. Vui lòng chọn một trong hai nhóm.');
   }
@@ -415,9 +459,9 @@ function validateExcelRow(
     messages.push('Phụ lục III phải chọn Có hoặc Không.');
   }
 
-  // Kiểm tra Phụ lục IV
-  if (readBoolean(raw.appendixIV) === undefined) {
-    messages.push('Phụ lục IV phải chọn Có hoặc Không.');
+  // Kiểm tra Phụ lục VII
+  if (readBoolean(raw.appendixVII) === undefined) {
+    messages.push('Phụ lục VII phải chọn Có hoặc Không.');
   }
 
   // Kiểm tra tình trạng thẩm duyệt
@@ -448,11 +492,6 @@ function validateExcelRow(
         'Cơ sở không thuộc Phụ lục III nên không được chọn tình trạng thẩm duyệt, nghiệm thu.',
       );
     }
-  }
-
-  // Kiểm tra bảo hiểm
-  if (readBoolean(raw.subjectToInsurance) === undefined) {
-    messages.push('Bảo hiểm cháy, nổ bắt buộc phải chọn Có hoặc Không.');
   }
 
   // Kiểm tra trạng thái hoạt động
@@ -719,23 +758,23 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
       return;
     }
 
-    const facilities = rows.map((row) => {
+    const facilityList = rows.map((row) => {
       return { ...row.data } as unknown as FacilityFormSchema;
     });
 
     const isCreated = await facilityService.createFacilityList(
-      facilities,
+      facilityList,
       batchId,
     );
 
     setResult({
-      success: facilities.length,
+      success: facilityList.length,
       failed: 0,
     });
 
     success({
       title: 'Kiểm tra hoàn tất',
-      message: `Có ${facilities.length} cơ sở sẵn sàng để gửi lên hệ thống.`,
+      message: `Có ${facilityList.length} cơ sở sẵn sàng để gửi lên hệ thống.`,
     });
   };
 
@@ -892,7 +931,7 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
             </div>
 
             <div className="max-h-[430px] overflow-auto">
-              <table className="w-full min-w-[1150px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[1450px] border-collapse text-left text-xs">
                 <thead className="bg-muted/50 sticky top-0 z-10">
                   <tr>
                     <th className="border-border border-b px-3 py-3 font-semibold">
@@ -913,6 +952,18 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
 
                     <th className="border-border border-b px-3 py-3 font-semibold">
                       Mã trung tâm
+                    </th>
+
+                    <th className="border-border border-b px-3 py-3 font-semibold">
+                      Khai báo CSDL
+                    </th>
+
+                    <th className="border-border border-b px-3 py-3 font-semibold">
+                      Cam kết truyền tin
+                    </th>
+
+                    <th className="border-border border-b px-3 py-3 font-semibold">
+                      Lắp đặt thiết bị truyền tin
                     </th>
 
                     <th className="border-border border-b px-3 py-3 font-semibold">
@@ -964,7 +1015,33 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
                       </td>
 
                       <td className="text-foreground px-3 py-3">
-                        {row.data.commandCenterCode || '—'}
+                        {row.data.commandCenter?.code || '—'}
+                      </td>
+
+                      <td className="text-foreground px-3 py-3">
+                        {row.data.commandCenter.isDbDeclared === undefined
+                          ? '—'
+                          : row.data.commandCenter.isDbDeclared
+                            ? 'Có'
+                            : 'Không'}
+                      </td>
+
+                      <td className="text-foreground px-3 py-3">
+                        {row.data.commandCenter?.isTransmissionCommitted ===
+                        undefined
+                          ? '—'
+                          : row.data.commandCenter.isTransmissionCommitted
+                            ? 'Có'
+                            : 'Không'}
+                      </td>
+
+                      <td className="text-foreground px-3 py-3">
+                        {row.data.commandCenter?.hasInstalledTransmission ===
+                        undefined
+                          ? '—'
+                          : row.data.commandCenter.hasInstalledTransmission
+                            ? 'Có'
+                            : 'Không'}
                       </td>
 
                       <td className="text-foreground px-3 py-3">
@@ -974,8 +1051,8 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
                       </td>
 
                       <td className="text-foreground px-3 py-3">
-                        {row.data.facilityClassificationList
-                          .map((item) => facilityClassificationMap[item])
+                        {row.data.facilityAppendixList
+                          .map((item) => facilityAppendixMap[item])
                           .filter(Boolean)
                           .join(', ') || '—'}
                       </td>

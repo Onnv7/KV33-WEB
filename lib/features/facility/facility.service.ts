@@ -12,7 +12,7 @@ import {
   FacilityRecordStatus,
   OwnerType,
   FireSafetyApprovalStatus,
-  FacilityClassification,
+  FacilityAppendix,
 } from '../../constant/enum.constant';
 
 import {
@@ -34,8 +34,7 @@ export const facilityService = {
     status,
     ownerType,
     fireSafetyApprovalStatus,
-    facilityClassifications,
-    subjectToInsurance,
+    facilityAppendixList,
     industry,
   }: {
     page?: number;
@@ -45,8 +44,7 @@ export const facilityService = {
     status?: FacilityRecordStatus[];
     ownerType?: OwnerType[];
     fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
-    facilityClassifications?: FacilityClassification[];
-    subjectToInsurance?: boolean[];
+    facilityAppendixList?: FacilityAppendix[];
     industry?: string[];
   }) => {
     const response = await facilityApi.getAllFacilityList({
@@ -57,8 +55,7 @@ export const facilityService = {
       status,
       ownerType,
       fireSafetyApprovalStatus,
-      facilityClassifications,
-      subjectToInsurance,
+      facilityAppendixList,
       industry,
     });
     const facilityList = response.facilityList.map((facility) =>
@@ -88,8 +85,7 @@ export const facilityService = {
     status,
     ownerType,
     fireSafetyApprovalStatus,
-    facilityClassifications,
-    subjectToInsurance,
+    facilityAppendixList,
     industry,
   }: {
     page?: number;
@@ -100,8 +96,7 @@ export const facilityService = {
     status?: FacilityRecordStatus[];
     ownerType?: OwnerType[];
     fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
-    facilityClassifications?: FacilityClassification[];
-    subjectToInsurance?: boolean[];
+    facilityAppendixList?: FacilityAppendix[];
     industry?: string[];
   }) => {
     const response = await facilityApi.getMyFacilityList(
@@ -113,8 +108,7 @@ export const facilityService = {
         status,
         ownerType,
         fireSafetyApprovalStatus,
-        facilityClassifications,
-        subjectToInsurance,
+        facilityAppendixList,
         industry,
       },
       accountId,
@@ -131,28 +125,42 @@ export const facilityService = {
   createFacility: async (data: FacilityFormSchema, batchId: string) => {
     const { fieldId, ...body } = {
       ...data,
+      commandCenter: {
+        code: data.commandCenter?.code ?? '',
+        isDbDeclared: data.commandCenter.isDbDeclared,
+        isTransmissionCommitted: data.commandCenter?.isTransmissionCommitted,
+        hasInstalledTransmission: data.commandCenter?.hasInstalledTransmission,
+      },
       ...(data.fireSafetyApprovalStatus
         ? { fireSafetyApprovalStatus: data.fireSafetyApprovalStatus }
         : {}),
       batchId,
     };
-    console.log('🚀 ~ body:', body);
+
     const response = await facilityApi.createFacility(body);
 
     return response;
   },
   createFacilityList: async (
-    facilityList: FacilityFormSchema[],
+    facilitySchemaList: FacilityFormSchema[],
     batchId: string,
   ) => {
-    const facilities = facilityList.map((facility) => ({
+    const facilityList = facilitySchemaList.map((facility) => ({
       ...facility,
+      commandCenter: {
+        code: facility.commandCenter?.code ?? '',
+        isDbDeclared: facility.commandCenter.isDbDeclared,
+        isTransmissionCommitted:
+          facility.commandCenter?.isTransmissionCommitted,
+        hasInstalledTransmission:
+          facility.commandCenter?.hasInstalledTransmission,
+      },
       status: facility.facilityRecordStatus,
       fireSafetyApprovalStatus: facility.fireSafetyApprovalStatus ?? undefined,
     }));
 
     const response = await facilityApi.createFacilityList({
-      facilities,
+      facilityList,
       batchId,
     });
 

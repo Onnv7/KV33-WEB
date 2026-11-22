@@ -18,7 +18,7 @@ import {
   FacilityRecordStatus,
   OwnerType,
   FireSafetyApprovalStatus,
-  FacilityClassification,
+  FacilityAppendix,
 } from '../../../../../lib/constant/enum.constant';
 import { useToast } from '../../../../../lib/hooks/useContext/toast/use-toast';
 import { batchService } from '../../../../../lib/features/batch/batch.service';
@@ -40,7 +40,7 @@ export default function MyFacilityPage() {
   const { user } = useAuth();
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const [batches, setBatches] = useState<BatchType[]>([]);
-  const [facilities, setFacilities] = useState<FacilityInRowType[]>([]);
+  const [facilityList, setFacilities] = useState<FacilityInRowType[]>([]);
 
   const [selectedBatchId, setSelectedBatchId] = useState<string>();
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -60,8 +60,7 @@ export default function MyFacilityPage() {
     statusOptions,
     ownerTypeOptions,
     approvalOptions,
-    classificationOptions,
-    insuranceOptions,
+    appendixOptions,
     fieldOptions,
     industryOptions,
 
@@ -72,10 +71,8 @@ export default function MyFacilityPage() {
     setOwnerTypeFilter,
     approvalFilters,
     setApprovalFilters,
-    classificationFilters,
-    setClassificationFilters,
-    insuranceFilters,
-    setInsuranceFilters,
+    appendixFilters,
+    setAppendixFilters,
 
     // Field và Industry giữ nguyên
     fieldFilters,
@@ -291,24 +288,14 @@ export default function MyFacilityPage() {
                 placeholder="Thẩm duyệt, nghiệm thu"
               />
 
-              <MultiSelect<FacilityClassification>
-                value={classificationFilters}
+              <MultiSelect<FacilityAppendix>
+                value={appendixFilters}
                 onChange={(value) => {
-                  setClassificationFilters(value);
+                  setAppendixFilters(value);
                   setPage(1);
                 }}
-                options={classificationOptions}
+                options={appendixOptions}
                 placeholder="Phân loại cơ sở"
-              />
-
-              <MultiSelect<'true' | 'false'>
-                value={insuranceFilters}
-                onChange={(value) => {
-                  setInsuranceFilters(value);
-                  setPage(1);
-                }}
-                options={insuranceOptions}
-                placeholder="Bảo hiểm cháy, nổ bắt buộc"
               />
 
               <MultiSelect<string>
@@ -439,6 +426,7 @@ export default function MyFacilityPage() {
       {/* DATA TABLE */}
       <div className="min-h-0 flex-1 overflow-hidden">
         <DataTable
+          tableId={'my-facility-table'}
           columns={getMyFacilityColumns({
             onEdit: (facility) => {
               setEditingFacilityId(facility);
@@ -449,7 +437,7 @@ export default function MyFacilityPage() {
               setEditingFacilityId(facility.id);
             }
           }}
-          data={facilities}
+          data={facilityList}
           getRowId={(row) => row.id}
           loading={false}
           emptyMessage="Không tìm thấy cơ sở phù hợp với điều kiện tìm kiếm"

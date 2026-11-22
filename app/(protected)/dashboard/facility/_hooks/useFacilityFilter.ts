@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { MultiSelectOption } from '../../../../../components/ui/multi-select';
 import {
-  FacilityClassification,
+  FacilityAppendix,
   FacilityRecordStatus,
   FireSafetyApprovalStatus,
   OwnerType,
   approvalStatusMap,
-  facilityClassificationMap,
+  facilityAppendixMap,
   facilityRecordStatusMap,
-  insuranceStatusMap,
   ownerTypeMap,
 } from '../../../../../lib/constant/enum.constant';
 import { industryService } from '../../../../../lib/features/industry/industry.service';
@@ -29,24 +28,18 @@ const ownerTypeOptions: MultiSelectOption<OwnerType>[] = Object.entries(
   label,
 }));
 
-const insuranceOptions: MultiSelectOption<'true' | 'false'>[] = Object.entries(
-  insuranceStatusMap,
-).map(([value, label]) => ({
-  value: value as 'true' | 'false',
-  label,
-}));
-
 const approvalOptions: MultiSelectOption<FireSafetyApprovalStatus>[] =
   Object.entries(approvalStatusMap).map(([value, label]) => ({
     value: value as FireSafetyApprovalStatus,
     label,
   }));
 
-const classificationOptions: MultiSelectOption<FacilityClassification>[] =
-  Object.entries(facilityClassificationMap).map(([value, label]) => ({
-    value: value as FacilityClassification,
-    label,
-  }));
+const appendixOptions: MultiSelectOption<FacilityAppendix>[] = Object.entries(
+  facilityAppendixMap,
+).map(([value, label]) => ({
+  value: value as FacilityAppendix,
+  label,
+}));
 
 export default function useFacilityFilter() {
   const [search, setSearch] = useState('');
@@ -61,12 +54,8 @@ export default function useFacilityFilter() {
   const [approvalOptionsList] =
     useState<MultiSelectOption<FireSafetyApprovalStatus>[]>(approvalOptions);
 
-  const [classificationOptionsList] = useState<
-    MultiSelectOption<FacilityClassification>[]
-  >(classificationOptions);
-
-  const [insuranceOptionsList] =
-    useState<MultiSelectOption<'true' | 'false'>[]>(insuranceOptions);
+  const [appendixOptionsList] =
+    useState<MultiSelectOption<FacilityAppendix>[]>(appendixOptions);
 
   const [fieldOptionsList, setFieldOptionsList] = useState<
     MultiSelectOption<string>[]
@@ -84,13 +73,9 @@ export default function useFacilityFilter() {
     FireSafetyApprovalStatus[]
   >([]);
 
-  const [classificationFilters, setClassificationFilters] = useState<
-    FacilityClassification[]
-  >([]);
-
-  const [insuranceFilters, setInsuranceFilters] = useState<
-    ('true' | 'false')[]
-  >([]);
+  const [appendixFilters, setAppendixFilters] = useState<FacilityAppendix[]>(
+    [],
+  );
 
   const [fieldFilters, setFieldFilters] = useState<string[]>([]);
 
@@ -108,8 +93,7 @@ export default function useFacilityFilter() {
     setStatusFilter([]);
     setOwnerTypeFilter([]);
     setApprovalFilters([]);
-    setClassificationFilters([]);
-    setInsuranceFilters([]);
+    setAppendixFilters([]);
     setFieldFilters([]);
     setIndustryFilters([]);
   };
@@ -163,8 +147,7 @@ export default function useFacilityFilter() {
       status: statusFilter,
       ownerType: ownerTypeFilter,
       fireSafetyApprovalStatus: approvalFilters,
-      facilityClassifications: classificationFilters,
-      subjectToInsurance: insuranceFilters.map((value) => value === 'true'),
+      facilityAppendixList: appendixFilters,
       industry: industryFilters,
     });
     return data;
@@ -184,8 +167,7 @@ export default function useFacilityFilter() {
       status: statusFilter,
       ownerType: ownerTypeFilter,
       fireSafetyApprovalStatus: approvalFilters,
-      facilityClassifications: classificationFilters,
-      subjectToInsurance: insuranceFilters.map((value) => value === 'true'),
+      facilityAppendixList: appendixFilters,
       industry: industryFilters,
     });
     return data;
@@ -199,8 +181,7 @@ export default function useFacilityFilter() {
     statusOptions: statusOptionsList,
     ownerTypeOptions: ownerTypeOptionsList,
     approvalOptions: approvalOptionsList,
-    classificationOptions: classificationOptionsList,
-    insuranceOptions: insuranceOptionsList,
+    appendixOptions: appendixOptionsList,
     fieldOptions: fieldOptionsList,
     industryOptions: industryOptionsList,
 
@@ -211,10 +192,8 @@ export default function useFacilityFilter() {
     setOwnerTypeFilter,
     approvalFilters,
     setApprovalFilters,
-    classificationFilters,
-    setClassificationFilters,
-    insuranceFilters,
-    setInsuranceFilters,
+    appendixFilters: appendixFilters,
+    setAppendixFilters: setAppendixFilters,
 
     // Field và Industry giữ nguyên
     fieldFilters,

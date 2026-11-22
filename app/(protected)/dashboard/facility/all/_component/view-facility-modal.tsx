@@ -19,7 +19,7 @@ import { useState, useEffect, Activity } from 'react';
 import LoadingOverlay from '../../../../../../components/ui/loading-overlay';
 import { Modal } from '../../../../../../components/ui/modal';
 import {
-  facilityClassificationMap,
+  facilityAppendixMap,
   facilityRecordStatusMap,
   ownerTypeMap,
   approvalStatusMap,
@@ -46,15 +46,19 @@ interface FacilityData {
   name?: string;
   ownerType?: string;
   pc07RecordCode?: string;
-  commandCenterCode?: string;
+  commandCenter: {
+    code: string;
+    isDbDeclared: boolean;
+    isTransmissionCommitted: boolean;
+    hasInstalledTransmission: boolean;
+  };
   streetName?: string;
   neighborhood?: string;
   ward?: string;
   establishedYear?: number;
   status?: string;
   fireSafetyApprovalStatus?: string;
-  facilityClassificationList?: string[];
-  subjectToInsurance?: boolean;
+  facilityAppendixList?: string[];
   numberOfFloors?: number;
   totalArea?: number;
   volume?: number;
@@ -218,13 +222,9 @@ export function ViewFacilityModal({
     industryOptions.find((item) => item.value === facility?.industryId)
       ?.label ?? 'Chưa cập nhật';
 
-  const classificationLabels = (facility?.facilityClassificationList ?? []).map(
-    (item) => {
-      return (
-        (facilityClassificationMap as Record<string, string>)[item] ?? item
-      );
-    },
-  );
+  const appendixLabels = (facility?.facilityAppendixList ?? []).map((item) => {
+    return (facilityAppendixMap as Record<string, string>)[item] ?? item;
+  });
 
   const address = [facility?.streetName, facility?.neighborhood, facility?.ward]
     .filter(Boolean)
@@ -372,19 +372,64 @@ export function ViewFacilityModal({
                   />
 
                   <InfoItem
-                    label="Mã trung tâm chỉ huy"
-                    value={facility.commandCenterCode}
-                    icon={Hash}
-                  />
-
-                  <InfoItem
                     label="Năm thành lập"
                     value={facility.establishedYear}
                     icon={CalendarDays}
                   />
                 </div>
               </SectionCard>
+              {/* COMMAND CENTER */}
+              <SectionCard
+                title="Thông tin Trung tâm chỉ huy PCCC"
+                description="Thông tin mã định danh và tình trạng khai báo, cam kết, lắp đặt thiết bị truyền tin."
+                icon={ShieldCheck}
+              >
+                <div className="space-y-4">
+                  <InfoItem
+                    label="Mã trung tâm chỉ huy"
+                    value={facility.commandCenter?.code}
+                    icon={Hash}
+                  />
 
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <InfoItem
+                      label="Khai báo cơ sở dữ liệu"
+                      value={
+                        facility.commandCenter.isDbDeclared === true
+                          ? 'Đã khai báo'
+                          : 'Chưa khai báo'
+                      }
+                      icon={CheckCircle2}
+                    />
+
+                    <InfoItem
+                      label="Cam kết truyền tin"
+                      value={
+                        facility.commandCenter?.isTransmissionCommitted ===
+                        undefined
+                          ? 'Chưa cập nhật'
+                          : facility.commandCenter.isTransmissionCommitted
+                            ? 'Đã cam kết'
+                            : 'Chưa cam kết'
+                      }
+                      icon={CheckCircle2}
+                    />
+
+                    <InfoItem
+                      label="Lắp đặt thiết bị truyền tin"
+                      value={
+                        facility.commandCenter?.hasInstalledTransmission ===
+                        undefined
+                          ? 'Chưa cập nhật'
+                          : facility.commandCenter.hasInstalledTransmission
+                            ? 'Đã lắp đặt'
+                            : 'Chưa lắp đặt'
+                      }
+                      icon={CheckCircle2}
+                    />
+                  </div>
+                </div>
+              </SectionCard>
               {/* ADDRESS */}
               <SectionCard
                 title="Địa chỉ cơ sở"
@@ -406,10 +451,10 @@ export function ViewFacilityModal({
                 </div>
               </SectionCard>
 
-              {/* CLASSIFICATION */}
+              {/* APPENDIX */}
               <SectionCard
-                title="Phân loại và bảo hiểm"
-                description="Thông tin phân loại cơ sở và diện mua bảo hiểm cháy, nổ bắt buộc."
+                title="Thông tin phân loại cơ sở"
+                description="Thông tin phân loại và các nội dung liên quan đến cơ sở theo quy định về PCCC."
                 icon={ShieldCheck}
               >
                 <div className="space-y-4">
@@ -418,9 +463,9 @@ export function ViewFacilityModal({
                       PHÂN LOẠI CƠ SỞ
                     </p>
 
-                    {classificationLabels.length > 0 ? (
+                    {appendixLabels.length > 0 ? (
                       <div className="flex flex-wrap gap-2">
-                        {classificationLabels.map((label, index) => (
+                        {appendixLabels.map((label, index) => (
                           <span
                             key={`${label}-${index}`}
                             className="border-primary/20 bg-primary/5 text-primary inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold"
@@ -438,23 +483,6 @@ export function ViewFacilityModal({
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <InfoItem
-                      label="Bảo hiểm cháy, nổ bắt buộc"
-                      value={
-                        facility.subjectToInsurance ? (
-                          <span className="inline-flex items-center gap-1.5 text-emerald-600">
-                            <CheckCircle2 size={15} />
-                            Thuộc diện mua
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground inline-flex items-center gap-1.5">
-                            <XCircle size={15} />
-                            Không thuộc diện mua
-                          </span>
-                        )
-                      }
-                    />
-
                     <InfoItem
                       label="Tình trạng thẩm duyệt, nghiệm thu"
                       value={approvalLabel}

@@ -23,11 +23,11 @@ export enum FireSafetyApprovalStatus {
   NOT_APPROVED_NOT_ACCEPTED = 'NOT_APPROVED_NOT_ACCEPTED',
 }
 
-export enum FacilityClassification {
+export enum FacilityAppendix {
   APPENDIX_2_GROUP_1 = 'APPENDIX_2_GROUP_1',
   APPENDIX_2_GROUP_2 = 'APPENDIX_2_GROUP_2',
   APPENDIX_3 = 'APPENDIX_3',
-  APPENDIX_4 = 'APPENDIX_4',
+  APPENDIX_7 = 'APPENDIX_7',
 }
 
 export enum BatchStatus {
@@ -48,13 +48,17 @@ export enum FacilityStatus {
   DISSOLVED = 'DISSOLVED',
 }
 
-export const facilityClassificationMap: Record<FacilityClassification, string> =
-  {
-    [FacilityClassification.APPENDIX_2_GROUP_1]: 'Phụ lục II - Nhóm 1',
-    [FacilityClassification.APPENDIX_2_GROUP_2]: 'Phụ lục II - Nhóm 2',
-    [FacilityClassification.APPENDIX_3]: 'Phụ lục III',
-    [FacilityClassification.APPENDIX_4]: 'Phụ lục IV',
-  };
+export enum DatabaseDeclarationStatus {
+  DECLARED = 'DECLARED',
+  NOT_DECLARED = 'NOT_DECLARED',
+}
+
+export const facilityAppendixMap: Record<FacilityAppendix, string> = {
+  [FacilityAppendix.APPENDIX_2_GROUP_1]: 'Phụ lục II - Nhóm 1',
+  [FacilityAppendix.APPENDIX_2_GROUP_2]: 'Phụ lục II - Nhóm 2',
+  [FacilityAppendix.APPENDIX_3]: 'Phụ lục III',
+  [FacilityAppendix.APPENDIX_7]: 'Phụ lục VII',
+};
 
 export const approvalStatusMap: Record<FireSafetyApprovalStatus, string> = {
   [FireSafetyApprovalStatus.NOT_APPROVED_NOT_ACCEPTED]:
@@ -68,10 +72,6 @@ export const facilityRecordStatusMap: Record<FacilityRecordStatus, string> = {
   [FacilityRecordStatus.ACTIVE]: 'Đang hiệu lực',
   [FacilityRecordStatus.ENDED]: 'Đã kết thúc',
   [FacilityRecordStatus.NEW]: 'Mới',
-};
-export const insuranceStatusMap: Record<'true' | 'false', string> = {
-  true: 'Thuộc diện mua bảo hiểm',
-  false: 'Không thuộc diện mua bảo hiểm',
 };
 
 export const ownerTypeMap: Record<OwnerType, string> = {

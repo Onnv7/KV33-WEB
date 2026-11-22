@@ -16,8 +16,8 @@ import {
   approvalStatusMap,
   OwnerType,
   FireSafetyApprovalStatus,
-  FacilityClassification,
-  facilityClassificationMap,
+  FacilityAppendix,
+  facilityAppendixMap,
   facilityRecordStatusMap,
   FacilityRecordStatus,
   approvalOptions,
@@ -68,7 +68,12 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
       name: '',
       ownerType: '' as OwnerType,
       pc07RecordCode: '',
-      commandCenterCode: '',
+      commandCenter: {
+        code: '',
+        isDbDeclared: undefined,
+        isTransmissionCommitted: undefined,
+        hasInstalledTransmission: undefined,
+      },
       streetName: '',
       neighborhood: '',
       ward: '',
@@ -76,8 +81,7 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
       fireSafetyApprovalStatus: undefined,
       facilityStatus: undefined,
       facilityRecordStatus: undefined,
-      facilityClassificationList: [],
-      subjectToInsurance: false,
+      facilityAppendixList: [],
       numberOfFloors: 0,
       totalArea: 0,
       volume: 0,
@@ -86,9 +90,9 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
     mode: 'onBlur',
   });
 
-  const selectedClassifications = watch('facilityClassificationList');
-  const isAppendix3 = selectedClassifications.includes(
-    FacilityClassification.APPENDIX_3,
+  const selectedAppendixList = watch('facilityAppendixList');
+  const isAppendix3 = selectedAppendixList.includes(
+    FacilityAppendix.APPENDIX_3,
   );
   const onSubmit = async (data: FacilityFormSchema) => {
     const result = await facilityService.createFacility(data, batchId);
@@ -113,7 +117,12 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
       name: '',
       ownerType: '' as OwnerType,
       pc07RecordCode: '',
-      commandCenterCode: '',
+      commandCenter: {
+        code: '',
+        isDbDeclared: undefined,
+        isTransmissionCommitted: undefined,
+        hasInstalledTransmission: undefined,
+      },
       streetName: '',
       neighborhood: '',
       ward: '',
@@ -121,8 +130,7 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
       fireSafetyApprovalStatus: undefined,
       facilityStatus: undefined,
       facilityRecordStatus: undefined,
-      facilityClassificationList: [],
-      subjectToInsurance: false,
+      facilityAppendixList: [],
       numberOfFloors: 0,
       totalArea: 0,
       volume: 0,
@@ -228,27 +236,100 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
               placeholder="Nhập mã hồ sơ PC07"
             />
           </FieldTitleForm>
+        </div>
+      </SectionTitleForm>
 
+      <div className="border-border border-t" />
+
+      {/* THÔNG TIN TRUNG TÂM CHỈ HUY */}
+      <SectionTitleForm
+        title="Thông tin trung tâm chỉ huy"
+        description="Thông tin mã định danh, khai báo cơ sở dữ liệu và tình trạng kết nối truyền tin của cơ sở."
+      >
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <FieldTitleForm
             label="Mã trung tâm chỉ huy"
             required
-            error={errors.commandCenterCode?.message}
+            error={errors.commandCenter?.code?.message}
           >
             <input
-              {...register('commandCenterCode', {
-                maxLength: {
-                  value: 13,
-                  message: 'Mã trung tâm chỉ được nhập tối đa 13 chữ số',
-                },
-                pattern: {
-                  value: /^\d{13}$/,
-                  message: 'Mã trung tâm chỉ gồm 13 chữ số',
-                },
-              })}
+              {...register('commandCenter.code')}
               maxLength={13}
               inputMode="numeric"
-              className={inputClass(!!errors.commandCenterCode)}
+              className={inputClass(!!errors.commandCenter?.code)}
               placeholder="Nhập mã gồm 13 chữ số"
+            />
+          </FieldTitleForm>
+
+          <FieldTitleForm label="Đã khai báo CSDL trung tâm chỉ huy">
+            <DropList
+              value={
+                watch('commandCenter.isDbDeclared') === true
+                  ? 'true'
+                  : watch('commandCenter.isDbDeclared') === false
+                    ? 'false'
+                    : ''
+              }
+              onChange={(value) =>
+                setValue(
+                  'commandCenter.isDbDeclared',
+                  value === '' ? undefined : value === 'true',
+                  { shouldValidate: true, shouldDirty: true },
+                )
+              }
+              options={[
+                { value: 'true', label: 'Có' },
+                { value: 'false', label: 'Không' },
+              ]}
+              placeholder="-- Chọn trạng thái --"
+            />
+          </FieldTitleForm>
+
+          <FieldTitleForm label="Đã cam kết truyền tin">
+            <DropList
+              value={
+                watch('commandCenter.isTransmissionCommitted') === true
+                  ? 'true'
+                  : watch('commandCenter.isTransmissionCommitted') === false
+                    ? 'false'
+                    : ''
+              }
+              onChange={(value) =>
+                setValue(
+                  'commandCenter.isTransmissionCommitted',
+                  value === '' ? undefined : value === 'true',
+                  { shouldValidate: true, shouldDirty: true },
+                )
+              }
+              options={[
+                { value: 'true', label: 'Có' },
+                { value: 'false', label: 'Không' },
+              ]}
+              placeholder="-- Chọn trạng thái --"
+            />
+          </FieldTitleForm>
+
+          <FieldTitleForm label="Đã lắp đặt thiết bị truyền tin">
+            <DropList
+              value={
+                watch('commandCenter.hasInstalledTransmission') === true
+                  ? 'true'
+                  : watch('commandCenter.hasInstalledTransmission') === false
+                    ? 'false'
+                    : ''
+              }
+              onChange={(value) =>
+                setValue(
+                  'commandCenter.hasInstalledTransmission',
+                  value === '' ? undefined : value === 'true',
+                  { shouldValidate: true, shouldDirty: true },
+                )
+              }
+              options={[
+                { value: 'true', label: 'Có' },
+                { value: 'false', label: 'Không' },
+              ]}
+              placeholder="-- Chọn trạng thái --"
             />
           </FieldTitleForm>
         </div>
@@ -329,12 +410,12 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
       {/* PHÂN LOẠI CƠ SỞ */}
       <SectionTitleForm
         title="Phân loại cơ sở"
-        description="Thông tin phân loại theo các phụ lục và tình trạng bảo hiểm cháy, nổ."
+        description="Thông tin phân loại theo các phụ lục."
       >
         <FieldTitleForm
           label="Phân loại cơ sở"
           required
-          error={errors.facilityClassificationList?.message}
+          error={errors.facilityAppendixList?.message}
         >
           <div className="space-y-4">
             {/* PHỤ LỤC II - BẮT BUỘC CHỌN 1 */}
@@ -351,15 +432,14 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {[
-                  FacilityClassification.APPENDIX_2_GROUP_1,
-                  FacilityClassification.APPENDIX_2_GROUP_2,
-                ].map((classification) => {
-                  const checked =
-                    selectedClassifications.includes(classification);
+                  FacilityAppendix.APPENDIX_2_GROUP_1,
+                  FacilityAppendix.APPENDIX_2_GROUP_2,
+                ].map((appendix) => {
+                  const checked = selectedAppendixList.includes(appendix);
 
                   return (
                     <label
-                      key={classification}
+                      key={appendix}
                       className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-3 text-sm transition ${
                         checked
                           ? 'border-primary bg-primary/5 text-primary'
@@ -371,18 +451,15 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
                         name="appendixII"
                         checked={checked}
                         onChange={() => {
-                          const otherClassifications =
-                            selectedClassifications.filter(
-                              (item) =>
-                                item !==
-                                  FacilityClassification.APPENDIX_2_GROUP_1 &&
-                                item !==
-                                  FacilityClassification.APPENDIX_2_GROUP_2,
-                            );
+                          const otherAppendixList = selectedAppendixList.filter(
+                            (item) =>
+                              item !== FacilityAppendix.APPENDIX_2_GROUP_1 &&
+                              item !== FacilityAppendix.APPENDIX_2_GROUP_2,
+                          );
 
                           setValue(
-                            'facilityClassificationList',
-                            [...otherClassifications, classification],
+                            'facilityAppendixList',
+                            [...otherAppendixList, appendix],
                             {
                               shouldValidate: true,
                               shouldDirty: true,
@@ -393,7 +470,7 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
                       />
 
                       <span className="font-medium">
-                        {facilityClassificationMap[classification]}
+                        {facilityAppendixMap[appendix]}
                       </span>
                     </label>
                   );
@@ -414,79 +491,59 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
               </div>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {[
-                  FacilityClassification.APPENDIX_3,
-                  FacilityClassification.APPENDIX_4,
-                ].map((classification) => {
-                  const checked =
-                    selectedClassifications.includes(classification);
+                {[FacilityAppendix.APPENDIX_3, FacilityAppendix.APPENDIX_7].map(
+                  (appendix) => {
+                    const checked = selectedAppendixList.includes(appendix);
 
-                  return (
-                    <label
-                      key={classification}
-                      className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-3 text-sm transition ${
-                        checked
-                          ? 'border-primary bg-primary/5 text-primary'
-                          : 'border-border hover:bg-muted text-foreground'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => {
-                          const nextValue = checked
-                            ? selectedClassifications.filter(
-                                (item) => item !== classification,
-                              )
-                            : [...selectedClassifications, classification];
+                    return (
+                      <label
+                        key={appendix}
+                        className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-3 text-sm transition ${
+                          checked
+                            ? 'border-primary bg-primary/5 text-primary'
+                            : 'border-border hover:bg-muted text-foreground'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            const nextValue = checked
+                              ? selectedAppendixList.filter(
+                                  (item) => item !== appendix,
+                                )
+                              : [...selectedAppendixList, appendix];
 
-                          setValue('facilityClassificationList', nextValue, {
-                            shouldValidate: true,
-                            shouldDirty: true,
-                          });
-
-                          // Nếu bỏ Phụ lục III thì xóa tình trạng thẩm duyệt
-                          if (
-                            classification ===
-                              FacilityClassification.APPENDIX_3 &&
-                            checked
-                          ) {
-                            setValue('fireSafetyApprovalStatus', undefined, {
+                            setValue('facilityAppendixList', nextValue, {
                               shouldValidate: true,
                               shouldDirty: true,
                             });
-                          }
-                        }}
-                        className="accent-primary size-4"
-                      />
 
-                      <span className="font-medium">
-                        {facilityClassificationMap[classification]}
-                      </span>
-                    </label>
-                  );
-                })}
+                            // Nếu bỏ Phụ lục III thì xóa tình trạng thẩm duyệt
+                            if (
+                              appendix === FacilityAppendix.APPENDIX_3 &&
+                              checked
+                            ) {
+                              setValue('fireSafetyApprovalStatus', undefined, {
+                                shouldValidate: true,
+                                shouldDirty: true,
+                              });
+                            }
+                          }}
+                          className="accent-primary size-4"
+                        />
+
+                        <span className="font-medium">
+                          {facilityAppendixMap[appendix]}
+                        </span>
+                      </label>
+                    );
+                  },
+                )}
               </div>
             </div>
           </div>
         </FieldTitleForm>
-
-        <div className="border-border bg-background flex items-center justify-between gap-3 rounded-lg border px-4 py-3">
-          <div>
-            <p className="text-foreground text-sm font-medium">
-              Thuộc diện mua bảo hiểm cháy, nổ bắt buộc
-            </p>
-            <p className="text-muted-foreground mt-0.5 text-xs">
-              Chọn nếu cơ sở thuộc diện phải mua bảo hiểm.
-            </p>
-          </div>
-
-          <input
-            type="checkbox"
-            {...register('subjectToInsurance')}
-            className="accent-primary size-4 shrink-0"
-          />
-        </div>
       </SectionTitleForm>
 
       <div className="border-border border-t" />
@@ -518,7 +575,7 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
             error={errors.industryId?.message}
           >
             <DropList
-              value={watch('fieldId')}
+              value={watch('industryId') ?? ''}
               onChange={(value) =>
                 setValue('industryId', value, {
                   shouldValidate: true,

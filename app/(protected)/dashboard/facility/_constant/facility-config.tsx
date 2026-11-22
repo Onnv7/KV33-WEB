@@ -1,12 +1,12 @@
-import { Eye, Pencil } from 'lucide-react';
+import { Pencil, Eye } from 'lucide-react';
 import { ColumnDef } from '../../../../../components/ui/data-table';
 import {
-  approvalStatusMap,
-  facilityClassificationMap,
-  FacilityRecordStatus,
   facilityRecordStatusMap,
+  FacilityRecordStatus,
   FacilityStatus,
   facilityStatusMap,
+  approvalStatusMap,
+  facilityAppendixMap,
 } from '../../../../../lib/constant/enum.constant';
 import { FacilityInRowType } from '../../../../../lib/features/facility/types/facility.type';
 
@@ -16,6 +16,7 @@ export const getMyFacilityColumns = ({
   onEdit: (facilityId: string) => void;
 }): ColumnDef<FacilityInRowType>[] => [
   {
+    id: 'name',
     header: 'Tên cơ sở',
     width: '260px',
     cell: (row) => (
@@ -30,6 +31,7 @@ export const getMyFacilityColumns = ({
     ),
   },
   {
+    id: 'facilityRecordStatus',
     header: 'Trạng thái hồ sơ',
     align: 'center',
     width: '150px',
@@ -50,6 +52,7 @@ export const getMyFacilityColumns = ({
     ),
   },
   {
+    id: 'facilityStatus',
     header: 'Trạng thái cơ sở',
     align: 'center',
     width: '150px',
@@ -70,17 +73,23 @@ export const getMyFacilityColumns = ({
     ),
   },
   {
+    id: 'facilityCodes',
     header: 'Mã PC07 / Mã Trung tâm chỉ huy',
     align: 'center',
     width: '250px',
     cell: (row) => (
-      <div className="w-full space-y-1 text-left whitespace-nowrap">
-        <p className="font-medium">{row.pc07RecordCode || '—'}</p>
-        <p className="text-muted-foreground">{row.commandCenterCode || '—'}</p>
+      <div className="w-full space-y-1.5 text-left">
+        <p className="font-medium whitespace-nowrap">
+          {row.pc07RecordCode || '—'}
+        </p>
+        <p className="text-muted-foreground whitespace-nowrap">
+          {row.commandCenter?.code || '—'}
+        </p>
       </div>
     ),
   },
   {
+    id: 'address',
     header: 'Địa chỉ',
     align: 'center',
     width: '230px',
@@ -94,6 +103,7 @@ export const getMyFacilityColumns = ({
     ),
   },
   {
+    id: 'establishedYear',
     header: 'Năm thành lập',
     align: 'center',
     width: '120px',
@@ -102,6 +112,7 @@ export const getMyFacilityColumns = ({
     ),
   },
   {
+    id: 'fireSafetyApprovalStatus',
     header: 'Tình trạng PCCC',
     width: '280px',
     align: 'center',
@@ -116,19 +127,20 @@ export const getMyFacilityColumns = ({
     ),
   },
   {
+    id: 'facilityAppendixList',
     header: 'Phân loại cơ sở',
     width: '190px',
     align: 'center',
     cell: (row) => (
       <div className="w-full min-w-[170px]">
-        {row.facilityClassifications?.length ? (
+        {row.facilityAppendixList?.length ? (
           <div className="flex flex-wrap justify-center gap-1">
-            {row.facilityClassifications.map((item) => (
+            {row.facilityAppendixList.map((item) => (
               <span
                 key={item}
                 className="bg-muted text-foreground inline-flex rounded-md px-2 py-1 text-xs font-medium"
               >
-                {facilityClassificationMap[item] ?? item}
+                {facilityAppendixMap[item] ?? item}
               </span>
             ))}
           </div>
@@ -138,23 +150,9 @@ export const getMyFacilityColumns = ({
       </div>
     ),
   },
+
   {
-    header: 'Bảo hiểm cháy, nổ',
-    align: 'center',
-    width: '160px',
-    cell: (row) => (
-      <span
-        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
-          row.subjectToInsurance
-            ? 'bg-success/10 text-success'
-            : 'bg-muted text-muted-foreground'
-        }`}
-      >
-        {row.subjectToInsurance ? 'Có' : 'Không'}
-      </span>
-    ),
-  },
-  {
+    id: 'numberOfFloors',
     header: 'Số tầng',
     align: 'center',
     width: '100px',
@@ -165,6 +163,7 @@ export const getMyFacilityColumns = ({
     ),
   },
   {
+    id: 'totalArea',
     header: 'Tổng diện tích',
     align: 'center',
     width: '140px',
@@ -177,6 +176,7 @@ export const getMyFacilityColumns = ({
     ),
   },
   {
+    id: 'volume',
     header: 'Thể tích',
     align: 'center',
     width: '120px',
@@ -189,6 +189,7 @@ export const getMyFacilityColumns = ({
     ),
   },
   {
+    id: 'industry',
     header: 'Ngành nghề',
     align: 'left',
     width: '300px',
@@ -204,6 +205,45 @@ export const getMyFacilityColumns = ({
     ),
   },
   {
+    id: 'commandCenterStatus',
+    header: 'Thông tin Trung tâm chỉ huy',
+    align: 'center',
+    width: '190px',
+    cell: (row) => {
+      const getStatusLabel = (value?: boolean) => {
+        if (value === true) return 'Có';
+        if (value === false) return 'Không';
+        return 'Chưa cập nhật';
+      };
+
+      return (
+        <div className="w-full space-y-1.5 text-left text-xs">
+          <p>
+            Khai báo CSDL:{' '}
+            <span className="font-medium">
+              {getStatusLabel(row.commandCenter.isDbDeclared)}
+            </span>
+          </p>
+
+          <p>
+            Cam kết truyền tin:{' '}
+            <span className="font-medium">
+              {getStatusLabel(row.commandCenter.isTransmissionCommitted)}
+            </span>
+          </p>
+
+          <p>
+            Lắp đặt thiết bị:{' '}
+            <span className="font-medium">
+              {getStatusLabel(row.commandCenter.hasInstalledTransmission)}
+            </span>
+          </p>
+        </div>
+      );
+    },
+  },
+  {
+    id: 'managementOfficer',
     header: 'Cán bộ quản lý',
     width: '160px',
     align: 'left',
@@ -214,9 +254,11 @@ export const getMyFacilityColumns = ({
     ),
   },
   {
+    id: 'actions',
     header: 'Thao tác',
     align: 'center',
     width: '110px',
+    hideable: false,
     cell: (row) => (
       <div className="flex w-full items-center justify-center gap-1">
         <button
@@ -231,12 +273,14 @@ export const getMyFacilityColumns = ({
     ),
   },
 ];
+
 export const getAllFacilityColumns = ({
   onView,
 }: {
   onView: (facilityId: string) => void;
 }): ColumnDef<FacilityInRowType>[] => [
   {
+    id: 'name',
     header: 'Tên cơ sở',
     width: '260px',
     cell: (row) => (
@@ -251,6 +295,7 @@ export const getAllFacilityColumns = ({
     ),
   },
   {
+    id: 'facilityRecordStatus',
     header: 'Trạng thái hồ sơ',
     align: 'center',
     width: '150px',
@@ -273,6 +318,7 @@ export const getAllFacilityColumns = ({
     ),
   },
   {
+    id: 'facilityStatus',
     header: 'Trạng thái cơ sở',
     align: 'center',
     width: '150px',
@@ -293,17 +339,23 @@ export const getAllFacilityColumns = ({
     ),
   },
   {
+    id: 'facilityCodes',
     header: 'Mã PC07 / Mã Trung tâm chỉ huy',
     align: 'center',
     width: '250px',
     cell: (row) => (
-      <div className="w-full space-y-1 text-left whitespace-nowrap">
-        <p className="font-medium">{row.pc07RecordCode || '—'}</p>
-        <p className="text-muted-foreground">{row.commandCenterCode || '—'}</p>
+      <div className="w-full space-y-1.5 text-left">
+        <p className="font-medium whitespace-nowrap">
+          {row.pc07RecordCode || '—'}
+        </p>
+        <p className="text-muted-foreground whitespace-nowrap">
+          {row.commandCenter?.code || '—'}
+        </p>
       </div>
     ),
   },
   {
+    id: 'address',
     header: 'Địa chỉ',
     align: 'center',
     width: '230px',
@@ -317,6 +369,7 @@ export const getAllFacilityColumns = ({
     ),
   },
   {
+    id: 'establishedYear',
     header: 'Năm thành lập',
     align: 'center',
     width: '120px',
@@ -325,6 +378,7 @@ export const getAllFacilityColumns = ({
     ),
   },
   {
+    id: 'fireSafetyApprovalStatus',
     header: 'Tình trạng PCCC',
     width: '280px',
     align: 'center',
@@ -339,19 +393,20 @@ export const getAllFacilityColumns = ({
     ),
   },
   {
+    id: 'facilityAppendixList',
     header: 'Phân loại cơ sở',
     width: '190px',
     align: 'center',
     cell: (row) => (
       <div className="w-full min-w-[170px]">
-        {row.facilityClassifications?.length ? (
+        {row.facilityAppendixList?.length ? (
           <div className="flex flex-wrap justify-center gap-1">
-            {row.facilityClassifications.map((item) => (
+            {row.facilityAppendixList.map((item) => (
               <span
                 key={item}
                 className="bg-muted text-foreground inline-flex rounded-md px-2 py-1 text-xs font-medium"
               >
-                {facilityClassificationMap[item] ?? item}
+                {facilityAppendixMap[item] ?? item}
               </span>
             ))}
           </div>
@@ -361,23 +416,9 @@ export const getAllFacilityColumns = ({
       </div>
     ),
   },
+
   {
-    header: 'Bảo hiểm cháy, nổ',
-    align: 'center',
-    width: '160px',
-    cell: (row) => (
-      <span
-        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
-          row.subjectToInsurance
-            ? 'bg-success/10 text-success'
-            : 'bg-muted text-muted-foreground'
-        }`}
-      >
-        {row.subjectToInsurance ? 'Có' : 'Không'}
-      </span>
-    ),
-  },
-  {
+    id: 'numberOfFloors',
     header: 'Số tầng',
     align: 'center',
     width: '100px',
@@ -388,6 +429,7 @@ export const getAllFacilityColumns = ({
     ),
   },
   {
+    id: 'totalArea',
     header: 'Tổng diện tích',
     align: 'center',
     width: '140px',
@@ -400,6 +442,7 @@ export const getAllFacilityColumns = ({
     ),
   },
   {
+    id: 'volume',
     header: 'Thể tích',
     align: 'center',
     width: '120px',
@@ -412,6 +455,7 @@ export const getAllFacilityColumns = ({
     ),
   },
   {
+    id: 'industry',
     header: 'Ngành nghề',
     align: 'left',
     width: '300px',
@@ -427,6 +471,45 @@ export const getAllFacilityColumns = ({
     ),
   },
   {
+    id: 'commandCenterStatus',
+    header: 'Thông tin Trung tâm chỉ huy',
+    align: 'center',
+    width: '190px',
+    cell: (row) => {
+      const getStatusLabel = (value?: boolean) => {
+        if (value === true) return 'Có';
+        if (value === false) return 'Không';
+        return 'Chưa cập nhật';
+      };
+
+      return (
+        <div className="w-full space-y-1.5 text-left text-xs">
+          <p>
+            Khai báo CSDL:{' '}
+            <span className="font-medium">
+              {getStatusLabel(row.commandCenter.isDbDeclared)}
+            </span>
+          </p>
+
+          <p>
+            Cam kết truyền tin:{' '}
+            <span className="font-medium">
+              {getStatusLabel(row.commandCenter?.isTransmissionCommitted)}
+            </span>
+          </p>
+
+          <p>
+            Lắp đặt thiết bị:{' '}
+            <span className="font-medium">
+              {getStatusLabel(row.commandCenter?.hasInstalledTransmission)}
+            </span>
+          </p>
+        </div>
+      );
+    },
+  },
+  {
+    id: 'managementOfficer',
     header: 'Cán bộ quản lý',
     width: '160px',
     align: 'left',
@@ -437,9 +520,11 @@ export const getAllFacilityColumns = ({
     ),
   },
   {
+    id: 'actions',
     header: 'Thao tác',
     align: 'center',
     width: '110px',
+    hideable: false,
     cell: (row) => (
       <div className="flex w-full items-center justify-center gap-1">
         <button

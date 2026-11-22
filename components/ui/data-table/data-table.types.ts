@@ -1,12 +1,13 @@
 import { ReactNode } from 'react';
-
 export type ColumnDef<T> = {
+  id: string;
   accessorKey?: keyof T;
   header: string;
   width?: string;
   align?: 'left' | 'center' | 'right';
   cell?: (row: T) => ReactNode;
   hidden?: boolean;
+  hideable?: boolean;
 };
 
 export type PaginationConfig = {
@@ -18,6 +19,7 @@ export type PaginationConfig = {
 };
 
 export type DataTableProps<T> = {
+  tableId: string;
   columns: ColumnDef<T>[];
   data: T[];
   loading?: boolean;
@@ -30,6 +32,5 @@ export type DataTableProps<T> = {
   selectable?: boolean;
   selectedRowIds?: string[];
   onSelectionChange?: (selectedIds: string[]) => void;
-
   canSelectRow?: (row: T) => boolean;
 };

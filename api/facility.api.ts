@@ -4,7 +4,7 @@ import {
   FacilityRecordStatus,
   OwnerType,
   FireSafetyApprovalStatus,
-  FacilityClassification,
+  FacilityAppendix,
 } from '../lib/constant/enum.constant';
 import { LoginResponse } from '../lib/features/auth/types/auth-response.types';
 import {
@@ -30,8 +30,7 @@ export const facilityApi = {
     status?: FacilityRecordStatus[];
     ownerType?: OwnerType[];
     fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
-    facilityClassifications?: FacilityClassification[];
-    subjectToInsurance?: boolean[];
+    facilityAppendixList?: FacilityAppendix[];
     industry?: string[];
   }) => {
     const { data } = await axiosAuth.get<ApiResponse<GetAllFacilityResponse>>(
@@ -66,8 +65,7 @@ export const facilityApi = {
       status?: FacilityRecordStatus[];
       ownerType?: OwnerType[];
       fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
-      facilityClassifications?: FacilityClassification[];
-      subjectToInsurance?: boolean[];
+      facilityAppendixList?: FacilityAppendix[];
       industry?: string[];
     },
     accountId: string,

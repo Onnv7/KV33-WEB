@@ -101,7 +101,7 @@ export function StatisticsIndustryTab({ batchId }: StatisticsIndustryTabProps) {
   // ======================================================
   // STATISTICS
   // ======================================================
-  const getFieldClassificationCounts = (field: IndustryStatisticType) => {
+  const getFieldAppendixCounts = (field: IndustryStatisticType) => {
     return (field.industryList ?? []).reduce(
       (result, industry) => ({
         appendix2Group1Count:
@@ -174,7 +174,7 @@ export function StatisticsIndustryTab({ batchId }: StatisticsIndustryTabProps) {
   // ======================================================
 
   // Lấy số liệu nhóm I, nhóm II của lĩnh vực từ dữ liệu gốc
-  const getOriginalFieldClassificationCounts = (fieldId: string) => {
+  const getOriginalFieldAppendixCounts = (fieldId: string) => {
     const originalField = data.find((item) => item.id === fieldId);
 
     if (!originalField) {
@@ -184,20 +184,18 @@ export function StatisticsIndustryTab({ batchId }: StatisticsIndustryTabProps) {
       };
     }
 
-    return getFieldClassificationCounts(originalField);
+    return getFieldAppendixCounts(originalField);
   };
 
   // Dữ liệu tổng quan: mỗi dòng là một lĩnh vực
   const getOverviewExportData = () => {
     return filteredData.map((field) => {
-      const classificationCounts = getOriginalFieldClassificationCounts(
-        field.id,
-      );
+      const appendixCounts = getOriginalFieldAppendixCounts(field.id);
 
       return {
         fieldName: field.name,
-        group1: classificationCounts.appendix2Group1Count,
-        group2: classificationCounts.appendix2Group2Count,
+        group1: appendixCounts.appendix2Group1Count,
+        group2: appendixCounts.appendix2Group2Count,
         total: field.quantity ?? 0,
       };
     });
@@ -645,8 +643,7 @@ export function StatisticsIndustryTab({ batchId }: StatisticsIndustryTabProps) {
                   </div>
 
                   {(() => {
-                    const classificationCounts =
-                      getFieldClassificationCounts(field);
+                    const appendixCounts = getFieldAppendixCounts(field);
 
                     return (
                       <div className="flex shrink-0 items-center gap-5 text-right">
@@ -661,7 +658,7 @@ export function StatisticsIndustryTab({ batchId }: StatisticsIndustryTabProps) {
 
                         <div>
                           <p className="text-sm font-semibold text-blue-600 tabular-nums">
-                            {classificationCounts.appendix2Group1Count.toLocaleString(
+                            {appendixCounts.appendix2Group1Count.toLocaleString(
                               'vi-VN',
                             )}
                           </p>
@@ -672,7 +669,7 @@ export function StatisticsIndustryTab({ batchId }: StatisticsIndustryTabProps) {
 
                         <div>
                           <p className="text-sm font-semibold text-emerald-600 tabular-nums">
-                            {classificationCounts.appendix2Group2Count.toLocaleString(
+                            {appendixCounts.appendix2Group2Count.toLocaleString(
                               'vi-VN',
                             )}
                           </p>
