@@ -32,6 +32,11 @@ export type FacilityListParams = {
   industry?: string[];
 };
 
+export type FacilityFilters = Omit<
+  FacilityListParams,
+  'page' | 'pageSize' | 'batchId'
+>;
+
 export const facilityApi = {
   getAllFacilityList: async (params: FacilityListParams) => {
     const { data } = await axiosAuth.get<ApiResponse<GetAllFacilityResponse>>(

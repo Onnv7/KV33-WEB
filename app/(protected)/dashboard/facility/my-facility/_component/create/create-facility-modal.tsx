@@ -11,25 +11,27 @@ type CreateFacilityModalProps = {
   batchId: string;
   open: boolean;
   onClose: () => void;
+  onCreated: () => void;
 };
 
 export function CreateFacilityModal({
   batchId,
   open,
   onClose,
+  onCreated,
 }: CreateFacilityModalProps) {
   const tabs = [
     {
       key: 'manual',
       label: 'Tạo thủ công',
       icon: <FilePenLine size={16} />,
-      content: <ManualCreateTab batchId={batchId} />,
+      content: <ManualCreateTab batchId={batchId} onCreated={onCreated} />,
     },
     {
       key: 'excel',
       label: 'Tạo bằng Excel',
       icon: <FileSpreadsheet size={16} />,
-      content: <ExcelCreateTab batchId={batchId} />,
+      content: <ExcelCreateTab batchId={batchId} onCreated={onCreated} />,
     },
   ];
 

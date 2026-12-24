@@ -23,6 +23,7 @@ import {
 import { useToast } from '../../../../../lib/hooks/useContext/toast/use-toast';
 import { batchService } from '../../../../../lib/features/batch/batch.service';
 import { facilityService } from '../../../../../lib/features/facility/facility.service';
+import type { FacilityFilters } from '../../../../../api/facility.api';
 import { BatchType } from '../../../../../lib/features/batch/types/batch.types';
 import { FacilityInRowType } from '../../../../../lib/features/facility/types/facility.type';
 import { FacilityListHeader } from '../_component/facility-list-header';
@@ -53,7 +54,7 @@ export default function MyFacilityPage() {
 
   const {
     search,
-    handleSearchByAccount,
+    getFilters,
 
     // Options
     statusOptions,
@@ -78,7 +79,6 @@ export default function MyFacilityPage() {
     setFieldFilters,
     industryFilters,
     setIndustryFilters,
-    industryData,
 
     handleSearchChange,
     resetFilters,
@@ -92,6 +92,14 @@ export default function MyFacilityPage() {
     totalItems,
     setTotalItems,
   } = useFacilityPaging();
+  // Bộ lọc chỉ có hiệu lực khi bấm Tìm kiếm, và giữ nguyên khi chuyển trang.
+  const [appliedFilters, setAppliedFilters] = useState<FacilityFilters>({});
+  const [reloadCount, setReloadCount] = useState(0);
+  const reloadFacilities = () => setReloadCount((count) => count + 1);
+  const isBatchOpen =
+    batches.find((batch) => batch.id === selectedBatchId)?.status ===
+    BatchStatus.OPEN;
+
   const handleDeleteFacilities = async () => {
     if (selectedFacilityIds.length === 0 || isDeleting) return;
 
@@ -109,35 +117,15 @@ export default function MyFacilityPage() {
       setSelectedFacilityIds([]);
       setDeleteMode(false);
 
-      // Lấy lại danh sách cơ sở sau khi xóa
-      if (selectedBatchId && user) {
-        const data = await facilityService.getMyFacilityList({
-          page,
-          pageSize,
-          batchId: selectedBatchId,
-          accountId: user.accountId,
-        });
-
-        // Nếu trang hiện tại không còn dữ liệu và không phải trang đầu
-        if (data.facilityList.length === 0 && page > 1) {
-          setPage(page - 1);
-        } else {
-          setFacilities(data.facilityList);
-          setTotalItems(data.totalItems);
-        }
-      }
+      reloadFacilities();
 
       toast.success({
         title: 'Xóa cơ sở thành công',
         message: `Đã xóa ${selectedFacilityIds.length} cơ sở.`,
       });
     } catch (error) {
+      // axiosAuth đã hiện thông báo lỗi.
       console.error('Lỗi khi xóa cơ sở:', error);
-
-      toast.warning({
-        title: 'Xóa cơ sở thất bại',
-        message: 'Đã xảy ra lỗi khi xóa cơ sở. Vui lòng thử lại.',
-      });
     } finally {
       setIsDeleting(false);
     }
@@ -166,27 +154,49 @@ export default function MyFacilityPage() {
     fetchBatches();
   }, []);
 
+  const accountId = user?.accountId;
+
   useEffect(() => {
-    if (!selectedBatchId) return;
+    if (!selectedBatchId || !accountId) return;
 
+    let active = true;
     const fetchFacilities = async () => {
-      if (user) {
+      try {
         const data = await facilityService.getMyFacilityList({
-          page: page,
-          pageSize: pageSize,
+          page,
+          pageSize,
           batchId: selectedBatchId,
-          accountId: user!.accountId,
+          accountId,
+          ...appliedFilters,
         });
+        if (!active) return;
 
+        // Trang hiện tại có thể trống sau khi xóa.
+        if (data.facilityList.length === 0 && page > 1) {
+          setPage(page - 1);
+          return;
+        }
         setFacilities(data.facilityList);
         setTotalItems(data.totalItems);
+      } catch (error) {
+        console.error('Lỗi khi lấy danh sách cơ sở:', error);
       }
     };
 
     fetchFacilities();
-    if (industryData) {
-    }
-  }, [selectedBatchId, page, pageSize, user?.accountId]);
+    return () => {
+      active = false;
+    };
+  }, [
+    selectedBatchId,
+    page,
+    pageSize,
+    accountId,
+    appliedFilters,
+    reloadCount,
+    setPage,
+    setTotalItems,
+  ]);
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
@@ -203,6 +213,8 @@ export default function MyFacilityPage() {
             value={selectedBatchId || ''}
             onChange={(value) => {
               setSelectedBatchId(value);
+              setSelectedFacilityIds([]);
+              setDeleteMode(false);
               setPage(1);
             }}
             placeholder="Chọn đợt"
@@ -267,40 +279,28 @@ export default function MyFacilityPage() {
 
             <MultiSelect<FireSafetyApprovalStatus>
               value={approvalFilters}
-              onChange={(value) => {
-                setApprovalFilters(value);
-                setPage(1);
-              }}
+              onChange={setApprovalFilters}
               options={approvalOptions}
               placeholder="Thẩm duyệt, nghiệm thu"
             />
 
             <MultiSelect<FacilityAppendix>
               value={appendixFilters}
-              onChange={(value) => {
-                setAppendixFilters(value);
-                setPage(1);
-              }}
+              onChange={setAppendixFilters}
               options={appendixOptions}
               placeholder="Phân loại cơ sở"
             />
 
             <MultiSelect<string>
               value={fieldFilters}
-              onChange={(value) => {
-                setFieldFilters(value);
-                setPage(1);
-              }}
+              onChange={setFieldFilters}
               options={fieldOptions}
               placeholder="Lĩnh vực"
             />
 
             <MultiSelect<string>
               value={industryFilters}
-              onChange={(value) => {
-                setIndustryFilters(value);
-                setPage(1);
-              }}
+              onChange={setIndustryFilters}
               options={industryOptions}
               placeholder="Ngành nghề"
             />
@@ -360,7 +360,11 @@ export default function MyFacilityPage() {
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-sm font-medium text-emerald-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-100 hover:text-emerald-800 active:scale-95"
+              disabled={!isBatchOpen}
+              title={
+                isBatchOpen ? undefined : 'Chỉ tạo được cơ sở trong đợt đang mở'
+              }
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-sm font-medium text-emerald-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-100 hover:text-emerald-800 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus size={16} />
               Tạo cơ sở
@@ -370,11 +374,19 @@ export default function MyFacilityPage() {
               batchId={selectedBatchId!}
               open={showCreateModal}
               onClose={() => setShowCreateModal(false)}
+              onCreated={() => {
+                setPage(1);
+                reloadFacilities();
+              }}
             />
 
             <button
               type="button"
-              onClick={resetFilters}
+              onClick={() => {
+                resetFilters();
+                setAppliedFilters({});
+                setPage(1);
+              }}
               title="Đặt lại tất cả bộ lọc"
               className="border-border text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition active:scale-95"
             >
@@ -384,17 +396,9 @@ export default function MyFacilityPage() {
 
             <button
               type="button"
-              onClick={async () => {
-                if (selectedBatchId && user) {
-                  const data = await handleSearchByAccount(
-                    1,
-                    pageSize,
-                    selectedBatchId,
-                    user.accountId,
-                  );
-                  setFacilities(data.facilityList);
-                  setTotalItems(data.totalItems);
-                }
+              onClick={() => {
+                setAppliedFilters(getFilters());
+                setPage(1);
               }}
               title="Tìm kiếm"
               className="border-primary/40 bg-background text-primary hover:border-primary hover:bg-primary/5 focus-visible:ring-primary/30 inline-flex h-9 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium shadow-sm transition-all duration-200 hover:cursor-pointer focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
@@ -437,16 +441,14 @@ export default function MyFacilityPage() {
           canSelectRow={(row) => row.canDelete}
         />
         <UpdateFacilityModal
+          key={editingFacilityId}
           open={!!editingFacilityId}
           facilityId={editingFacilityId ?? ''}
           batchId={selectedBatchId ?? ''}
           onClose={() => {
             setEditingFacilityId(null);
           }}
-          onUpdated={() => {
-            // Gọi lại API lấy danh sách cơ sở sau khi cập nhật
-            // fetchFacilities();
-          }}
+          onUpdated={reloadFacilities}
         />
       </div>
     </div>

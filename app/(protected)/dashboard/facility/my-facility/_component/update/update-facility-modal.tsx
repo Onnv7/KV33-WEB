@@ -265,20 +265,7 @@ export function UpdateFacilityModal({
     try {
       setIsUpdating(true);
 
-      const result = await facilityService.updateFacility(
-        facilityId,
-        batchId,
-        data,
-      );
-
-      if (!result) {
-        warning({
-          title: 'Cập nhật cơ sở',
-          message: 'Cập nhật thất bại. Vui lòng kiểm tra lại.',
-        });
-
-        return;
-      }
+      await facilityService.updateFacility(facilityId, batchId, data);
 
       success({
         title: 'Cập nhật cơ sở',
@@ -291,12 +278,8 @@ export function UpdateFacilityModal({
         onClose();
       }
     } catch (error) {
+      // axiosAuth đã hiện thông báo lỗi.
       console.error('Lỗi cập nhật cơ sở:', error);
-
-      warning({
-        title: 'Cập nhật cơ sở',
-        message: 'Đã xảy ra lỗi khi cập nhật thông tin cơ sở.',
-      });
     } finally {
       setIsUpdating(false);
     }

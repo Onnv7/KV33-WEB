@@ -38,8 +38,9 @@ import { inputClass } from '../form/facility-input-class';
 
 type ManualCreateTabProps = {
   batchId: string;
+  onCreated: () => void;
 };
-export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
+export function ManualCreateTab({ batchId, onCreated }: ManualCreateTabProps) {
   const { success, warning } = useToast();
   const [selectedFieldId, setSelectedFieldId] = useState('');
 
@@ -90,20 +91,20 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
     FacilityAppendix.APPENDIX_3,
   );
   const onSubmit = async (data: FacilityFormSchema) => {
-    const result = await facilityService.createFacility(data, batchId);
-
-    if (result) {
-      success({
-        title: 'Tạo mới cơ sở',
-        message: `Tạo thành công ${data.name}`,
-      });
-      handleReset();
-    } else {
-      success({
-        title: 'Tạo mới cơ sở',
-        message: `Tạo thất bại`,
-      });
+    try {
+      await facilityService.createFacility(data, batchId);
+    } catch (error) {
+      // axiosAuth đã hiện thông báo lỗi; giữ nguyên dữ liệu để người dùng sửa.
+      console.error('Lỗi tạo cơ sở:', error);
+      return;
     }
+
+    success({
+      title: 'Tạo mới cơ sở',
+      message: `Tạo thành công ${data.name}`,
+    });
+    handleReset();
+    onCreated();
   };
 
   const handleReset = () => {
@@ -136,8 +137,7 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit, (e) => {
-        console.log('🚀 ~ ManualCreateTab ~ e:', e);
+      onSubmit={handleSubmit(onSubmit, () => {
         warning({
           title: 'Tạo cơ sở mới',
           message: 'Kiểm tra lại thông tin cơ sở cần tạo mới',

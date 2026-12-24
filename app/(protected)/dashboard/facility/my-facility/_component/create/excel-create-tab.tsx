@@ -28,8 +28,9 @@ import { ExcelPreviewTable } from './excel/excel-preview-table';
 
 type ExcelCreateTabProps = {
   batchId: string;
+  onCreated: () => void;
 };
-export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
+export function ExcelCreateTab({ batchId, onCreated }: ExcelCreateTabProps) {
   const { success, warning } = useToast();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -38,10 +39,7 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
   const [rows, setRows] = useState<ExcelRow[]>([]);
   const [isReading, setIsReading] = useState(false);
 
-  const [result, setResult] = useState<{
-    success: number;
-    failed: number;
-  } | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   const [fileError, setFileError] = useState('');
 
@@ -83,7 +81,6 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
     if (!file) return;
 
     setFileError('');
-    setResult(null);
     setRows([]);
     setFileName('');
 
@@ -220,8 +217,6 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
 
   const handleDeleteRow = (id: number) => {
     setRows((prev) => prev.filter((row) => row.id !== id));
-
-    setResult(null);
   };
 
   // ======================================================
@@ -232,7 +227,6 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
     setRows([]);
     setFileName('');
     setFileError('');
-    setResult(null);
 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -254,17 +248,23 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
       return;
     }
 
-    await facilityService.createFacilityList(facilityList, batchId);
-
-    setResult({
-      success: facilityList.length,
-      failed: 0,
-    });
+    try {
+      setIsUploading(true);
+      await facilityService.createFacilityList(facilityList, batchId);
+    } catch (error) {
+      // axiosAuth đã hiện thông báo lỗi; giữ nguyên danh sách để thử lại.
+      console.error('Lỗi tạo danh sách cơ sở:', error);
+      return;
+    } finally {
+      setIsUploading(false);
+    }
 
     success({
-      title: 'Kiểm tra hoàn tất',
-      message: `Có ${facilityList.length} cơ sở sẵn sàng để gửi lên hệ thống.`,
+      title: 'Tạo cơ sở bằng Excel',
+      message: `Đã tạo ${facilityList.length} cơ sở.`,
     });
+    handleClear();
+    onCreated();
   };
 
   // ======================================================
@@ -404,21 +404,6 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
             onDeleteRow={handleDeleteRow}
           />
 
-          {/* Result */}
-          {result && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-              <p className="text-sm font-semibold text-emerald-700">
-                Đã kiểm tra dữ liệu
-              </p>
-
-              <p className="mt-1 text-xs text-emerald-700">
-                Số cơ sở sẵn sàng: {result.success}
-                {' · '}
-                Số lỗi: {result.failed}
-              </p>
-            </div>
-          )}
-
           {/* Actions */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-muted-foreground text-xs">
@@ -429,11 +414,11 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
 
             <button
               type="button"
-              disabled={rows.length === 0 || invalidCount > 0}
+              disabled={rows.length === 0 || invalidCount > 0 || isUploading}
               onClick={handleUpload}
               className="bg-primary hover:bg-primary-hover inline-flex h-10 items-center justify-center rounded-lg px-5 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Xác nhận tạo {validCount} cơ sở
+              {isUploading ? 'Đang tạo...' : `Xác nhận tạo ${validCount} cơ sở`}
             </button>
           </div>
         </>
