@@ -29,7 +29,11 @@ export function validateExcelHeaders(headerRow: unknown[]) {
   }
 
   for (let index = 0; index < EXPECTED_HEADERS.length; index++) {
-    const actual = readText(headerRow[index]);
+    // File mẫu cũ dùng tên cột "Trạng thái hoạt động".
+    const actual = readText(headerRow[index]).replace(
+      'Trạng thái hoạt động',
+      'Trạng thái cơ sở',
+    );
     const expected = EXPECTED_HEADERS[index];
 
     if (actual !== expected) {
@@ -225,10 +229,10 @@ export function validateExcelRow(
     }
   }
 
-  // Kiểm tra trạng thái hoạt động
+  // Kiểm tra trạng thái cơ sở
   if (!findEnumValue(facilityStatusMap, raw.facilityStatus)) {
     messages.push(
-      'Trạng thái hoạt động không hợp lệ. Vui lòng chọn trong danh sách.',
+      'Trạng thái cơ sở không hợp lệ. Vui lòng chọn trong danh sách.',
     );
   }
 

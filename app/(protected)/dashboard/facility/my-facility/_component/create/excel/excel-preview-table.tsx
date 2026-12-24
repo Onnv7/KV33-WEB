@@ -88,7 +88,7 @@ export function ExcelPreviewTable({
                 Phân loại
               </th>
               <th className="border-border border-b px-3 py-3 font-semibold">
-                Trạng thái hoạt động
+                Trạng thái cơ sở
               </th>
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Trạng thái hồ sơ

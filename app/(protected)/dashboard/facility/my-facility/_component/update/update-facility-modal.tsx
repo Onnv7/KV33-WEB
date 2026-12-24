@@ -156,7 +156,7 @@ export function UpdateFacilityModal({
       establishedYear: facility.establishedYear ?? new Date().getFullYear(),
       fireSafetyApprovalStatus: facility.fireSafetyApprovalStatus ?? undefined,
 
-      // Trạng thái hoạt động
+      // Trạng thái cơ sở
       facilityStatus: facility.facilityStatus ?? undefined,
 
       // Trạng thái hồ sơ
@@ -422,7 +422,7 @@ export function UpdateFacilityModal({
                   />
                 </FieldTitleForm>
                 <FieldTitleForm
-                  label="Trạng thái hoạt động"
+                  label="Trạng thái cơ sở"
                   required
                   error={errors.facilityStatus?.message}
                 >
@@ -435,7 +435,7 @@ export function UpdateFacilityModal({
                       })
                     }
                     options={facilityStatusOptions}
-                    placeholder="-- Chọn trạng thái hoạt động --"
+                    placeholder="-- Chọn trạng thái cơ sở --"
                   />
                 </FieldTitleForm>
                 <FieldTitleForm

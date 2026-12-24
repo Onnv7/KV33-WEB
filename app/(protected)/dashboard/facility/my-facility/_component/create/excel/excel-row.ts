@@ -41,7 +41,7 @@ export const FIELD_LABELS: Record<string, string> = {
   numberOfFloors: 'Số tầng',
   totalArea: 'Tổng diện tích',
   volume: 'Thể tích',
-  facilityStatus: 'Trạng thái hoạt động',
+  facilityStatus: 'Trạng thái cơ sở',
   facilityRecordStatus: 'Trạng thái hồ sơ',
 };
 
@@ -66,7 +66,7 @@ export const EXPECTED_HEADERS = [
   'Số tầng *',
   'Tổng diện tích (m²) *',
   'Thể tích (m³) *',
-  'Trạng thái hoạt động *',
+  'Trạng thái cơ sở *',
   'Trạng thái hồ sơ *',
 ];
 

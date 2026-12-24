@@ -84,7 +84,7 @@ class ExcelService {
     { header: 'Số tầng *', key: 'numberOfFloors', width: 12 },
     { header: 'Tổng diện tích (m²) *', key: 'totalArea', width: 22 },
     { header: 'Thể tích (m³) *', key: 'volume', width: 20 },
-    { header: 'Trạng thái hoạt động *', key: 'facilityStatus', width: 24 },
+    { header: 'Trạng thái cơ sở *', key: 'facilityStatus', width: 24 },
     { header: 'Trạng thái hồ sơ *', key: 'facilityRecordStatus', width: 22 },
   ];
 
@@ -257,7 +257,7 @@ class ExcelService {
       'FacilityRecordStatusLabels',
     );
 
-    // S-T: Trạng thái hoạt động
+    // S-T: Trạng thái cơ sở
     this.addLookupList(
       workbook,
       sheet,
@@ -529,7 +529,7 @@ class ExcelService {
     // Lĩnh vực
     this.addDropdown(worksheet, 'P', 'FieldLabels');
 
-    // Trạng thái hoạt động
+    // Trạng thái cơ sở
     this.addDropdown(worksheet, 'U', 'FacilityStatusLabels');
 
     // Trạng thái hồ sơ
@@ -733,7 +733,7 @@ class ExcelService {
         '9. Chọn lĩnh vực trước, sau đó chọn ngành nghề tương ứng với lĩnh vực đó.',
       ],
       [
-        '10. Trạng thái hoạt động và trạng thái hồ sơ phải được chọn trong danh sách dropdown.',
+        '10. Trạng thái cơ sở và trạng thái hồ sơ phải được chọn trong danh sách dropdown.',
       ],
       [
         '11. Không sửa tên cột, thứ tự cột hoặc xóa các sheet trong file Excel.',

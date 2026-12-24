@@ -202,7 +202,7 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
             />
           </FieldTitleForm>
           <FieldTitleForm
-            label="Trạng thái hoạt động"
+            label="Trạng thái cơ sở"
             required
             error={errors.facilityStatus?.message}
           >
@@ -215,7 +215,7 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
                 })
               }
               options={facilityStatusOptions}
-              placeholder="-- Chọn trạng thái hoạt động --"
+              placeholder="-- Chọn trạng thái cơ sở --"
             />
           </FieldTitleForm>
           <FieldTitleForm
