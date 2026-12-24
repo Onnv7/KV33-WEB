@@ -16,8 +16,6 @@ import {
 } from 'lucide-react';
 
 import { industryService } from '../../../../../../lib/features/industry/industry.service';
-import { useAuth } from '../../../../../../lib/hooks/useContext/auth/use-auth';
-import { usePathname } from 'next/navigation';
 import saveAs from 'file-saver';
 import * as ExcelJS from 'exceljs';
 
@@ -48,11 +46,13 @@ type ViewMode = 'overview' | 'detail';
 
 interface StatisticsIndustryTabProps {
   batchId: string;
+  accountId?: string;
 }
 
-export function StatisticsIndustryTab({ batchId }: StatisticsIndustryTabProps) {
-  const pathname = usePathname();
-  const { user } = useAuth();
+export function StatisticsIndustryTab({
+  batchId,
+  accountId,
+}: StatisticsIndustryTabProps) {
   const [data, setData] = useState<IndustryStatisticType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -67,36 +67,35 @@ export function StatisticsIndustryTab({ batchId }: StatisticsIndustryTabProps) {
   // ======================================================
 
   useEffect(() => {
+    if (!batchId) return;
+
+    let active = true;
     const fetchData = async () => {
       try {
         setLoading(true);
         setError('');
 
-        const isMyFacilityPage = pathname === '/dashboard/facility/my-facility';
-        const accountId = isMyFacilityPage ? user?.accountId : undefined;
         const response = await industryService.getFieldStatistic(
           batchId,
           accountId,
         );
 
+        if (!active) return;
         // API trả về trực tiếp IndustryStatisticType[]
         setData(response ?? []);
       } catch (err) {
         console.error('Lỗi lấy thống kê lĩnh vực:', err);
-        setError('Không thể tải dữ liệu thống kê.');
+        if (active) setError('Không thể tải dữ liệu thống kê.');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    if (!batchId) {
-      setData([]);
-      setLoading(false);
-      return;
-    }
-
     fetchData();
-  }, [batchId]);
+    return () => {
+      active = false;
+    };
+  }, [batchId, accountId]);
 
   // ======================================================
   // STATISTICS

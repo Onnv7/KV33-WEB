@@ -238,6 +238,8 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
       <FacilityListHeader
         title={isMine ? 'Cơ sở của tôi' : 'Danh sách tổng'}
         batchId={selectedBatchId ?? ''}
+        accountId={isMine ? accountId : undefined}
+        reloadCount={reloadCount}
       />
 
       {/* SEARCH & FILTER */}

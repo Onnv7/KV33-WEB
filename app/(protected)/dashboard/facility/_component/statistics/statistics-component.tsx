@@ -1,10 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { facilityService } from '@/lib/features/facility/facility.service';
 import type { FacilityStatisticsType } from '@/lib/features/facility/types/facility.type';
-import { useAuth } from '../../../../../../lib/hooks/useContext/auth/use-auth';
 import { FacilityStatisticalDetailsModal } from './statistical-details-modal';
 import {
   getDetailedStatistics,
@@ -14,21 +12,20 @@ import { FacilityStatisticsSummary } from './facility-statistics-summary';
 
 type FacilityStatisticsProps = {
   batchId: string;
+  accountId?: string;
+  reloadCount: number;
 };
 
 export function FacilityStatisticsComponent({
   batchId,
+  accountId,
+  reloadCount,
 }: FacilityStatisticsProps) {
-  const { user } = useAuth();
   const [data, setData] = useState<FacilityStatisticsType | null>(null);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
   useEffect(() => {
-    if (!batchId) {
-      setData(null);
-      return;
-    }
+    if (!batchId) return;
 
     let isMounted = true;
 
@@ -36,11 +33,9 @@ export function FacilityStatisticsComponent({
       try {
         setLoading(true);
 
-        const isMyFacilityPage = pathname === '/dashboard/facility/my-facility';
-
         const result = await facilityService.getFacilityStatistics(
           batchId,
-          isMyFacilityPage ? user?.accountId : undefined,
+          accountId,
         );
 
         if (isMounted) {
@@ -62,7 +57,7 @@ export function FacilityStatisticsComponent({
     return () => {
       isMounted = false;
     };
-  }, [batchId, user]);
+  }, [batchId, accountId, reloadCount]);
 
   // Loading
   if (loading && !data) {
@@ -101,6 +96,7 @@ export function FacilityStatisticsComponent({
       {/* Detail modal */}
       <FacilityStatisticalDetailsModal
         batchId={batchId}
+        accountId={accountId}
         open={open}
         onClose={() => setOpen(false)}
         detailGroups={detailGroups}

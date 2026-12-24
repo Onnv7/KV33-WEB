@@ -6,11 +6,13 @@ import { StatisticsChartTab } from './statistics-chart-tab';
 
 export function FacilityStatisticalDetailsModal({
   batchId,
+  accountId,
   open,
   onClose,
   detailGroups,
 }: {
   batchId: string;
+  accountId?: string;
   open: boolean;
   onClose: () => void;
   detailGroups: StatisticGroup[];
@@ -37,12 +39,16 @@ export function FacilityStatisticalDetailsModal({
         {
           key: 'industry',
           label: 'Thống kê lĩnh vực',
-          content: <StatisticsIndustryTab batchId={batchId} />,
+          content: (
+            <StatisticsIndustryTab batchId={batchId} accountId={accountId} />
+          ),
         },
         {
           key: 'chart',
           label: 'Biểu đồ',
-          content: <StatisticsChartTab batchId={batchId} />,
+          content: (
+            <StatisticsChartTab batchId={batchId} accountId={accountId} />
+          ),
         },
       ]}
     />

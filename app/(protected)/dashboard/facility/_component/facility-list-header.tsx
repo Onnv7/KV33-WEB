@@ -7,9 +7,13 @@ import { FacilityStatisticsComponent } from './statistics/statistics-component';
 export function FacilityListHeader({
   title,
   batchId,
+  accountId,
+  reloadCount,
 }: {
   title: string;
   batchId: string;
+  accountId?: string;
+  reloadCount: number;
 }) {
   const [showStatistics, setShowStatistics] = useState(false);
 
@@ -32,7 +36,13 @@ export function FacilityListHeader({
           />
         </button>
       </div>
-      {showStatistics && <FacilityStatisticsComponent batchId={batchId} />}
+      {showStatistics && (
+        <FacilityStatisticsComponent
+          batchId={batchId}
+          accountId={accountId}
+          reloadCount={reloadCount}
+        />
+      )}
     </header>
   );
 }

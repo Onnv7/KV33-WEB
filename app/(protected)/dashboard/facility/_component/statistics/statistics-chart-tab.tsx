@@ -13,8 +13,6 @@ import {
 
 import { facilityService } from '@/lib/features/facility/facility.service';
 import { industryService } from '@/lib/features/industry/industry.service';
-import { usePathname } from 'next/navigation';
-import { useAuth } from '../../../../../../lib/hooks/useContext/auth/use-auth';
 import type { FacilityStatisticsType } from '@/lib/features/facility/types/facility.type';
 import type { IndustryStatisticType } from '@/lib/features/industry/types/industry.types';
 import {
@@ -38,13 +36,15 @@ import { IndustryStatisticsCharts } from './industry-statistics-charts';
 
 interface StatisticsChartTabProps {
   batchId: string;
+  accountId?: string;
 }
 
 type ChartSection = 'overview' | 'appendix' | 'approval' | 'industry';
 
-export function StatisticsChartTab({ batchId }: StatisticsChartTabProps) {
-  const pathname = usePathname();
-  const { user } = useAuth();
+export function StatisticsChartTab({
+  batchId,
+  accountId,
+}: StatisticsChartTabProps) {
   const [facilityStats, setFacilityStats] =
     useState<FacilityStatisticsType | null>(null);
 
@@ -72,8 +72,6 @@ export function StatisticsChartTab({ batchId }: StatisticsChartTabProps) {
         setLoading(true);
         setError('');
 
-        const isMyFacilityPage = pathname === '/dashboard/facility/my-facility';
-        const accountId = isMyFacilityPage ? user?.accountId : undefined;
         const [facilityResponse, industryResponse] = await Promise.all([
           facilityService.getFacilityStatistics(batchId, accountId),
           industryService.getFieldStatistic(batchId, accountId),
@@ -99,7 +97,7 @@ export function StatisticsChartTab({ batchId }: StatisticsChartTabProps) {
     return () => {
       mounted = false;
     };
-  }, [batchId]);
+  }, [batchId, accountId]);
 
   // ======================================================
   // DERIVED DATA
