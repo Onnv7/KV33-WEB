@@ -1,7 +1,5 @@
 'use client';
 
-import { useState } from 'react';
-import { X } from 'lucide-react';
 import { formatNumber, type StatisticGroup } from './facility-statistics-data';
 
 type StatisticDetailGroupProps = {

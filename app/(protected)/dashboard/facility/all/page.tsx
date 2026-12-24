@@ -12,7 +12,6 @@ import {
   FireSafetyApprovalStatus,
   FacilityAppendix,
 } from '../../../../../lib/constant/enum.constant';
-import { useToast } from '../../../../../lib/hooks/useContext/toast/use-toast';
 import { batchService } from '../../../../../lib/features/batch/batch.service';
 import { facilityService } from '../../../../../lib/features/facility/facility.service';
 import { BatchType } from '../../../../../lib/features/batch/types/batch.types';
@@ -23,7 +22,6 @@ import useFacilityFilter from '../_hooks/useFacilityFilter';
 import useFacilityPaging from '../_hooks/useFacilityPaging';
 import {
   getAllFacilityColumns,
-  getMyFacilityColumns,
 } from '../_constant/facility-config';
 import { ViewFacilityModal } from './_component/view-facility-modal';
 
@@ -41,7 +39,6 @@ export default function FacilityPage() {
 
   const {
     search,
-    setSearch,
     handleSearchAll,
 
     // Options
@@ -78,12 +75,9 @@ export default function FacilityPage() {
     page,
     pageSize,
     setPage,
-    setPageSize,
     totalItems,
     setTotalItems,
   } = useFacilityPaging();
-
-  const toast = useToast();
 
   useEffect(() => {
     const fetchBatches = async () => {

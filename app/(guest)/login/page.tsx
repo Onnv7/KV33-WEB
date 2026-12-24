@@ -6,14 +6,9 @@ import {
   LoginFormData,
   loginSchema,
 } from '../../../lib/features/auth/schemas/login.schema';
-import { authService } from '../../../lib/features/auth/auth.service';
 import { useToast } from '../../../lib/hooks/useContext/toast/use-toast';
 import { useRouter } from 'next/navigation';
-import { tokenStore } from '../../../lib/store/token';
 import { useAuth } from '../../../lib/hooks/useContext/auth/use-auth';
-import LoadingCard from '../../../components/ui/loading-overlay';
-import LoadingSpinner from '../../../components/ui/loading-overlay';
-import LoadingOverlay from '../../../components/ui/loading-overlay';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 const page = () => {
@@ -28,7 +23,7 @@ const page = () => {
   });
 
   const [showPassword, setShowPassword] = useState(false);
-  const { isLoading, isAuthenticated, login } = useAuth();
+  const { login } = useAuth();
   const router = useRouter();
   const toast = useToast();
 

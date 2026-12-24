@@ -2,7 +2,7 @@
 
 import { FilePenLine, FileSpreadsheet } from 'lucide-react';
 
-import { ModalTab, ModalTabs } from '@/components/ui/modal-tabs';
+import { ModalTabs } from '@/components/ui/modal-tabs';
 
 import { ManualCreateTab } from './manual-create-tab';
 import { ExcelCreateTab } from './excel-create-tab';

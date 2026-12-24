@@ -2,10 +2,6 @@
 import {
   X,
   Menu,
-  Building2,
-  ClipboardList,
-  CalendarCheck,
-  LayoutDashboard,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import DashboardSidebar from "../../../components/dashboard/dashboard-sidebar";
@@ -19,7 +15,6 @@ export default function DashboardLayout({
   const { user } = useAuth();
 
   const [activeMenu, setActiveMenu] = useState("Tổng quan");
-  const [fullUsername, setFullUsername] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1024px)");
@@ -28,9 +23,6 @@ export default function DashboardLayout({
     desktop.addEventListener("change", updateSidebar);
     return () => desktop.removeEventListener("change", updateSidebar);
   }, []);
-  useEffect(() => {
-    if (user) setFullUsername(user.firstName + user.lastName + "");
-  }, [user]);
   return (
     <div className="flex h-dvh overflow-hidden bg-slate-50 text-slate-800">
       {/* Sidebar */}

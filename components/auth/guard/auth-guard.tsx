@@ -7,7 +7,7 @@ import LoadingSpinner from '../../ui/loading-overlay';
 import { RouteConstant } from '../../../lib/constant/route.constant';
 
 export default function AuthGuard({ children }: { children: ReactNode }) {
-  const { isAuthenticated, isLoading, login } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {

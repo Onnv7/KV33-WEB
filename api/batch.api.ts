@@ -1,4 +1,3 @@
-import { get } from 'http';
 import { axiosAuth } from '../lib/axios/auth';
 import { ApiPath } from '../lib/constant/api.constant';
 import { GetAllBatchListResponse } from '../lib/features/batch/types/batch-response.types';

@@ -16,15 +16,10 @@ import LoadingOverlay from '../../../../../../../components/ui/loading-overlay';
 import DropList from '../../../../../../../components/ui/drop-list';
 
 import {
-  ownerTypeMap,
-  approvalStatusMap,
   OwnerType,
-  FireSafetyApprovalStatus,
   FacilityAppendix,
-  facilityAppendixMap,
-  facilityRecordStatusMap,
   FacilityRecordStatus,
-  approvalOptions,
+  facilityRecordStatusOptions,
   facilityStatusOptions,
   ownerOptions,
   FacilityStatus,
@@ -39,6 +34,11 @@ import { FieldTitleForm } from '../../../../../../../components/ui/field-title-f
 import { SectionTitleForm } from '../../../../../../../components/ui/section-title-form';
 import { useToast } from '../../../../../../../lib/hooks/useContext/toast/use-toast';
 import { facilityService } from '../../../../../../../lib/features/facility/facility.service';
+import { CommandCenterSection } from '../form/command-center-section';
+import { FacilityClassificationSection } from '../form/facility-classification-section';
+import { FireSafetyApprovalSection } from '../form/fire-safety-approval-section';
+import { FacilityScaleSection } from '../form/facility-scale-section';
+import { inputClass } from '../form/facility-input-class';
 
 interface UpdateFacilityModalProps {
   open: boolean;
@@ -47,13 +47,6 @@ interface UpdateFacilityModalProps {
   batchId: string;
   onUpdated?: () => void;
 }
-
-const inputClass = (hasError?: boolean) =>
-  `bg-background text-foreground placeholder:text-muted-foreground h-10 w-full rounded-lg border px-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10 ${
-    hasError
-      ? 'border-red-500 focus:border-red-500 focus:ring-red-500/10'
-      : 'border-border hover:border-primary/50'
-  }`;
 
 // ======================================================
 // COMPONENT
@@ -81,14 +74,7 @@ export function UpdateFacilityModal({
   // FORM
   // ======================================================
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    reset,
-    formState: { errors },
-  } = useForm<FacilityFormInput, unknown, FacilityFormSchema>({
+  const form = useForm<FacilityFormInput, unknown, FacilityFormSchema>({
     resolver: zodResolver(facilitySchema),
 
     defaultValues: {
@@ -119,6 +105,15 @@ export function UpdateFacilityModal({
     mode: 'onBlur',
   });
 
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { errors },
+  } = form;
+
   // ======================================================
   // WATCH FORM
   // ======================================================
@@ -142,7 +137,7 @@ export function UpdateFacilityModal({
   // LOAD FACILITY DATA
   // ======================================================
 
-  const applyFacilityData = (facility: any) => {
+  const applyFacilityData = (facility: FacilityFormSchema) => {
     reset({
       name: facility.name ?? '',
       ownerType: facility.ownerType,
@@ -422,7 +417,7 @@ export function UpdateFacilityModal({
                         },
                       )
                     }
-                    options={facilityStatusOptions}
+                    options={facilityRecordStatusOptions}
                     placeholder="-- Chọn trạng thái hồ sơ --"
                   />
                 </FieldTitleForm>
@@ -463,109 +458,7 @@ export function UpdateFacilityModal({
             {/* THÔNG TIN TRUNG TÂM CHỈ HUY */}
             {/* ================================================= */}
 
-            <SectionTitleForm
-              title="Thông tin trung tâm chỉ huy"
-              description="Thông tin mã định danh, khai báo cơ sở dữ liệu và tình trạng kết nối truyền tin của cơ sở."
-            >
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <FieldTitleForm
-                  label="Mã trung tâm chỉ huy"
-                  required
-                  error={errors.commandCenter?.code?.message}
-                >
-                  <input
-                    {...register('commandCenter.code')}
-                    maxLength={13}
-                    inputMode="numeric"
-                    className={inputClass(!!errors.commandCenter?.code)}
-                    placeholder="Nhập mã gồm 13 chữ số"
-                  />
-                </FieldTitleForm>
-
-                <FieldTitleForm label="Đã khai báo CSDL trung tâm chỉ huy">
-                  <DropList
-                    value={
-                      watch('commandCenter.isDbDeclared') === true
-                        ? 'true'
-                        : watch('commandCenter.isDbDeclared') === false
-                          ? 'false'
-                          : ''
-                    }
-                    onChange={(value) =>
-                      setValue(
-                        'commandCenter.isDbDeclared',
-                        value === '' ? undefined : value === 'true',
-                        {
-                          shouldValidate: true,
-                          shouldDirty: true,
-                        },
-                      )
-                    }
-                    options={[
-                      { value: 'true', label: 'Có' },
-                      { value: 'false', label: 'Không' },
-                    ]}
-                    placeholder="-- Chọn trạng thái --"
-                  />
-                </FieldTitleForm>
-
-                <FieldTitleForm label="Đã cam kết truyền tin">
-                  <DropList
-                    value={
-                      watch('commandCenter.isTransmissionCommitted') === true
-                        ? 'true'
-                        : watch('commandCenter.isTransmissionCommitted') ===
-                            false
-                          ? 'false'
-                          : ''
-                    }
-                    onChange={(value) =>
-                      setValue(
-                        'commandCenter.isTransmissionCommitted',
-                        value === '' ? undefined : value === 'true',
-                        {
-                          shouldValidate: true,
-                          shouldDirty: true,
-                        },
-                      )
-                    }
-                    options={[
-                      { value: 'true', label: 'Có' },
-                      { value: 'false', label: 'Không' },
-                    ]}
-                    placeholder="-- Chọn trạng thái --"
-                  />
-                </FieldTitleForm>
-
-                <FieldTitleForm label="Đã lắp đặt thiết bị truyền tin">
-                  <DropList
-                    value={
-                      watch('commandCenter.hasInstalledTransmission') === true
-                        ? 'true'
-                        : watch('commandCenter.hasInstalledTransmission') ===
-                            false
-                          ? 'false'
-                          : ''
-                    }
-                    onChange={(value) =>
-                      setValue(
-                        'commandCenter.hasInstalledTransmission',
-                        value === '' ? undefined : value === 'true',
-                        {
-                          shouldValidate: true,
-                          shouldDirty: true,
-                        },
-                      )
-                    }
-                    options={[
-                      { value: 'true', label: 'Có' },
-                      { value: 'false', label: 'Không' },
-                    ]}
-                    placeholder="-- Chọn trạng thái --"
-                  />
-                </FieldTitleForm>
-              </div>
-            </SectionTitleForm>
+            <CommandCenterSection form={form} />
 
             <div className="border-border border-t" />
             {/* ================================================= */}
@@ -650,152 +543,10 @@ export function UpdateFacilityModal({
             {/* PHÂN LOẠI CƠ SỞ */}
             {/* ================================================= */}
 
-            <SectionTitleForm
-              title="Phân loại cơ sở"
-              description="Thông tin phân loại theo các phụ lục."
-            >
-              <FieldTitleForm
-                label="Phân loại cơ sở"
-                required
-                error={errors.facilityAppendixList?.message}
-              >
-                <div className="space-y-4">
-                  {/* PHỤ LỤC II */}
-
-                  <div className="border-border bg-background rounded-lg border p-3">
-                    <div className="mb-3 flex items-center justify-between">
-                      <span className="text-foreground text-sm font-semibold">
-                        Phụ lục II
-                      </span>
-
-                      <span className="text-destructive text-xs font-medium">
-                        Bắt buộc chọn 1
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {[
-                        FacilityAppendix.APPENDIX_2_GROUP_1,
-                        FacilityAppendix.APPENDIX_2_GROUP_2,
-                      ].map((appendix) => {
-                        const checked = selectedAppendixList.includes(appendix);
-
-                        return (
-                          <label
-                            key={appendix}
-                            className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-3 text-sm transition ${
-                              checked
-                                ? 'border-primary bg-primary/5 text-primary'
-                                : 'border-border hover:bg-muted text-foreground'
-                            }`}
-                          >
-                            <input
-                              type="radio"
-                              name="appendixII"
-                              checked={checked}
-                              onChange={() => {
-                                const otherAppendixList =
-                                  selectedAppendixList.filter(
-                                    (item) =>
-                                      item !==
-                                        FacilityAppendix.APPENDIX_2_GROUP_1 &&
-                                      item !==
-                                        FacilityAppendix.APPENDIX_2_GROUP_2,
-                                  );
-
-                                setValue(
-                                  'facilityAppendixList',
-                                  [...otherAppendixList, appendix],
-                                  {
-                                    shouldValidate: true,
-                                    shouldDirty: true,
-                                  },
-                                );
-                              }}
-                              className="accent-primary size-4"
-                            />
-
-                            <span className="font-medium">
-                              {facilityAppendixMap[appendix]}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* PHỤ LỤC III, IV */}
-
-                  <div className="border-border bg-background rounded-lg border p-3">
-                    <div className="mb-3 flex items-center justify-between">
-                      <span className="text-foreground text-sm font-semibold">
-                        Phụ lục III và IV
-                      </span>
-
-                      <span className="text-muted-foreground text-xs">
-                        Không bắt buộc
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {[
-                        FacilityAppendix.APPENDIX_3,
-                        FacilityAppendix.APPENDIX_7,
-                      ].map((appendix) => {
-                        const checked = selectedAppendixList.includes(appendix);
-
-                        return (
-                          <label
-                            key={appendix}
-                            className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-3 text-sm transition ${
-                              checked
-                                ? 'border-primary bg-primary/5 text-primary'
-                                : 'border-border hover:bg-muted text-foreground'
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => {
-                                const nextValue = checked
-                                  ? selectedAppendixList.filter(
-                                      (item) => item !== appendix,
-                                    )
-                                  : [...selectedAppendixList, appendix];
-
-                                setValue('facilityAppendixList', nextValue, {
-                                  shouldValidate: true,
-                                  shouldDirty: true,
-                                });
-
-                                if (
-                                  appendix === FacilityAppendix.APPENDIX_3 &&
-                                  checked
-                                ) {
-                                  setValue(
-                                    'fireSafetyApprovalStatus',
-                                    undefined,
-                                    {
-                                      shouldValidate: true,
-                                      shouldDirty: true,
-                                    },
-                                  );
-                                }
-                              }}
-                              className="accent-primary size-4"
-                            />
-
-                            <span className="font-medium">
-                              {facilityAppendixMap[appendix]}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </FieldTitleForm>
-            </SectionTitleForm>
+            <FacilityClassificationSection
+              form={form}
+              selectedAppendixList={selectedAppendixList}
+            />
 
             <div className="border-border border-t" />
 
@@ -868,52 +619,7 @@ export function UpdateFacilityModal({
             {/* TÌNH TRẠNG THẨM DUYỆT */}
             {/* ================================================= */}
 
-            <SectionTitleForm
-              title="Tình trạng thẩm duyệt, nghiệm thu"
-              description="Thông tin về tình trạng thẩm duyệt thiết kế và nghiệm thu về phòng cháy, chữa cháy."
-            >
-              {isAppendix3 ? (
-                <FieldTitleForm
-                  label="Tình trạng thẩm duyệt, nghiệm thu"
-                  required
-                  error={errors.fireSafetyApprovalStatus?.message}
-                >
-                  <DropList
-                    value={watch('fireSafetyApprovalStatus') ?? ''}
-                    onChange={(value) =>
-                      setValue(
-                        'fireSafetyApprovalStatus',
-                        value as FireSafetyApprovalStatus,
-                        {
-                          shouldValidate: true,
-                          shouldDirty: true,
-                        },
-                      )
-                    }
-                    options={approvalOptions}
-                    placeholder="-- Chọn tình trạng --"
-                  />
-                </FieldTitleForm>
-              ) : (
-                <div className="border-border bg-muted/40 flex items-start gap-3 rounded-lg border px-4 py-3">
-                  <div className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
-                    <Check size={16} className="text-muted-foreground" />
-                  </div>
-
-                  <div>
-                    <p className="text-foreground text-sm font-medium">
-                      Không áp dụng
-                    </p>
-
-                    <p className="text-muted-foreground mt-1 text-xs">
-                      Chỉ cơ sở thuộc Phụ lục III mới thực hiện lựa chọn tình
-                      trạng thẩm duyệt, nghiệm thu. Hiện tại trường này được để
-                      trống.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </SectionTitleForm>
+            <FireSafetyApprovalSection form={form} isAppendix3={isAppendix3} />
 
             <div className="border-border border-t" />
 
@@ -921,62 +627,7 @@ export function UpdateFacilityModal({
             {/* QUY MÔ CƠ SỞ */}
             {/* ================================================= */}
 
-            <SectionTitleForm
-              title="Quy mô cơ sở"
-              description="Thông tin về số tầng, diện tích và thể tích."
-            >
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <FieldTitleForm
-                  label="Số tầng"
-                  required
-                  error={errors.numberOfFloors?.message}
-                >
-                  <input
-                    type="number"
-                    min={0}
-                    {...register('numberOfFloors', {
-                      valueAsNumber: true,
-                    })}
-                    className={inputClass(!!errors.numberOfFloors)}
-                    placeholder="0"
-                  />
-                </FieldTitleForm>
-
-                <FieldTitleForm
-                  label="Tổng diện tích (m²)"
-                  required
-                  error={errors.totalArea?.message}
-                >
-                  <input
-                    type="number"
-                    min={0}
-                    step="any"
-                    {...register('totalArea', {
-                      valueAsNumber: true,
-                    })}
-                    className={inputClass(!!errors.totalArea)}
-                    placeholder="Nhập diện tích"
-                  />
-                </FieldTitleForm>
-
-                <FieldTitleForm
-                  label="Thể tích (m³)"
-                  required
-                  error={errors.volume?.message}
-                >
-                  <input
-                    type="number"
-                    min={0}
-                    step="any"
-                    {...register('volume', {
-                      valueAsNumber: true,
-                    })}
-                    className={inputClass(!!errors.volume)}
-                    placeholder="Nhập thể tích"
-                  />
-                </FieldTitleForm>
-              </div>
-            </SectionTitleForm>
+            <FacilityScaleSection form={form} />
 
             {/* ================================================= */}
             {/* ACTIONS */}

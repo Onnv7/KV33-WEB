@@ -3,9 +3,7 @@
 import { createContext, ReactNode, useEffect, useState } from 'react';
 import { authService } from '../../../features/auth/auth.service';
 import { tokenStore } from '../../../store/token';
-import { profile } from 'console';
 import { localStore } from '../../../store/local-storage';
-import { set } from 'zod';
 import { AuthContextValue, UserAuthData } from './auth-provider.type';
 import { useRouter } from 'next/navigation';
 import { profileService } from '../../../features/profile/profile.service';

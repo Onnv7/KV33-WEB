@@ -1,4 +1,3 @@
-import { fa } from 'zod/locales';
 const routeLv1 = {
   dashboard: '/dashboard',
 };

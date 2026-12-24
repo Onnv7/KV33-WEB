@@ -12,7 +12,6 @@ import {
   CalendarDays,
   ShieldCheck,
   CheckCircle2,
-  XCircle,
   Hash,
 } from 'lucide-react';
 import { useState, useEffect, Activity } from 'react';

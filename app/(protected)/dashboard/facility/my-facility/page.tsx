@@ -53,7 +53,6 @@ export default function MyFacilityPage() {
 
   const {
     search,
-    setSearch,
     handleSearchByAccount,
 
     // Options
@@ -90,7 +89,6 @@ export default function MyFacilityPage() {
     page,
     pageSize,
     setPage,
-    setPageSize,
     totalItems,
     setTotalItems,
   } = useFacilityPaging();

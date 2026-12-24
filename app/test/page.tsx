@@ -1,6 +1,5 @@
 "use client";
 
-import { useAuth } from "../../lib/hooks/useContext/auth/use-auth";
 
 export default function HomePage() {
   // const { isAuthenticated, isLoading } = useAuth();
