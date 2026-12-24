@@ -3,6 +3,7 @@ import {
   CalendarCheck,
   ChevronRight,
   ClipboardList,
+  Layers,
   LogOut,
   Users,
 } from 'lucide-react';
@@ -79,6 +80,11 @@ export default function DashboardSidebar({
     },
     ...(roles.includes(Role.ADMIN)
       ? [
+          {
+            label: 'Quản lý đợt',
+            icon: Layers,
+            href: RouteConstant.dashboard.batch,
+          },
           {
             label: 'Quản lý tài khoản',
             icon: Users,

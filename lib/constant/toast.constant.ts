@@ -43,6 +43,7 @@ export const SUB_ERROR_CODE_MAP: Record<number, string> = {
   // EXISTED
   601: "Tên đăng nhập đã tồn tại.",
   602: "Cơ sở đã có lịch kiểm tra của bạn vào ngày này.",
+  603: "Tên đợt đã tồn tại.",
 
   // NOT_FOUND
   101: "Không tìm thấy tài khoản.",

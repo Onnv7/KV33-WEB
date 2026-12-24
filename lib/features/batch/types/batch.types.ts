@@ -4,6 +4,12 @@ export type BatchType = {
   id: string;
   name: string;
   status: BatchStatus;
-  createdBy: string;
   createdAt: string;
+  updatedAt: string;
+  facilityCount: number;
+};
+
+export type BatchPageType = {
+  batchList: BatchType[];
+  totalItems: number;
 };

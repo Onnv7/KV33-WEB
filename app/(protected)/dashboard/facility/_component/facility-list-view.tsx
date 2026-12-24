@@ -152,13 +152,12 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
 
         setBatches(batchList);
 
-        const batchOpened = batchList.find(
-          (batch) => batch.status === BatchStatus.OPEN,
-        );
+        // Không có đợt đang mở thì xem đợt mới nhất (API trả về mới nhất trước).
+        const defaultBatch =
+          batchList.find((batch) => batch.status === BatchStatus.OPEN) ??
+          batchList[0];
 
-        if (batchOpened) {
-          setSelectedBatchId(batchOpened.id);
-        }
+        setSelectedBatchId(defaultBatch?.id);
       } catch (error) {
         console.error('Lỗi khi lấy danh sách đợt:', error);
       }
@@ -214,7 +213,8 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
     setTotalItems,
   ]);
 
-  const columns = isMine
+  const canEditMine = isMine && isBatchOpen;
+  const columns = canEditMine
     ? getMyFacilityColumns({
         onEdit: (facilityId) => {
           setEditingFacilityId(facilityId);
@@ -355,6 +355,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
           {/* Cụm nút hành động bên phải */}
           <div className="flex flex-wrap items-center gap-2">
             {canDelete &&
+              isBatchOpen &&
               (!deleteMode ? (
                 <button
                   type="button"
@@ -462,7 +463,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
           columns={columns}
           onRowDoubleClick={(facility) => {
             if (deleteMode) return;
-            if (isMine) {
+            if (canEditMine) {
               setEditingFacilityId(facility.id);
             } else {
               setSelectedFacilityId(facility.id);
@@ -511,14 +512,12 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
             />
           </>
         )}
-        {!isMine && (
-          <ViewFacilityModal
-            open={viewOpen}
-            onClose={() => setViewOpen(false)}
-            facilityId={selectedFacilityId}
-            batchId={selectedBatchId ?? ''}
-          />
-        )}
+        <ViewFacilityModal
+          open={viewOpen}
+          onClose={() => setViewOpen(false)}
+          facilityId={selectedFacilityId}
+          batchId={selectedBatchId ?? ''}
+        />
       </div>
     </div>
   );
