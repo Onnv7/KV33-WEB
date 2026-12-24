@@ -1,71 +1,61 @@
-import { get } from 'http';
-import { axiosAuth } from '../../axios/auth';
-import { ApiPath } from '../../constant/api.constant';
-import { GetAllFacilityResponse } from './types/facility-response.types';
 import {
-  FacilityStatisticsType,
-  FacilityInRowType,
-} from './types/facility.type';
-import { fa } from 'zod/locales';
-import { facilityApi } from '../../../api/facility.api';
-import {
-  FacilityRecordStatus,
-  OwnerType,
-  FireSafetyApprovalStatus,
-  FacilityAppendix,
-} from '../../constant/enum.constant';
-
-import {
-  CreateFacilityListRequest,
-  CreateFacilityRequest,
+  facilityApi,
+  type FacilityListParams,
+} from '../../../api/facility.api';
+import type { GetAllFacilityResponse } from './types/facility-response.types';
+import type { FacilityStatisticsType } from './types/facility.type';
+import type {
   DeleteFacilityListRequest,
   UpdateFacilityRequest,
 } from './types/facility-request.types';
 import { FacilityFormSchema } from './schemas/facility-create.schema';
-import { AppError } from '../../error/app-error';
 import { facilityMapper } from './utils/facility-mapper.utils';
 
-export const facilityService = {
-  getAllFacilityList: async ({
-    page = 1,
-    pageSize = 100,
+type FacilityListOptions = Omit<FacilityListParams, 'page' | 'pageSize'> &
+  Partial<Pick<FacilityListParams, 'page' | 'pageSize'>>;
+
+function listParams({
+  page = 1,
+  pageSize = 100,
+  batchId,
+  key = '',
+  status,
+  ownerType,
+  fireSafetyApprovalStatus,
+  facilityAppendixList,
+  industry,
+}: FacilityListOptions): FacilityListParams {
+  return {
+    page,
+    pageSize,
     batchId,
-    key = '',
+    key,
     status,
     ownerType,
     fireSafetyApprovalStatus,
     facilityAppendixList,
     industry,
-  }: {
-    page?: number;
-    pageSize?: number;
-    key?: string;
-    batchId: string;
-    status?: FacilityRecordStatus[];
-    ownerType?: OwnerType[];
-    fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
-    facilityAppendixList?: FacilityAppendix[];
-    industry?: string[];
-  }) => {
-    const response = await facilityApi.getAllFacilityList({
-      page,
-      pageSize,
-      batchId,
-      key,
-      status,
-      ownerType,
-      fireSafetyApprovalStatus,
-      facilityAppendixList,
-      industry,
-    });
-    const facilityList = response.facilityList.map((facility) =>
+  };
+}
+
+function mapFacilityList({
+  facilityList,
+  totalPages,
+  totalItems,
+}: GetAllFacilityResponse) {
+  return {
+    facilityList: facilityList.map((facility) =>
       facilityMapper.convertToMyFacility(facility),
-    );
-    return {
-      facilityList,
-      totalPages: response.totalPages,
-      totalItems: response.totalItems,
-    };
+    ),
+    totalPages,
+    totalItems,
+  };
+}
+
+export const facilityService = {
+  getAllFacilityList: async (options: FacilityListOptions) => {
+    const response = await facilityApi.getAllFacilityList(listParams(options));
+    return mapFacilityList(response);
   },
 
   getFacilityStatistics: async (batchId: string, accountId?: string) => {
@@ -76,52 +66,16 @@ export const facilityService = {
     return facilityStatistics;
   },
 
-  getMyFacilityList: async ({
-    page = 1,
-    pageSize = 100,
-    batchId,
-    accountId,
-    key = '',
-    status,
-    ownerType,
-    fireSafetyApprovalStatus,
-    facilityAppendixList,
-    industry,
-  }: {
-    page?: number;
-    pageSize?: number;
-    key?: string;
-    accountId: string;
-    batchId: string;
-    status?: FacilityRecordStatus[];
-    ownerType?: OwnerType[];
-    fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
-    facilityAppendixList?: FacilityAppendix[];
-    industry?: string[];
-  }) => {
+  getMyFacilityList: async (
+    options: FacilityListOptions & { accountId: string },
+  ) => {
     const response = await facilityApi.getMyFacilityList(
-      {
-        page,
-        pageSize,
-        batchId,
-        key,
-        status,
-        ownerType,
-        fireSafetyApprovalStatus,
-        facilityAppendixList,
-        industry,
-      },
-      accountId,
+      listParams(options),
+      options.accountId,
     );
-    const facilityList = response.facilityList.map((facility) =>
-      facilityMapper.convertToMyFacility(facility),
-    );
-    return {
-      facilityList,
-      totalPages: response.totalPages,
-      totalItems: response.totalItems,
-    };
+    return mapFacilityList(response);
   },
+
   createFacility: async (data: FacilityFormSchema, batchId: string) => {
     const { fieldId, ...body } = {
       ...data,

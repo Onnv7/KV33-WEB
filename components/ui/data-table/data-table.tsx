@@ -549,7 +549,7 @@ export default function DataTable<T>({
                 <thead>
                   <tr className="bg-muted/50">
                     {selectable && (
-                      <th className="w-12 px-4 py-3 text-center">
+                      <th className="w-12 px-3 py-2 text-center">
                         <input
                           ref={selectAllRef}
                           type="checkbox"
@@ -567,7 +567,7 @@ export default function DataTable<T>({
                       <th
                         key={column.id}
                         style={{ width: column.width }}
-                        className={`text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wide uppercase ${
+                        className={`text-muted-foreground px-3 py-2 text-xs font-semibold tracking-wide uppercase ${
                           column.align === 'center'
                             ? 'text-center'
                             : column.align === 'right'
@@ -638,7 +638,7 @@ export default function DataTable<T>({
                         >
                           {selectable && (
                             <td
-                              className="w-12 px-4 py-4 text-center"
+                              className="w-12 px-3 py-2 text-center"
                               onClick={(e) => e.stopPropagation()}
                             >
                               <input
@@ -658,7 +658,7 @@ export default function DataTable<T>({
                             <td
                               key={column.id}
                               style={{ width: column.width }}
-                              className={`text-foreground px-4 py-4 text-sm ${
+                              className={`text-foreground px-3 py-2 text-sm ${
                                 column.align === 'center'
                                   ? 'text-center'
                                   : column.align === 'right'
@@ -686,7 +686,7 @@ export default function DataTable<T>({
 
       {/* PAGINATION */}
       {pagination && (
-        <div className="border-border bg-card flex shrink-0 flex-col gap-4 border-t px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="border-border bg-card flex shrink-0 flex-col gap-2 border-t px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
           {/* INFORMATION */}
           <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
             <span>Hiển thị</span>
@@ -723,7 +723,7 @@ export default function DataTable<T>({
             </div>
 
             {/* PAGE BUTTONS */}
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 disabled={pagination.page <= 1 || loading}

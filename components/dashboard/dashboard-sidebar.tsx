@@ -75,7 +75,7 @@ export default function DashboardSidebar({
     {
       label: 'Đăng ký lịch kiểm tra',
       icon: CalendarCheck,
-      href: '/dashboard/lich-kiem-tra',
+      href: RouteConstant.dashboard.inspection,
     },
     ...(roles.includes(Role.ADMIN)
       ? [
@@ -100,11 +100,11 @@ export default function DashboardSidebar({
   return (
     <aside
       className={`${
-        sidebarOpen ? 'w-72' : 'w-20'
-      } flex shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-card)] transition-all duration-300`}
+        sidebarOpen ? 'flex w-48 sm:w-56 xl:w-64' : 'hidden w-20 sm:flex'
+      } shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-card)] transition-all duration-300`}
     >
       {/* Logo */}
-      <div className="flex h-20 items-center gap-3 border-b border-[var(--color-border)] px-5">
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-[var(--color-border)] px-5">
         <div className="bg-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-card)] text-white">
           <Building2 size={23} />
         </div>
@@ -118,7 +118,7 @@ export default function DashboardSidebar({
       </div>
 
       {/* Menu */}
-      <nav className="flex-1 space-y-2 px-3 py-6">
+      <nav className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3">
         <p
           className={`text-muted-foreground mb-3 px-3 text-xs font-semibold tracking-wider uppercase ${
             !sidebarOpen && 'text-center'
@@ -143,7 +143,7 @@ export default function DashboardSidebar({
             <div key={item.label} className="space-y-1">
               {/* MENU CẤP 1 */}
               <div
-                className={`flex w-full items-center gap-3 rounded-[var(--radius-card)] px-3 py-3 text-sm transition ${
+                className={`relative flex w-full items-center gap-3 rounded-[var(--radius-card)] px-3 py-2 text-sm transition ${
                   isActive
                     ? 'bg-primary shadow-primary/20 font-semibold text-white shadow-md'
                     : 'text-muted-foreground hover:bg-muted hover:text-primary'
@@ -199,9 +199,10 @@ export default function DashboardSidebar({
                     type="button"
                     className="absolute inset-0"
                     title={item.label}
-                    onClick={() =>
-                      setExpandedMenu(isExpanded ? null : item.label)
-                    }
+                    onClick={() => {
+                      setSidebarOpen(true);
+                      setExpandedMenu(item.label);
+                    }}
                   />
                 )}
               </div>

@@ -6,7 +6,6 @@ import {
   FireSafetyApprovalStatus,
   FacilityAppendix,
 } from '../lib/constant/enum.constant';
-import { LoginResponse } from '../lib/features/auth/types/auth-response.types';
 import {
   CreateFacilityListRequest,
   CreateFacilityRequest,
@@ -21,18 +20,20 @@ import {
 } from '../lib/features/facility/types/facility-response.types';
 import { ApiResponse } from '../lib/types/api-response.types';
 
+export type FacilityListParams = {
+  page: number;
+  pageSize: number;
+  batchId: string;
+  key?: string;
+  status?: FacilityRecordStatus[];
+  ownerType?: OwnerType[];
+  fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
+  facilityAppendixList?: FacilityAppendix[];
+  industry?: string[];
+};
+
 export const facilityApi = {
-  getAllFacilityList: async (params: {
-    page: number;
-    pageSize: number;
-    batchId: string;
-    key?: string;
-    status?: FacilityRecordStatus[];
-    ownerType?: OwnerType[];
-    fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
-    facilityAppendixList?: FacilityAppendix[];
-    industry?: string[];
-  }) => {
+  getAllFacilityList: async (params: FacilityListParams) => {
     const { data } = await axiosAuth.get<ApiResponse<GetAllFacilityResponse>>(
       ApiPath.FACILITY,
       {
@@ -49,27 +50,13 @@ export const facilityApi = {
   getFacilityStatistics: async (batchId: string, accountId?: string) => {
     const path =
       ApiPath.FACILITY +
-      `/statistics${accountId ? `/account/${accountId}` : ''}/batch/${batchId}` +
-      ``;
+      `/statistics${accountId ? `/account/${accountId}` : ''}/batch/${batchId}`;
     const { data } =
       await axiosAuth.get<ApiResponse<GetFacilityStatisticsResponse>>(path);
     return data.data;
   },
 
-  getMyFacilityList: async (
-    params: {
-      page: number;
-      pageSize: number;
-      batchId: string;
-      key?: string;
-      status?: FacilityRecordStatus[];
-      ownerType?: OwnerType[];
-      fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
-      facilityAppendixList?: FacilityAppendix[];
-      industry?: string[];
-    },
-    accountId: string,
-  ) => {
+  getMyFacilityList: async (params: FacilityListParams, accountId: string) => {
     const { data } = await axiosAuth.get<ApiResponse<GetMyFacilityResponse>>(
       ApiPath.FACILITY + `/account/${accountId}`,
       {

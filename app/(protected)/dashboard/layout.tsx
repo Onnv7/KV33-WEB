@@ -22,6 +22,13 @@ export default function DashboardLayout({
   const [fullUsername, setFullUsername] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const updateSidebar = () => setSidebarOpen(desktop.matches);
+    updateSidebar();
+    desktop.addEventListener("change", updateSidebar);
+    return () => desktop.removeEventListener("change", updateSidebar);
+  }, []);
+  useEffect(() => {
     if (user) setFullUsername(user.firstName + user.lastName + "");
   }, [user]);
   return (
@@ -38,7 +45,7 @@ export default function DashboardLayout({
       {/* Main content */}
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {/* Header */}
-        <header className="flex h-20 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8">
           <div className="flex items-center gap-4">
             <button
               type="button"

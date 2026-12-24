@@ -1,4 +1,4 @@
-import { InputHTMLAttributes, ReactNode } from "react";
+import { InputHTMLAttributes, ReactNode } from 'react';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -6,6 +6,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   helperText?: string;
   leftIcon?: ReactNode;
   rightElement?: ReactNode;
+  variant?: 'default' | 'compact';
 }
 
 export default function Input({
@@ -14,7 +15,8 @@ export default function Input({
   helperText,
   leftIcon,
   rightElement,
-  className = "",
+  variant = 'default',
+  className = '',
   id,
   ...props
 }: InputProps) {
@@ -24,7 +26,11 @@ export default function Input({
       {label && (
         <label
           htmlFor={id}
-          className="mb-2 block text-sm font-medium text-gray-700"
+          className={
+            variant === 'compact'
+              ? 'text-foreground mb-1.5 block text-sm font-medium'
+              : 'mb-2 block text-sm font-medium text-gray-700'
+          }
         >
           {label}
           {props.required && <span className="ml-1 text-red-500">*</span>}
@@ -42,37 +48,17 @@ export default function Input({
 
         <input
           id={id}
-          className={`
-            w-full rounded-xl border bg-white
-            py-3 px-4
-            text-sm text-gray-900
-            shadow-sm
-            outline-none
-            transition-all duration-200
-
-            placeholder:text-gray-400
-
-            hover:border-gray-300
-
-            focus:border-blue-500
-            focus:ring-4
-            focus:ring-blue-500/10
-
-            disabled:cursor-not-allowed
-            disabled:bg-gray-50
-            disabled:text-gray-400
-
-            ${leftIcon ? "pl-11" : ""}
-            ${rightElement ? "pr-11" : ""}
-
-            ${
-              error
-                ? "border-red-400 focus:border-red-500 focus:ring-red-500/10"
-                : "border-gray-200"
-            }
-
-            ${className}
-          `}
+          className={`w-full border text-sm transition-all duration-200 outline-none disabled:cursor-not-allowed ${
+            variant === 'compact'
+              ? 'bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/10 h-10 rounded-lg px-3 focus:ring-2 disabled:opacity-50'
+              : 'rounded-xl bg-white px-4 py-3 text-gray-900 shadow-sm placeholder:text-gray-400 hover:border-gray-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:bg-gray-50 disabled:text-gray-400'
+          } ${leftIcon ? 'pl-11' : ''} ${rightElement ? 'pr-11' : ''} ${
+            error
+              ? 'border-red-400 focus:border-red-500 focus:ring-red-500/10'
+              : variant === 'compact'
+                ? 'border-border'
+                : 'border-gray-200'
+          } ${className} `}
           {...props}
         />
 

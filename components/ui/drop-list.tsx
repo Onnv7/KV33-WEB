@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 type SelectOption = {
   label: string;
@@ -13,6 +13,16 @@ type CustomSelectProps = {
   options: SelectOption[];
   placeholder?: string;
   className?: string;
+  id?: string;
+  disabled?: boolean;
+  showSearch?: boolean;
+  selectedLabel?: string;
+  remoteSearch?: {
+    onChange: (keyword: string) => void;
+    placeholder?: string;
+    message?: string;
+    footer?: ReactNode;
+  };
 };
 
 import { Check, ChevronDown, Search } from 'lucide-react';
@@ -23,25 +33,32 @@ export default function DropList({
   options,
   placeholder = 'Chọn...',
   className = '',
+  id,
+  disabled,
+  showSearch = true,
+  selectedLabel,
+  remoteSearch,
 }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const selectedOption = options.find((option) => option.value === value);
+  const label =
+    selectedLabel ?? options.find((option) => option.value === value)?.label;
 
   // Lọc danh sách theo nội dung tìm kiếm
   const filteredOptions = useMemo(() => {
     const keyword = search.trim().toLocaleLowerCase('vi');
 
-    if (!keyword) return options;
+    if (remoteSearch || !keyword) return options;
 
     return options.filter((option) =>
       option.label.toLocaleLowerCase('vi').includes(keyword),
     );
-  }, [options, search]);
+  }, [options, search, remoteSearch]);
 
   // Đóng dropdown khi click bên ngoài
   useEffect(() => {
@@ -51,7 +68,6 @@ export default function DropList({
         !dropdownRef.current.contains(event.target as Node)
       ) {
         setOpen(false);
-        setSearch('');
       }
     };
 
@@ -64,29 +80,44 @@ export default function DropList({
 
   // Focus ô tìm kiếm khi mở dropdown
   useEffect(() => {
-    if (open) {
-      requestAnimationFrame(() => {
-        searchInputRef.current?.focus();
-      });
-    } else {
-      setSearch('');
-    }
-  }, [open]);
+    if (!open || !showSearch) return;
+    const frame = requestAnimationFrame(() => searchInputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [open, showSearch]);
 
   const handleSelect = (optionValue: string) => {
     onChange(optionValue);
     setOpen(false);
-    setSearch('');
+    triggerRef.current?.focus();
   };
 
   return (
-    <div ref={dropdownRef} className={`relative ${className}`}>
+    <div
+      ref={dropdownRef}
+      className={`relative ${className}`}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && open) {
+          event.stopPropagation();
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
+    >
       {/* TRIGGER */}
       <button
+        ref={triggerRef}
+        id={id}
+        disabled={disabled}
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          if (!open) {
+            setSearch('');
+            remoteSearch?.onChange('');
+          }
+          setOpen((prev) => !prev);
+        }}
         aria-expanded={open}
-        className={`bg-background flex h-10 w-full items-center justify-between gap-3 rounded-lg border px-3 text-sm transition-all outline-none ${
+        className={`bg-background flex h-10 w-full items-center justify-between gap-3 rounded-lg border px-3 text-sm transition-all outline-none disabled:opacity-50 ${
           open
             ? 'border-primary ring-primary/10 ring-2'
             : 'border-border hover:border-primary/50'
@@ -94,12 +125,10 @@ export default function DropList({
       >
         <span
           className={`truncate ${
-            selectedOption
-              ? 'text-foreground font-medium'
-              : 'text-muted-foreground'
+            label ? 'text-foreground font-medium' : 'text-muted-foreground'
           }`}
         >
-          {selectedOption?.label || placeholder}
+          {label || placeholder}
         </span>
 
         <ChevronDown
@@ -111,33 +140,39 @@ export default function DropList({
       </button>
 
       {/* DROPDOWN MENU */}
-      {open && (
-        <div className="border-border bg-card animate-in fade-in slide-in-from-top-1 absolute top-full left-0 z-50 mt-2 w-full min-w-max overflow-hidden rounded-xl border p-1.5 shadow-xl shadow-black/10 duration-150">
+      {open && !disabled && (
+        <div
+          className={`border-border bg-card animate-in fade-in slide-in-from-top-1 absolute top-full left-0 z-50 mt-2 w-full overflow-hidden rounded-xl border p-1.5 shadow-xl shadow-black/10 duration-150 ${remoteSearch ? '' : 'min-w-max'}`}
+        >
           {/* SEARCH */}
-          <div className="relative mb-1.5">
-            <Search
-              size={15}
-              className="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2"
-            />
+          {showSearch && (
+            <div className="relative mb-1.5">
+              <Search
+                size={15}
+                className="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2"
+              />
 
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  setOpen(false);
-                }
-
-                if (e.key === 'Enter' && filteredOptions.length === 1) {
-                  handleSelect(filteredOptions[0].value);
-                }
-              }}
-              placeholder="Tìm kiếm..."
-              className="border-border bg-background text-foreground placeholder:text-muted-foreground focus:border-primary w-full rounded-lg border py-2 pr-3 pl-9 text-sm transition-colors outline-none"
-            />
-          </div>
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  remoteSearch?.onChange(event.target.value);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (filteredOptions.length === 1)
+                      handleSelect(filteredOptions[0].value);
+                  }
+                }}
+                aria-label={remoteSearch?.placeholder ?? 'Tìm kiếm'}
+                placeholder={remoteSearch?.placeholder ?? 'Tìm kiếm...'}
+                className="border-border bg-background text-foreground placeholder:text-muted-foreground focus:border-primary w-full rounded-lg border py-2 pr-3 pl-9 text-sm transition-colors outline-none"
+              />
+            </div>
+          )}
 
           {/* OPTIONS */}
           <div className="max-h-64 overflow-y-auto">
@@ -165,11 +200,15 @@ export default function DropList({
                 );
               })
             ) : (
-              <div className="text-muted-foreground px-3 py-6 text-center text-sm">
-                Không tìm thấy kết quả phù hợp.
+              <div
+                role="status"
+                className="text-muted-foreground px-3 py-4 text-center text-sm"
+              >
+                {remoteSearch?.message ?? 'Không tìm thấy kết quả phù hợp.'}
               </div>
             )}
           </div>
+          {remoteSearch?.footer}
         </div>
       )}
     </div>

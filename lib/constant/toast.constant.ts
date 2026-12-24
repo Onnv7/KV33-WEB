@@ -37,8 +37,12 @@ export const ERROR_CODE_MAP: Record<number, ApiErrorInfo> = {
 };
 
 export const SUB_ERROR_CODE_MAP: Record<number, string> = {
+  // DATA_SEND_INVALID
+  501: "Ngày kiểm tra phải từ hôm nay trở đi.",
+
   // EXISTED
   601: "Tên đăng nhập đã tồn tại.",
+  602: "Cơ sở đã có lịch kiểm tra của bạn vào ngày này.",
 
   // NOT_FOUND
   101: "Không tìm thấy tài khoản.",
@@ -46,6 +50,7 @@ export const SUB_ERROR_CODE_MAP: Record<number, string> = {
   103: "Không tìm thấy đợt.",
   104: "Không tìm thấy cơ sở.",
   105: "Không tìm thấy lĩnh vực hoạt động.",
+  106: "Không tìm thấy lịch kiểm tra.",
 
   // FORBIDDEN
   801: "Tài khoản đã bị vô hiệu hóa.",
@@ -59,4 +64,5 @@ export const SUB_ERROR_CODE_MAP: Record<number, string> = {
   703: "Cơ sở đang liên kết với các đợt và không thể xóa.",
   704: "Không thể cập nhật đợt đã đóng.",
   705: "Không tồn tại đợt trước đó.",
+  706: "Cần có đợt đang mở để đăng ký lịch kiểm tra.",
 };

@@ -10,5 +10,6 @@ export const RouteConstant = {
     route: routeLv1.dashboard,
     facility: `${routeLv1.dashboard}/facility`,
     dailyReport: `${routeLv1.dashboard}/daily-report`,
+    inspection: `${routeLv1.dashboard}/lich-kiem-tra`,
   },
 };
