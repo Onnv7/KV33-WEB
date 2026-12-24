@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { MultiSelectOption } from '../../../../../components/ui/multi-select';
 import {
   FacilityAppendix,
@@ -10,9 +10,10 @@ import {
   facilityRecordStatusMap,
   ownerTypeMap,
 } from '../../../../../lib/constant/enum.constant';
-import { industryService } from '../../../../../lib/features/industry/industry.service';
-import { IndustryFieldType } from '../../../../../lib/features/facility/types/facility.type';
-import { facilityService } from '../../../../../lib/features/facility/facility.service';
+import {
+  useAppData,
+  useIndustryOptions,
+} from '../../../../../lib/hooks/useContext/app-data/app-data-provider';
 import type { FacilityFilters } from '../../../../../api/facility.api';
 
 const statusOptions: MultiSelectOption<FacilityRecordStatus>[] = Object.entries(
@@ -58,9 +59,7 @@ export default function useFacilityFilter() {
   const [appendixOptionsList] =
     useState<MultiSelectOption<FacilityAppendix>[]>(appendixOptions);
 
-  const [fieldOptionsList, setFieldOptionsList] = useState<
-    MultiSelectOption<string>[]
-  >([]);
+  const { fieldOptions } = useAppData();
 
   // Filter States
   const [statusFilter, setStatusFilter] = useState<FacilityRecordStatus[]>([]);
@@ -78,8 +77,7 @@ export default function useFacilityFilter() {
 
   const [industryFilters, setIndustryFilters] = useState<string[]>([]);
 
-  // Industry Data
-  const [industryData, setIndustryData] = useState<IndustryFieldType[]>([]);
+  const industryOptionsList = useIndustryOptions(fieldFilters);
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
@@ -95,32 +93,6 @@ export default function useFacilityFilter() {
     setIndustryFilters([]);
   };
 
-  useEffect(() => {
-    const fetchIndustryList = async () => {
-      const industryList = await industryService.getIndustryList();
-
-      setIndustryData(industryList);
-
-      const fieldList = industryList.map((item) => ({
-        label: item.field.name,
-        value: item.field.id,
-      }));
-
-      setFieldOptionsList(fieldList);
-    };
-
-    fetchIndustryList();
-  }, []);
-
-  const industryOptionsList: MultiSelectOption<string>[] = fieldFilters.flatMap(
-    (fieldId) =>
-      industryData
-        .filter(({ field }) => field.id === fieldId)
-        .flatMap(({ industries }) =>
-          industries.map(({ id, name }) => ({ label: name, value: id })),
-        ),
-  );
-
   const getFilters = (): FacilityFilters => {
     // Chọn lĩnh vực mà chưa chọn ngành nghề nghĩa là lấy mọi ngành nghề của lĩnh vực đó.
     const available = industryOptionsList.map((option) => option.value);
@@ -135,25 +107,15 @@ export default function useFacilityFilter() {
     };
   };
 
-  const handleSearchAll = (page: number, pageSize: number, batchId: string) =>
-    facilityService.getAllFacilityList({
-      page,
-      pageSize,
-      batchId,
-      ...getFilters(),
-    });
-
   return {
     search,
-    setSearch,
-    handleSearchAll,
     getFilters,
 
     statusOptions: statusOptionsList,
     ownerTypeOptions: ownerTypeOptionsList,
     approvalOptions: approvalOptionsList,
     appendixOptions: appendixOptionsList,
-    fieldOptions: fieldOptionsList,
+    fieldOptions,
     industryOptions: industryOptionsList,
 
     // Giá trị được chọn
@@ -171,7 +133,6 @@ export default function useFacilityFilter() {
     setFieldFilters,
     industryFilters,
     setIndustryFilters,
-    industryData,
 
     handleSearchChange,
     resetFilters,
