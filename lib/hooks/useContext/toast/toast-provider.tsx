@@ -17,7 +17,8 @@ import {
   ToastOptions,
   ToastType,
 } from './toast-provider.type';
-import { API_ERROR_EVENT, ApiErrorInfo } from '../../../utils/api-error';
+import type { ApiErrorInfo } from '../../../types/api-error.types';
+import { API_ERROR_EVENT } from '../../../utils/api-error';
 
 export const ToastContext = createContext<ToastContextValue | null>(null);
 

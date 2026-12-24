@@ -1,4 +1,5 @@
 import { AxiosError } from "axios";
+import type { ApiErrorInfo } from "../types/api-error.types";
 import { ERROR_CODE_MAP, SUB_ERROR_CODE_MAP } from "../constant/toast.constant";
 
 interface ApiErrorResponse {
@@ -6,10 +7,6 @@ interface ApiErrorResponse {
     errorCode?: number;
     subErrorCode?: number;
   };
-}
-export interface ApiErrorInfo {
-  title: string;
-  message: string;
 }
 
 const DEFAULT_ERROR: ApiErrorInfo = {

@@ -1,4 +1,4 @@
-import { ApiErrorInfo } from "../utils/api-error";
+import type { ApiErrorInfo } from "../types/api-error.types";
 
 export const ERROR_CODE_MAP: Record<number, ApiErrorInfo> = {
   1: {

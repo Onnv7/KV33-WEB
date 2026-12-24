@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import { formatNumber, StatisticGroup } from './statistics-component';
+import { formatNumber, type StatisticGroup } from './facility-statistics-data';
 
 type StatisticDetailGroupProps = {
   group: StatisticGroup;

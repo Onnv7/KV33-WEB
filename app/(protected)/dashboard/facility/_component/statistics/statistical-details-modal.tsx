@@ -1,5 +1,5 @@
 import { ModalTabs } from '../../../../../../components/ui/modal-tabs';
-import { StatisticGroup } from './statistics-component';
+import type { StatisticGroup } from './facility-statistics-data';
 import { StatisticFacilityTab } from './statistics-facility-tab';
 import { StatisticsIndustryTab } from './statistics-industry-tab';
 import { StatisticsChartTab } from './statistics-chart-tab';
