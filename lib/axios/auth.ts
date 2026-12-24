@@ -84,11 +84,11 @@ axiosAuth.interceptors.response.use(
 // =========================
 
 async function refreshAccessToken(): Promise<string> {
-  const response = await axiosPublic.post<{
+  const response = await axiosPublic.get<{
     data: {
       accessToken: string;
     };
-  }>('/auth/refresh');
+  }>('/auth/refresh-token');
 
   return response.data.data.accessToken;
 }
