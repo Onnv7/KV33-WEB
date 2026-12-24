@@ -109,7 +109,6 @@ export const facilityService = {
         hasInstalledTransmission:
           facility.commandCenter?.hasInstalledTransmission,
       },
-      status: facility.facilityRecordStatus,
       fireSafetyApprovalStatus: facility.fireSafetyApprovalStatus ?? undefined,
     }));
 

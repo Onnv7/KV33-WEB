@@ -9,6 +9,7 @@ type ModalProps = {
   children: React.ReactNode;
   maxWidth?: string;
   showCloseButton?: boolean;
+  fitContent?: boolean;
 };
 
 export function Modal({
@@ -18,6 +19,7 @@ export function Modal({
   children,
   maxWidth = 'max-w-3xl',
   showCloseButton = true,
+  fitContent = false,
 }: ModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -48,7 +50,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`flex h-[85vh] w-full ${maxWidth} border-border bg-card flex-col overflow-hidden rounded-xl border shadow-2xl`}
+        className={`flex ${fitContent ? 'max-h-[85vh]' : 'h-[85vh]'} w-full ${maxWidth} border-border bg-card flex-col overflow-hidden rounded-xl border shadow-2xl`}
       >
         <div className="border-border flex shrink-0 items-center justify-between border-b px-5 py-4">
           <h2 className="text-foreground text-base font-semibold">{title}</h2>

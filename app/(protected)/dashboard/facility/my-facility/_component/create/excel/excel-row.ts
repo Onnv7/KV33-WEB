@@ -3,7 +3,7 @@ import {
   ownerTypeMap,
   facilityAppendixMap,
   approvalStatusMap,
-  facilityRecordStatusMap,
+  FacilityRecordStatus,
   facilityStatusMap,
 } from '../../../../../../../../lib/constant/enum.constant';
 import type { GetIndustryListResponse } from '../../../../../../../../lib/features/industry/types/industry-response.types';
@@ -42,7 +42,6 @@ export const FIELD_LABELS: Record<string, string> = {
   totalArea: 'Tổng diện tích',
   volume: 'Thể tích',
   facilityStatus: 'Trạng thái cơ sở',
-  facilityRecordStatus: 'Trạng thái hồ sơ',
 };
 
 export const EXPECTED_HEADERS = [
@@ -67,7 +66,6 @@ export const EXPECTED_HEADERS = [
   'Tổng diện tích (m²) *',
   'Thể tích (m³) *',
   'Trạng thái cơ sở *',
-  'Trạng thái hồ sơ *',
 ];
 
 // ======================================================
@@ -168,7 +166,6 @@ export function mapExcelRowToObject(row: unknown[]): RawExcelRow {
     totalArea: row[18],
     volume: row[19],
     facilityStatus: row[20],
-    facilityRecordStatus: row[21],
   };
 }
 
@@ -206,11 +203,6 @@ export function parseExcelRow(
   const ownerType = findEnumValue(ownerTypeMap, raw.ownerType);
 
   const facilityStatus = findEnumValue(facilityStatusMap, raw.facilityStatus);
-
-  const facilityRecordStatus = findEnumValue(
-    facilityRecordStatusMap,
-    raw.facilityRecordStatus,
-  );
 
   const appendixII = findEnumValue(facilityAppendixMap, raw.appendixII);
 
@@ -266,6 +258,6 @@ export function parseExcelRow(
     industryId: getIndustryId(raw.field, raw.industry, industryGroups),
 
     facilityStatus,
-    facilityRecordStatus,
+    facilityRecordStatus: FacilityRecordStatus.NEW,
   };
 }

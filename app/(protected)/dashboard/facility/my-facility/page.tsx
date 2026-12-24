@@ -12,6 +12,7 @@ import {
 import { useState, useEffect } from 'react';
 import DropList from '../../../../../components/ui/drop-list';
 import { DataTable } from '../../../../../components/ui/data-table';
+import { ConfirmModal } from '../../../../../components/ui/confirm-modal';
 import { MultiSelect } from '../../../../../components/ui/multi-select';
 import {
   BatchStatus,
@@ -51,6 +52,7 @@ export default function MyFacilityPage() {
   const [deleteMode, setDeleteMode] = useState(false);
   const [selectedFacilityIds, setSelectedFacilityIds] = useState<string[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const {
     search,
@@ -103,12 +105,6 @@ export default function MyFacilityPage() {
   const handleDeleteFacilities = async () => {
     if (selectedFacilityIds.length === 0 || isDeleting) return;
 
-    const confirmed = window.confirm(
-      `Bạn có chắc chắn muốn xóa ${selectedFacilityIds.length} cơ sở đã chọn không?`,
-    );
-
-    if (!confirmed) return;
-
     try {
       setIsDeleting(true);
 
@@ -128,6 +124,7 @@ export default function MyFacilityPage() {
       console.error('Lỗi khi xóa cơ sở:', error);
     } finally {
       setIsDeleting(false);
+      setShowDeleteConfirm(false);
     }
   };
   const toast = useToast();
@@ -334,7 +331,7 @@ export default function MyFacilityPage() {
                 <button
                   type="button"
                   disabled={selectedFacilityIds.length === 0 || isDeleting}
-                  onClick={handleDeleteFacilities}
+                  onClick={() => setShowDeleteConfirm(true)}
                   className="inline-flex h-9 items-center gap-2 rounded-lg border border-red-200 bg-red-600 px-3 text-sm font-medium text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Trash2 size={16} />
@@ -440,6 +437,18 @@ export default function MyFacilityPage() {
           onSelectionChange={setSelectedFacilityIds}
           canSelectRow={(row) => row.canDelete}
         />
+        <ConfirmModal
+          open={showDeleteConfirm}
+          title="Xóa cơ sở"
+          confirmLabel={`Xóa ${selectedFacilityIds.length} cơ sở`}
+          loadingLabel="Đang xóa..."
+          isLoading={isDeleting}
+          onConfirm={handleDeleteFacilities}
+          onClose={() => setShowDeleteConfirm(false)}
+        >
+          Bạn có chắc chắn muốn xóa{' '}
+          <strong>{selectedFacilityIds.length} cơ sở</strong> đã chọn không?
+        </ConfirmModal>
         <UpdateFacilityModal
           key={editingFacilityId}
           open={!!editingFacilityId}

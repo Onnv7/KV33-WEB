@@ -64,5 +64,6 @@ export const SUB_ERROR_CODE_MAP: Record<number, string> = {
   703: "Cơ sở đang liên kết với các đợt và không thể xóa.",
   704: "Không thể cập nhật đợt đã đóng.",
   705: "Không tồn tại đợt trước đó.",
+  707: "Chỉ hồ sơ đang hiệu lực mới được chuyển sang kết thúc.",
   706: "Cần có đợt đang mở để đăng ký lịch kiểm tra.",
 };

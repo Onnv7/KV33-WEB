@@ -9,7 +9,6 @@ import {
   FireSafetyApprovalStatus,
   approvalStatusMap,
   facilityStatusMap,
-  facilityRecordStatusMap,
 } from '../../constant/enum.constant';
 
 import { GetIndustryListResponse } from '../industry/types/industry-response.types';
@@ -85,7 +84,6 @@ class ExcelService {
     { header: 'Tổng diện tích (m²) *', key: 'totalArea', width: 22 },
     { header: 'Thể tích (m³) *', key: 'volume', width: 20 },
     { header: 'Trạng thái cơ sở *', key: 'facilityStatus', width: 24 },
-    { header: 'Trạng thái hồ sơ *', key: 'facilityRecordStatus', width: 22 },
   ];
 
   private readonly wards = ['Dĩ An', 'Tân Đông Hiệp', 'Đông Hòa'];
@@ -243,19 +241,6 @@ class ExcelService {
       sheet.getCell(`O${row}`).value = industry.id;
       sheet.getCell(`P${row}`).value = industry.fieldId;
     });
-
-    // Q-R: Trạng thái hồ sơ
-    this.addLookupList(
-      workbook,
-      sheet,
-      17,
-      'FacilityRecordStatus',
-      Object.entries(facilityRecordStatusMap).map(([value, label]) => ({
-        label,
-        value,
-      })),
-      'FacilityRecordStatusLabels',
-    );
 
     // S-T: Trạng thái cơ sở
     this.addLookupList(
@@ -437,13 +422,6 @@ class ExcelService {
         facilityStatusMap[
           Object.keys(facilityStatusMap)[0] as keyof typeof facilityStatusMap
         ],
-
-      facilityRecordStatus:
-        facilityRecordStatusMap[
-          Object.keys(
-            facilityRecordStatusMap,
-          )[0] as keyof typeof facilityRecordStatusMap
-        ],
     });
 
     worksheet.getColumn('C').numFmt = '@';
@@ -454,9 +432,9 @@ class ExcelService {
     worksheet.getColumn('G').numFmt = '@';
 
     worksheet.getColumn('K').numFmt = '0';
-    worksheet.getColumn('S').numFmt = '0';
+    worksheet.getColumn('R').numFmt = '0';
+    worksheet.getColumn('S').numFmt = '#,##0.##';
     worksheet.getColumn('T').numFmt = '#,##0.##';
-    worksheet.getColumn('U').numFmt = '#,##0.##';
 
     const headerRow = worksheet.getRow(1);
 
@@ -512,8 +490,8 @@ class ExcelService {
     industryGroups: GetIndustryListResponse[],
   ): void {
     this.addDropdown(worksheet, 'B', 'OwnerTypeLabels');
-    this.addDropdown(worksheet, 'I', 'WardLabels');
-    this.addDropdown(worksheet, 'K', 'AppendixIILabels');
+    this.addDropdown(worksheet, 'J', 'WardLabels');
+    this.addDropdown(worksheet, 'L', 'AppendixIILabels');
 
     // Trung tâm chỉ huy
     this.addDropdown(worksheet, 'E', 'YesNoLabels', true);
@@ -521,8 +499,8 @@ class ExcelService {
     this.addDropdown(worksheet, 'G', 'YesNoLabels', true);
 
     // Phụ lục III, VII
-    this.addDropdown(worksheet, 'L', 'YesNoLabels');
     this.addDropdown(worksheet, 'M', 'YesNoLabels');
+    this.addDropdown(worksheet, 'N', 'YesNoLabels');
 
     this.addApprovalStatusDropdown(worksheet);
 
@@ -531,9 +509,6 @@ class ExcelService {
 
     // Trạng thái cơ sở
     this.addDropdown(worksheet, 'U', 'FacilityStatusLabels');
-
-    // Trạng thái hồ sơ
-    this.addDropdown(worksheet, 'V', 'FacilityRecordStatusLabels');
 
     this.addDependentIndustryDropdown(worksheet, industryGroups);
   }
@@ -544,7 +519,7 @@ class ExcelService {
         type: 'list',
         allowBlank: true,
         formulae: [
-          `=INDIRECT(IF($L${row}="Có","ApprovalStatusLabels","EmptyLabels"))`,
+          `=INDIRECT(IF($M${row}="Có","ApprovalStatusLabels","EmptyLabels"))`,
         ],
         showErrorMessage: true,
         errorStyle: 'stop',
@@ -619,27 +594,27 @@ class ExcelService {
     const startRow = 2;
     const endRow = MAX_ROWS;
 
-    this.addIntegerValidation(worksheet, 'H', startRow, endRow, {
+    this.addIntegerValidation(worksheet, 'K', startRow, endRow, {
       min: 1,
       max: 9999,
       errorTitle: 'Năm thành lập không hợp lệ',
       errorMessage: 'Năm thành lập chỉ được nhập số nguyên.',
     });
 
-    this.addIntegerValidation(worksheet, 'P', startRow, endRow, {
+    this.addIntegerValidation(worksheet, 'R', startRow, endRow, {
       min: 0,
       max: 999,
       errorTitle: 'Số tầng không hợp lệ',
       errorMessage: 'Số tầng chỉ được nhập số nguyên không âm.',
     });
 
-    this.addDecimalValidation(worksheet, 'Q', startRow, endRow, {
+    this.addDecimalValidation(worksheet, 'S', startRow, endRow, {
       min: 0,
       errorTitle: 'Diện tích không hợp lệ',
       errorMessage: 'Tổng diện tích chỉ được nhập số lớn hơn hoặc bằng 0.',
     });
 
-    this.addDecimalValidation(worksheet, 'R', startRow, endRow, {
+    this.addDecimalValidation(worksheet, 'T', startRow, endRow, {
       min: 0,
       errorTitle: 'Thể tích không hợp lệ',
       errorMessage: 'Thể tích chỉ được nhập số lớn hơn hoặc bằng 0.',
@@ -733,7 +708,7 @@ class ExcelService {
         '9. Chọn lĩnh vực trước, sau đó chọn ngành nghề tương ứng với lĩnh vực đó.',
       ],
       [
-        '10. Trạng thái cơ sở và trạng thái hồ sơ phải được chọn trong danh sách dropdown.',
+        '10. Trạng thái cơ sở phải được chọn trong danh sách dropdown. Hồ sơ tạo mới luôn có trạng thái hồ sơ là Mới.',
       ],
       [
         '11. Không sửa tên cột, thứ tự cột hoặc xóa các sheet trong file Excel.',

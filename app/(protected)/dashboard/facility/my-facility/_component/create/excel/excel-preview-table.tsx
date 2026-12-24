@@ -3,7 +3,6 @@ import { AlertCircle, Trash2 } from 'lucide-react';
 import {
   ownerTypeMap,
   facilityAppendixMap,
-  facilityRecordStatusMap,
   facilityStatusMap,
 } from '../../../../../../../../lib/constant/enum.constant';
 import type { ExcelRow } from './excel-row';
@@ -90,9 +89,6 @@ export function ExcelPreviewTable({
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Trạng thái cơ sở
               </th>
-              <th className="border-border border-b px-3 py-3 font-semibold">
-                Trạng thái hồ sơ
-              </th>
 
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Kiểm tra dữ liệu
@@ -170,12 +166,6 @@ export function ExcelPreviewTable({
                   {row.data.facilityStatus === undefined
                     ? '—'
                     : (facilityStatusMap[row.data.facilityStatus] ?? '—')}
-                </td>
-                <td className="text-foreground px-3 py-3">
-                  {row.data.facilityRecordStatus === undefined
-                    ? '—'
-                    : (facilityRecordStatusMap[row.data.facilityRecordStatus] ??
-                      '—')}
                 </td>
                 <td className="px-3 py-3">
                   {row.errors.length === 0 ? (

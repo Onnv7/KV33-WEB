@@ -16,7 +16,7 @@ import {
   OwnerType,
   FacilityAppendix,
   FacilityRecordStatus,
-  facilityRecordStatusOptions,
+  facilityRecordStatusMap,
   ownerOptions,
   facilityStatusOptions,
   FacilityStatus,
@@ -67,7 +67,7 @@ export function ManualCreateTab({ batchId, onCreated }: ManualCreateTabProps) {
       establishedYear: new Date().getFullYear(),
       fireSafetyApprovalStatus: undefined,
       facilityStatus: undefined,
-      facilityRecordStatus: undefined,
+      facilityRecordStatus: FacilityRecordStatus.NEW,
       facilityAppendixList: [],
       numberOfFloors: 0,
       totalArea: 0,
@@ -124,7 +124,7 @@ export function ManualCreateTab({ batchId, onCreated }: ManualCreateTabProps) {
       establishedYear: new Date().getFullYear(),
       fireSafetyApprovalStatus: undefined,
       facilityStatus: undefined,
-      facilityRecordStatus: undefined,
+      facilityRecordStatus: FacilityRecordStatus.NEW,
       facilityAppendixList: [],
       numberOfFloors: 0,
       totalArea: 0,
@@ -180,25 +180,11 @@ export function ManualCreateTab({ batchId, onCreated }: ManualCreateTabProps) {
               placeholder="-- Chọn loại chủ sở hữu --"
             />
           </FieldTitleForm>
-          <FieldTitleForm
-            label="Trạng thái hồ sơ"
-            required
-            error={errors.facilityRecordStatus?.message}
-          >
-            <DropList
-              value={watch('facilityRecordStatus')}
-              onChange={(value) =>
-                setValue(
-                  'facilityRecordStatus',
-                  value as FacilityRecordStatus,
-                  {
-                    shouldValidate: true,
-                    shouldDirty: true,
-                  },
-                )
-              }
-              options={facilityRecordStatusOptions}
-              placeholder="-- Chọn trạng thái hồ sơ --"
+          <FieldTitleForm label="Trạng thái hồ sơ">
+            <input
+              value={facilityRecordStatusMap[FacilityRecordStatus.NEW]}
+              disabled
+              className={`${inputClass()} opacity-70`}
             />
           </FieldTitleForm>
           <FieldTitleForm

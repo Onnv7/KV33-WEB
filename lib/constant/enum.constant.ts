@@ -84,12 +84,6 @@ export const ownerOptions = Object.entries(ownerTypeMap).map(
     label,
   }),
 );
-export const facilityRecordStatusOptions = Object.entries(
-  facilityRecordStatusMap,
-).map(([value, label]) => ({
-  value,
-  label,
-}));
 export const approvalOptions = Object.entries(approvalStatusMap).map(
   ([value, label]) => ({ value, label }),
 );

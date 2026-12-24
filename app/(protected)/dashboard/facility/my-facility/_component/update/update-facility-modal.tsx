@@ -19,7 +19,7 @@ import {
   OwnerType,
   FacilityAppendix,
   FacilityRecordStatus,
-  facilityRecordStatusOptions,
+  facilityRecordStatusMap,
   facilityStatusOptions,
   ownerOptions,
   FacilityStatus,
@@ -111,7 +111,7 @@ export function UpdateFacilityModal({
     watch,
     setValue,
     reset,
-    formState: { errors },
+    formState: { errors, defaultValues },
   } = form;
 
   // ======================================================
@@ -121,6 +121,13 @@ export function UpdateFacilityModal({
   const selectedFieldId = watch('fieldId') ?? '';
 
   const selectedIndustryId = watch('industryId');
+
+  // Giá trị đã lưu trên máy chủ, khác với giá trị đang chọn trong form.
+  const savedRecordStatus = defaultValues?.facilityRecordStatus;
+  const recordStatus = watch('facilityRecordStatus');
+  const isEnding =
+    savedRecordStatus === FacilityRecordStatus.ACTIVE &&
+    recordStatus === FacilityRecordStatus.ENDED;
 
   const selectedAppendixList = watch('facilityAppendixList') ?? [];
 
@@ -276,6 +283,8 @@ export function UpdateFacilityModal({
 
       if (closeAfterUpdate) {
         onClose();
+      } else {
+        applyFacilityData(data);
       }
     } catch (error) {
       // axiosAuth đã hiện thông báo lỗi.
@@ -383,26 +392,40 @@ export function UpdateFacilityModal({
                   />
                 </FieldTitleForm>
 
-                <FieldTitleForm
-                  label="Trạng thái hồ sơ"
-                  required
-                  error={errors.facilityRecordStatus?.message}
-                >
-                  <DropList
-                    value={watch('facilityRecordStatus') ?? ''}
-                    onChange={(value) =>
-                      setValue(
-                        'facilityRecordStatus',
-                        value as FacilityRecordStatus,
-                        {
-                          shouldValidate: true,
-                          shouldDirty: true,
-                        },
-                      )
-                    }
-                    options={facilityRecordStatusOptions}
-                    placeholder="-- Chọn trạng thái hồ sơ --"
-                  />
+                <FieldTitleForm label="Trạng thái hồ sơ">
+                  <div className="flex items-center gap-2">
+                    <input
+                      value={
+                        recordStatus
+                          ? facilityRecordStatusMap[recordStatus]
+                          : ''
+                      }
+                      disabled
+                      className={`${inputClass()} opacity-70`}
+                    />
+                    {savedRecordStatus === FacilityRecordStatus.ACTIVE && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setValue(
+                            'facilityRecordStatus',
+                            isEnding
+                              ? FacilityRecordStatus.ACTIVE
+                              : FacilityRecordStatus.ENDED,
+                            { shouldDirty: true },
+                          )
+                        }
+                        className="border-border text-foreground hover:bg-muted h-10 shrink-0 rounded-lg border px-3 text-sm font-medium transition"
+                      >
+                        {isEnding ? 'Hoàn tác' : 'Kết thúc hồ sơ'}
+                      </button>
+                    )}
+                  </div>
+                  {isEnding && (
+                    <p className="mt-1 text-xs text-red-600">
+                      Hồ sơ sẽ kết thúc khi bạn lưu và không thể mở lại.
+                    </p>
+                  )}
                 </FieldTitleForm>
                 <FieldTitleForm
                   label="Trạng thái cơ sở"

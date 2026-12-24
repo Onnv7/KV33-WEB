@@ -9,7 +9,6 @@ import {
 export interface CreateFacilityRequest {
   name: string;
   facilityStatus: FacilityStatus;
-  facilityRecordStatus: FacilityRecordStatus;
   ownerType: OwnerType;
   pc07RecordCode: string;
   commandCenter: {
@@ -35,7 +34,6 @@ export interface CreateFacilityListRequest {
   facilityList: {
     name: string;
     facilityStatus: FacilityStatus;
-    facilityRecordStatus: FacilityRecordStatus;
     ownerType: OwnerType;
     pc07RecordCode: string;
     commandCenter: {

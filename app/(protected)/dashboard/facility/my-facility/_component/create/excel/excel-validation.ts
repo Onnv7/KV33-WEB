@@ -7,7 +7,6 @@ import {
   ownerTypeMap,
   facilityAppendixMap,
   approvalStatusMap,
-  facilityRecordStatusMap,
   facilityStatusMap,
 } from '../../../../../../../../lib/constant/enum.constant';
 import {
@@ -233,13 +232,6 @@ export function validateExcelRow(
   if (!findEnumValue(facilityStatusMap, raw.facilityStatus)) {
     messages.push(
       'Trạng thái cơ sở không hợp lệ. Vui lòng chọn trong danh sách.',
-    );
-  }
-
-  // Kiểm tra trạng thái hồ sơ
-  if (!findEnumValue(facilityRecordStatusMap, raw.facilityRecordStatus)) {
-    messages.push(
-      'Trạng thái hồ sơ không hợp lệ. Vui lòng chọn trong danh sách.',
     );
   }
   return [...new Set(messages)];
