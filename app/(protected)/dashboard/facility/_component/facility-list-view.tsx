@@ -39,6 +39,7 @@ import useFacilityPaging from '../_hooks/useFacilityPaging';
 import { CreateFacilityModal } from '../my-facility/_component/create/create-facility-modal';
 import { UpdateFacilityModal } from '../my-facility/_component/update/update-facility-modal';
 import { ViewFacilityModal } from '../all/_component/view-facility-modal';
+import { FacilityExportButtons } from './export/facility-export-buttons';
 
 type FacilityListViewProps = {
   scope: 'mine' | 'all';
@@ -118,9 +119,16 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
   const isBatchOpen =
     batches.find((batch) => batch.id === selectedBatchId)?.status ===
     BatchStatus.OPEN;
+  const canModify = !!selectedBatchId && (isBatchOpen || isAdmin);
 
   const handleDeleteFacilities = async () => {
-    if (selectedFacilityIds.length === 0 || isDeleting) return;
+    if (
+      !canModify ||
+      !canDelete ||
+      selectedFacilityIds.length === 0 ||
+      isDeleting
+    )
+      return;
 
     try {
       setIsDeleting(true);
@@ -213,7 +221,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
     setTotalItems,
   ]);
 
-  const canEditMine = isMine && isBatchOpen;
+  const canEditMine = isMine && canModify;
   const columns = canEditMine
     ? getMyFacilityColumns({
         onEdit: (facilityId) => {
@@ -226,7 +234,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
           setViewOpen(true);
         },
         onEdit:
-          isAdmin && isBatchOpen
+          isAdmin && canModify
             ? (facilityId) => {
                 setEditingFacilityId(facilityId);
               }
@@ -252,6 +260,8 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
               setSelectedBatchId(value);
               setSelectedFacilityIds([]);
               setDeleteMode(false);
+              setEditingFacilityId(null);
+              setShowDeleteConfirm(false);
               setPage(1);
             }}
             placeholder="Chọn đợt"
@@ -350,12 +360,24 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
             Tìm thấy{' '}
             <span className="text-foreground font-semibold">{totalItems}</span>{' '}
             cơ sở phù hợp
+            {!isAdmin && selectedBatchId && !isBatchOpen && (
+              <p className="mt-1 text-amber-700 dark:text-amber-400">
+                Đợt đã đóng, chỉ xem được.
+              </p>
+            )}
           </div>
 
           {/* Cụm nút hành động bên phải */}
           <div className="flex flex-wrap items-center gap-2">
+            <FacilityExportButtons
+              scope={scope}
+              batch={batches.find((batch) => batch.id === selectedBatchId)}
+              accountId={accountId}
+              appliedFilters={appliedFilters}
+              totalItems={totalItems}
+            />
             {canDelete &&
-              isBatchOpen &&
+              canModify &&
               (!deleteMode ? (
                 <button
                   type="button"
@@ -463,7 +485,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
           columns={columns}
           onRowDoubleClick={(facility) => {
             if (deleteMode) return;
-            if (canEditMine) {
+            if (canModify && (isMine || isAdmin)) {
               setEditingFacilityId(facility.id);
             } else {
               setSelectedFacilityId(facility.id);
@@ -481,7 +503,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
             onPageChange: handlePageChange,
             onPageSizeChange: handlePageSizeChange,
           }}
-          selectable={canDelete && deleteMode}
+          selectable={canDelete && canModify && deleteMode}
           selectedRowIds={selectedFacilityIds}
           onSelectionChange={setSelectedFacilityIds}
           canSelectRow={(row) => row.canDelete}
@@ -505,6 +527,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
               open={!!editingFacilityId}
               facilityId={editingFacilityId ?? ''}
               batchId={selectedBatchId ?? ''}
+              isBatchClosed={!!selectedBatchId && !isBatchOpen}
               onClose={() => {
                 setEditingFacilityId(null);
               }}

@@ -67,4 +67,5 @@ export const SUB_ERROR_CODE_MAP: Record<number, string> = {
   705: "Không tồn tại đợt trước đó.",
   707: "Chỉ hồ sơ đang hiệu lực mới được chuyển sang kết thúc.",
   706: "Cần có đợt đang mở để đăng ký lịch kiểm tra.",
+  708: "Hồ sơ đã được chuyển sang đợt sau. Hãy đổi trạng thái ở đợt mới nhất.",
 };

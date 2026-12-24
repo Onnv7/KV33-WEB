@@ -45,6 +45,7 @@ interface UpdateFacilityModalProps {
   onClose: () => void;
   facilityId: string;
   batchId: string;
+  isBatchClosed: boolean;
   onUpdated?: () => void;
 }
 
@@ -57,6 +58,7 @@ export function UpdateFacilityModal({
   onClose,
   facilityId,
   batchId,
+  isBatchClosed,
   onUpdated,
 }: UpdateFacilityModalProps) {
   const { success, warning } = useToast();
@@ -318,6 +320,16 @@ export function UpdateFacilityModal({
         maxWidth="max-w-5xl"
       >
         <div className="flex min-h-full flex-col">
+          {isBatchClosed && (
+            <p
+              role="note"
+              className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+            >
+              Đợt này đã đóng. Tên, địa chỉ, quy mô và các thông tin khác của cơ
+              sở dùng chung cho mọi đợt, nên thay đổi sẽ áp dụng cho cả đợt hiện
+              tại. Trạng thái hồ sơ chỉ đổi được ở đợt mới nhất của cơ sở.
+            </p>
+          )}
           {/* HEADER INFORMATION */}
 
           <div className="border-border bg-primary/5 mb-5 flex items-center gap-3 rounded-xl border p-4">
