@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Search,
-  ChevronDown,
-  ChevronRight,
   Layers3,
   BriefcaseBusiness,
   Building2,
@@ -16,29 +14,17 @@ import {
 } from 'lucide-react';
 
 import { industryService } from '../../../../../../lib/features/industry/industry.service';
-import saveAs from 'file-saver';
-import * as ExcelJS from 'exceljs';
 
-// ======================================================
-// TYPES
-// ======================================================
-
-interface IndustryItem {
-  id: string;
-  name: string;
-  quantity: number;
-  appendix2Group1Count: number;
-  appendix2Group2Count: number;
-}
-
-interface IndustryStatisticType {
-  id: string;
-  name: string;
-  quantity: number;
-  industryList: IndustryItem[];
-}
-
-type ViewMode = 'overview' | 'detail';
+import type { IndustryStatisticType } from '../../../../../../lib/features/industry/types/industry.types';
+import {
+  filterIndustryStatistics,
+  getIndustryStatistics,
+  getIndustryCopyText,
+  type ViewMode,
+} from './statistics-industry-data';
+import { downloadIndustryExcel } from './statistics-industry-excel';
+import { StatisticsIndustryOverviewTable } from './statistics-industry-overview-table';
+import { StatisticsIndustryDetailTable } from './statistics-industry-detail-table';
 
 // ======================================================
 // COMPONENT
@@ -100,118 +86,11 @@ export function StatisticsIndustryTab({
   // ======================================================
   // STATISTICS
   // ======================================================
-  const getFieldAppendixCounts = (field: IndustryStatisticType) => {
-    return (field.industryList ?? []).reduce(
-      (result, industry) => ({
-        appendix2Group1Count:
-          result.appendix2Group1Count + (industry.appendix2Group1Count ?? 0),
-        appendix2Group2Count:
-          result.appendix2Group2Count + (industry.appendix2Group2Count ?? 0),
-      }),
-      {
-        appendix2Group1Count: 0,
-        appendix2Group2Count: 0,
-      },
-    );
-  };
-  const statistics = useMemo(() => {
-    const totalFacilities = data.reduce(
-      (sum, field) => sum + (field.quantity ?? 0),
-      0,
-    );
-
-    const totalIndustries = data.reduce(
-      (sum, field) => sum + (field.industryList?.length ?? 0),
-      0,
-    );
-
-    return {
-      totalFields: data.length,
-      totalIndustries,
-      totalFacilities,
-    };
-  }, [data]);
-
-  // ======================================================
-  // SEARCH
-  // ======================================================
-
-  const filteredData = useMemo(() => {
-    const keyword = search.trim().toLocaleLowerCase('vi');
-
-    if (!keyword) return data;
-
-    return data
-      .map((field) => {
-        const matchedField = field.name
-          .toLocaleLowerCase('vi')
-          .includes(keyword);
-
-        const matchedIndustries = (field.industryList ?? []).filter(
-          (industry) => industry.name.toLocaleLowerCase('vi').includes(keyword),
-        );
-
-        // Nếu tên lĩnh vực khớp thì giữ toàn bộ ngành nghề
-        if (matchedField) {
-          return field;
-        }
-
-        // Nếu chỉ ngành nghề khớp thì giữ lại ngành nghề phù hợp
-        if (matchedIndustries.length > 0) {
-          return {
-            ...field,
-            industryList: matchedIndustries,
-          };
-        }
-
-        return null;
-      })
-      .filter((field): field is IndustryStatisticType => field !== null);
-  }, [data, search]);
-  // ======================================================
-  // EXPORT DATA
-  // ======================================================
-
-  // Lấy số liệu nhóm I, nhóm II của lĩnh vực từ dữ liệu gốc
-  const getOriginalFieldAppendixCounts = (fieldId: string) => {
-    const originalField = data.find((item) => item.id === fieldId);
-
-    if (!originalField) {
-      return {
-        appendix2Group1Count: 0,
-        appendix2Group2Count: 0,
-      };
-    }
-
-    return getFieldAppendixCounts(originalField);
-  };
-
-  // Dữ liệu tổng quan: mỗi dòng là một lĩnh vực
-  const getOverviewExportData = () => {
-    return filteredData.map((field) => {
-      const appendixCounts = getOriginalFieldAppendixCounts(field.id);
-
-      return {
-        fieldName: field.name,
-        group1: appendixCounts.appendix2Group1Count,
-        group2: appendixCounts.appendix2Group2Count,
-        total: field.quantity ?? 0,
-      };
-    });
-  };
-
-  // Dữ liệu chi tiết: mỗi dòng là một ngành nghề
-  const getDetailExportData = () => {
-    return filteredData.flatMap((field) =>
-      (field.industryList ?? []).map((industry) => ({
-        fieldName: field.name,
-        industryName: industry.name,
-        group1: industry.appendix2Group1Count ?? 0,
-        group2: industry.appendix2Group2Count ?? 0,
-        total: industry.quantity ?? 0,
-      })),
-    );
-  };
+  const statistics = useMemo(() => getIndustryStatistics(data), [data]);
+  const filteredData = useMemo(
+    () => filterIndustryStatistics(data, search),
+    [data, search],
+  );
 
   // ======================================================
   // COPY
@@ -219,44 +98,7 @@ export function StatisticsIndustryTab({
 
   const handleCopy = async () => {
     try {
-      let content = '';
-
-      if (viewMode === 'overview') {
-        const rows = getOverviewExportData();
-
-        content = [
-          [
-            'Tên lĩnh vực',
-            'Số cơ sở nhóm I',
-            'Số cơ sở nhóm II',
-            'Tổng số cơ sở',
-          ].join('\t'),
-          ...rows.map((item) =>
-            [item.fieldName, item.group1, item.group2, item.total].join('\t'),
-          ),
-        ].join('\n');
-      } else {
-        const rows = getDetailExportData();
-
-        content = [
-          [
-            'Tên lĩnh vực',
-            'Tên ngành nghề',
-            'Số cơ sở nhóm I',
-            'Số cơ sở nhóm II',
-            'Tổng số cơ sở',
-          ].join('\t'),
-          ...rows.map((item) =>
-            [
-              item.fieldName,
-              item.industryName,
-              item.group1,
-              item.group2,
-              item.total,
-            ].join('\t'),
-          ),
-        ].join('\n');
-      }
+      const content = getIndustryCopyText(viewMode, data, filteredData);
 
       await navigator.clipboard.writeText(content);
       setCopied(true);
@@ -274,119 +116,7 @@ export function StatisticsIndustryTab({
     try {
       setExporting(true);
 
-      const workbook = new ExcelJS.Workbook();
-
-      workbook.creator = 'PCCC';
-      workbook.created = new Date();
-
-      // --------------------------------
-      // SHEET 1: TỔNG QUAN
-      // --------------------------------
-
-      const overviewSheet = workbook.addWorksheet('Tong quan');
-
-      overviewSheet.columns = [
-        { header: 'Tên lĩnh vực', key: 'fieldName', width: 40 },
-        { header: 'Số cơ sở nhóm I', key: 'group1', width: 20 },
-        { header: 'Số cơ sở nhóm II', key: 'group2', width: 20 },
-        { header: 'Tổng số cơ sở', key: 'total', width: 20 },
-      ];
-
-      overviewSheet.addRows(getOverviewExportData());
-
-      // --------------------------------
-      // SHEET 2: CHI TIẾT NGÀNH NGHỀ
-      // --------------------------------
-
-      const detailSheet = workbook.addWorksheet('Chi tiet nganh nghe');
-
-      detailSheet.columns = [
-        { header: 'Tên lĩnh vực', key: 'fieldName', width: 40 },
-        { header: 'Tên ngành nghề', key: 'industryName', width: 45 },
-        { header: 'Số cơ sở nhóm I', key: 'group1', width: 20 },
-        { header: 'Số cơ sở nhóm II', key: 'group2', width: 20 },
-        { header: 'Tổng số cơ sở', key: 'total', width: 20 },
-      ];
-
-      detailSheet.addRows(getDetailExportData());
-
-      // --------------------------------
-      // FORMAT EXCEL
-      // --------------------------------
-
-      [overviewSheet, detailSheet].forEach((sheet) => {
-        const header = sheet.getRow(1);
-
-        header.height = 25;
-        header.font = {
-          bold: true,
-          color: { argb: 'FFFFFFFF' },
-          size: 11,
-        };
-
-        header.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFDC2626' },
-        };
-
-        header.alignment = {
-          vertical: 'middle',
-          horizontal: 'center',
-          wrapText: true,
-        };
-
-        sheet.eachRow((row, rowNumber) => {
-          if (rowNumber > 1) {
-            row.alignment = {
-              vertical: 'middle',
-              horizontal: 'left',
-            };
-
-            // Căn giữa các cột số liệu
-            row.eachCell((cell, colNumber) => {
-              if (colNumber > 1) {
-                cell.alignment = {
-                  vertical: 'middle',
-                  horizontal: 'center',
-                };
-              }
-            });
-          }
-
-          row.eachCell((cell) => {
-            cell.border = {
-              top: { style: 'thin', color: { argb: 'FFD1D5DB' } },
-              left: { style: 'thin', color: { argb: 'FFD1D5DB' } },
-              bottom: { style: 'thin', color: { argb: 'FFD1D5DB' } },
-              right: { style: 'thin', color: { argb: 'FFD1D5DB' } },
-            };
-          });
-        });
-
-        sheet.views = [{ state: 'frozen', ySplit: 1 }];
-        sheet.autoFilter = {
-          from: 'A1',
-          to: {
-            row: Math.max(sheet.rowCount, 1),
-            column: sheet.columnCount,
-          },
-        };
-      });
-
-      // --------------------------------
-      // DOWNLOAD
-      // --------------------------------
-
-      const buffer = await workbook.xlsx.writeBuffer();
-
-      const blob = new Blob([buffer as BlobPart], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      });
-
-      const date = new Date().toISOString().slice(0, 10);
-
-      saveAs(blob, `Thong_ke_linh_vuc_${date}.xlsx`);
+      await downloadIndustryExcel(data, filteredData);
     } catch (error) {
       console.error('Lỗi xuất Excel:', error);
       window.alert('Không thể xuất file Excel. Vui lòng thử lại.');
@@ -597,149 +327,14 @@ export function StatisticsIndustryTab({
           <div className="border-border text-muted-foreground rounded-lg border border-dashed py-10 text-center text-sm">
             Không tìm thấy kết quả phù hợp.
           </div>
+        ) : viewMode === 'overview' ? (
+          <StatisticsIndustryOverviewTable data={filteredData} />
         ) : (
-          filteredData.map((field) => {
-            const isExpanded = expandedFields.includes(field.id);
-
-            return (
-              <div
-                key={field.id}
-                className="border-border overflow-hidden rounded-lg border"
-              >
-                {/* Thông tin lĩnh vực */}
-                <div
-                  className={`flex items-center justify-between gap-3 px-4 py-3 ${
-                    viewMode === 'detail'
-                      ? 'bg-muted/30 hover:bg-muted/60 cursor-pointer transition'
-                      : 'bg-background'
-                  }`}
-                  onClick={() => {
-                    if (viewMode === 'detail') {
-                      toggleField(field.id);
-                    }
-                  }}
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    {viewMode === 'detail' && (
-                      <span className="text-muted-foreground shrink-0">
-                        {isExpanded ? (
-                          <ChevronDown size={18} />
-                        ) : (
-                          <ChevronRight size={18} />
-                        )}
-                      </span>
-                    )}
-
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{field.name}</p>
-
-                      {viewMode === 'detail' && (
-                        <p className="text-muted-foreground mt-0.5 text-xs">
-                          {field.industryList?.length ?? 0} ngành nghề
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {(() => {
-                    const appendixCounts = getFieldAppendixCounts(field);
-
-                    return (
-                      <div className="flex shrink-0 items-center gap-5 text-right">
-                        <div>
-                          <p className="text-primary text-sm font-semibold tabular-nums">
-                            {(field.quantity ?? 0).toLocaleString('vi-VN')}
-                          </p>
-                          <p className="text-muted-foreground text-xs">
-                            Tổng cơ sở
-                          </p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm font-semibold text-blue-600 tabular-nums">
-                            {appendixCounts.appendix2Group1Count.toLocaleString(
-                              'vi-VN',
-                            )}
-                          </p>
-                          <p className="text-muted-foreground text-xs">
-                            Nhóm 1
-                          </p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm font-semibold text-emerald-600 tabular-nums">
-                            {appendixCounts.appendix2Group2Count.toLocaleString(
-                              'vi-VN',
-                            )}
-                          </p>
-                          <p className="text-muted-foreground text-xs">
-                            Nhóm 2
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {/* Danh sách ngành nghề */}
-                {viewMode === 'detail' && isExpanded && (
-                  <div className="border-border divide-y border-t">
-                    {!field.industryList || field.industryList.length === 0 ? (
-                      <p className="text-muted-foreground px-4 py-3 text-sm">
-                        Không có ngành nghề.
-                      </p>
-                    ) : (
-                      field.industryList.map((industry) => (
-                        <div
-                          key={industry.id}
-                          className="flex items-center justify-between gap-3 px-4 py-3 pl-12"
-                        >
-                          <p className="text-muted-foreground min-w-0 flex-1 text-sm">
-                            {industry.name}
-                          </p>
-
-                          <div className="flex shrink-0 items-center gap-5 text-right">
-                            <div>
-                              <p className="text-foreground text-sm font-medium tabular-nums">
-                                {(industry.quantity ?? 0).toLocaleString(
-                                  'vi-VN',
-                                )}
-                              </p>
-                              <p className="text-muted-foreground text-xs">
-                                Tổng
-                              </p>
-                            </div>
-
-                            <div>
-                              <p className="text-sm font-medium text-blue-600 tabular-nums">
-                                {(
-                                  industry.appendix2Group1Count ?? 0
-                                ).toLocaleString('vi-VN')}
-                              </p>
-                              <p className="text-muted-foreground text-xs">
-                                Nhóm 1
-                              </p>
-                            </div>
-
-                            <div>
-                              <p className="text-sm font-medium text-emerald-600 tabular-nums">
-                                {(
-                                  industry.appendix2Group2Count ?? 0
-                                ).toLocaleString('vi-VN')}
-                              </p>
-                              <p className="text-muted-foreground text-xs">
-                                Nhóm 2
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })
+          <StatisticsIndustryDetailTable
+            data={filteredData}
+            expandedFields={expandedFields}
+            toggleField={toggleField}
+          />
         )}
       </div>
     </div>
