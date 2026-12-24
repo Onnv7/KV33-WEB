@@ -7,6 +7,7 @@ import { Check, RotateCcw, Save, X, Building2 } from 'lucide-react';
 
 import {
   facilitySchema,
+  type FacilityFormInput,
   type FacilityFormSchema,
 } from '../../../../../../../lib/features/facility/schemas/facility-create.schema';
 
@@ -87,7 +88,7 @@ export function UpdateFacilityModal({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<FacilityFormSchema>({
+  } = useForm<FacilityFormInput, unknown, FacilityFormSchema>({
     resolver: zodResolver(facilitySchema),
 
     defaultValues: {

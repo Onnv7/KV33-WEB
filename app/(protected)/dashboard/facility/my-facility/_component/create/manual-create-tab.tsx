@@ -7,6 +7,7 @@ import { Check, RotateCcw, Save } from 'lucide-react';
 
 import {
   facilitySchema,
+  type FacilityFormInput,
   type FacilityFormSchema,
 } from '../../../../../../../lib/features/facility/schemas/facility-create.schema';
 
@@ -62,7 +63,7 @@ export function ManualCreateTab({ batchId }: ManualCreateTabProps) {
     setValue,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<FacilityFormSchema>({
+  } = useForm<FacilityFormInput, unknown, FacilityFormSchema>({
     resolver: zodResolver(facilitySchema),
     defaultValues: {
       name: '',

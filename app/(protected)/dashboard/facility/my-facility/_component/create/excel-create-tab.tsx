@@ -19,31 +19,29 @@ import {
 
 import {
   FacilityAppendix,
-  OwnerType,
   FireSafetyApprovalStatus,
   ownerTypeMap,
   facilityAppendixMap,
   approvalStatusMap,
-  FacilityRecordStatus,
   facilityRecordStatusMap,
   facilityStatusMap,
-  FacilityStatus,
 } from '../../../../../../../lib/constant/enum.constant';
 
 import { industryApi } from '../../../../../../../api/industry.api';
 import { excelService } from '../../../../../../../lib/features/excel/excel.service';
 import { useToast } from '../../../../../../../lib/hooks/useContext/toast/use-toast';
 import { facilityService } from '../../../../../../../lib/features/facility/facility.service';
-import { CreateFacilityListRequest } from '../../../../../../../lib/features/facility/types/facility-request.types';
 
 // ======================================================
 // TYPES
 // ======================================================
 
+type ExcelFacilityDraft = ReturnType<typeof parseExcelRow>;
+
 type ExcelRow = {
   id: number;
   excelRow: number;
-  data: FacilityFormSchema;
+  data: ExcelFacilityDraft;
   errors: string[];
 };
 
@@ -237,7 +235,7 @@ function getIndustryId(
 function parseExcelRow(
   raw: RawExcelRow,
   industryGroups: IndustryGroups,
-): FacilityFormSchema {
+) {
   const ownerType = findEnumValue(ownerTypeMap, raw.ownerType);
 
   const facilityStatus = findEnumValue(facilityStatusMap, raw.facilityStatus);
@@ -276,7 +274,7 @@ function parseExcelRow(
 
   return {
     name: readText(raw.name),
-    ownerType: ownerType as OwnerType,
+    ownerType,
     pc07RecordCode: readText(raw.pc07RecordCode),
     commandCenter: {
       code: readText(raw.commandCenterCode),
@@ -300,8 +298,8 @@ function parseExcelRow(
     fieldId: readText(raw.field),
     industryId: getIndustryId(raw.field, raw.industry, industryGroups),
 
-    facilityStatus: facilityStatus as FacilityStatus,
-    facilityRecordStatus: facilityRecordStatus as FacilityRecordStatus,
+    facilityStatus,
+    facilityRecordStatus,
   };
 }
 
@@ -390,7 +388,7 @@ function validateOptionalBoolean(value: unknown, field: string): string[] {
 }
 function validateExcelRow(
   raw: RawExcelRow,
-  data: FacilityFormSchema,
+  data: ExcelFacilityDraft,
 ): string[] {
   const messages: string[] = [];
 
@@ -508,6 +506,12 @@ function validateExcelRow(
     );
   }
   return [...new Set(messages)];
+}
+
+function isValidFacilityDraft(
+  data: ExcelFacilityDraft,
+): data is ExcelFacilityDraft & FacilityFormSchema {
+  return facilitySchema.safeParse(data).success;
 }
 
 // ======================================================
@@ -758,9 +762,11 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
       return;
     }
 
-    const facilityList = rows.map((row) => {
-      return { ...row.data } as unknown as FacilityFormSchema;
-    });
+    // Keep the original Excel values after validation to preserve the payload.
+    const facilityList = rows.map((row) => row.data);
+    if (!facilityList.every(isValidFacilityDraft)) {
+      return;
+    }
 
     const isCreated = await facilityService.createFacilityList(
       facilityList,
@@ -1005,9 +1011,10 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
                       </td>
 
                       <td className="text-foreground px-3 py-3">
-                        {ownerTypeMap[row.data.ownerType] ??
-                          row.data.ownerType ??
-                          '—'}
+                        {row.data.ownerType === undefined
+                          ? '—'
+                          : (ownerTypeMap[row.data.ownerType] ??
+                            row.data.ownerType)}
                       </td>
 
                       <td className="text-foreground px-3 py-3">
@@ -1057,12 +1064,16 @@ export function ExcelCreateTab({ batchId }: ExcelCreateTabProps) {
                           .join(', ') || '—'}
                       </td>
                       <td className="text-foreground px-3 py-3">
-                        {facilityStatusMap[row.data.facilityStatus] ?? '—'}
+                        {row.data.facilityStatus === undefined
+                          ? '—'
+                          : (facilityStatusMap[row.data.facilityStatus] ?? '—')}
                       </td>
                       <td className="text-foreground px-3 py-3">
-                        {facilityRecordStatusMap[
-                          row.data.facilityRecordStatus
-                        ] ?? '—'}
+                        {row.data.facilityRecordStatus === undefined
+                          ? '—'
+                          : (facilityRecordStatusMap[
+                              row.data.facilityRecordStatus
+                            ] ?? '—')}
                       </td>
                       <td className="px-3 py-3">
                         {row.errors.length === 0 ? (

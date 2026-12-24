@@ -9,6 +9,11 @@ import {
 
 const currentYear = new Date().getFullYear();
 
+const commandCenterSelection = z.preprocess(
+  (value: boolean | undefined) => value,
+  z.boolean(),
+);
+
 export const facilitySchema = z
   .object({
     name: z.string().trim().min(1, 'Vui lòng nhập tên cơ sở'),
@@ -31,9 +36,9 @@ export const facilitySchema = z
         .length(13, 'Mã trung tâm chỉ huy phải gồm 13 chữ số')
         .regex(/^\d{13}$/, 'Mã trung tâm chỉ huy chỉ được chứa chữ số'),
 
-      isDbDeclared: z.boolean(),
-      isTransmissionCommitted: z.boolean(),
-      hasInstalledTransmission: z.boolean(),
+      isDbDeclared: commandCenterSelection,
+      isTransmissionCommitted: commandCenterSelection,
+      hasInstalledTransmission: commandCenterSelection,
     }),
 
     streetName: z.string().trim().min(1, 'Vui lòng nhập tên đường'),
@@ -99,4 +104,5 @@ export const facilitySchema = z
       });
     }
   });
-export type FacilityFormSchema = z.infer<typeof facilitySchema>;
+export type FacilityFormInput = z.input<typeof facilitySchema>;
+export type FacilityFormSchema = z.output<typeof facilitySchema>;
