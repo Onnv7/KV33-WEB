@@ -7,4 +7,5 @@ export const ApiPath = {
   BATCH: `${prefix}/batch`,
   INDUSTRY: `${prefix}/industry`,
   INSPECTION: `${prefix}/inspection`,
+  REPORT: `${prefix}/report`,
 };

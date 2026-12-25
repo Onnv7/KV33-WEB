@@ -71,4 +71,9 @@ export const SUB_ERROR_CODE_MAP: Record<number, string> = {
   720: "Bạn không có quyền với lịch kiểm tra này.",
   721: "Lịch đã báo cáo hoặc có dữ liệu liên quan, không thể thực hiện.",
   722: "Cơ sở không do cán bộ này quản lý.",
+  730: "Bạn không có quyền báo cáo lịch này.",
+  731: "Đã hết giờ nhập báo cáo hoặc báo cáo đã khóa.",
+  732: "Chưa tới ngày kiểm tra trong lịch.",
+  733: "Lịch đã có kết quả nên không đổi được dấu dời lịch.",
+  734: "Báo cáo có xử phạt nên chưa xóa được.",
 };

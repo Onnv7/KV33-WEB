@@ -1,195 +1,227 @@
-import type { Dispatch, FormEvent, SetStateAction } from 'react';
-import { Plus, X } from 'lucide-react';
-import type { ReportFormData } from '@/features/daily-report/daily-report-data';
+import { useState, type FormEvent } from 'react';
+import { todayInVietnam } from '@/features/inspection/schedule-month';
+import {
+  FacilityStatus,
+  facilityStatusMap,
+} from '@/shared/constants/enum.constant';
+import { ConfirmModal } from '@/shared/ui/confirm-modal';
+import { Modal } from '@/shared/ui/modal';
+import { reportDate } from '../date-ranges';
+import { useReportAction } from '../hooks/use-report-action';
+import { reportService } from '../report.service';
+import {
+  type CoordinatingAgency,
+  type PendingReport,
+  type Report,
+  type ReportFields,
+} from '../types/report.types';
+import { primaryButton, secondaryButton } from './report-controls';
+import { ReportFormFields, type ReportDraft } from './report-form-fields';
+
+type Confirmation =
+  { kind: 'postpone' } | { kind: 'status'; fields: ReportFields };
 
 export function ReportFormModal({
-  formData,
-  setFormData,
+  row,
   onClose,
-  handleSubmit,
+  onSaved,
+  disabled = false,
 }: {
-  formData: ReportFormData;
-  setFormData: Dispatch<SetStateAction<ReportFormData>>;
+  row: PendingReport | Report;
   onClose: () => void;
-  handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onSaved: () => void;
+  disabled?: boolean;
 }) {
-  return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
+  const report = 'reportedOn' in row ? row : undefined;
+  const today = todayInVietnam();
+  const [postponing, setPostponing] = useState(false);
+  const [fields, setFields] = useState<ReportDraft>({
+    inspectedOn:
+      report?.inspectedOn ?? (row.postponed ? today : row.scheduledOn),
+    facilityStatus: report?.facilityStatus ?? '',
+    insuranceRequired: report?.insuranceRequired ?? false,
+    hasInsurance: report?.hasInsurance ?? false,
+    coordinatingAgency: report?.coordinatingAgency ?? '',
+    guidelineCount: String(report?.guidelineCount ?? 0),
+    note: report?.note ?? '',
+  });
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [error, setError] = useState('');
+  const { busy, run } = useReportAction(onSaved);
+
+  function update<K extends keyof typeof fields>(
+    key: K,
+    value: (typeof fields)[K],
+  ) {
+    setFields((current) => ({ ...current, [key]: value }));
+    setError('');
+  }
+
+  function save(values: ReportFields) {
+    if (!disabled)
+      void run(() => reportService.save(row.id, values), 'Đã lưu báo cáo');
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || disabled) return;
+    if (postponing) {
+      setConfirmation({ kind: 'postpone' });
+      return;
+    }
+    const guidelineCount = Number(fields.guidelineCount);
+    if (
+      !fields.inspectedOn ||
+      fields.inspectedOn < row.scheduledOn ||
+      fields.inspectedOn > todayInVietnam()
+    ) {
+      setError('Ngày kiểm tra phải từ ngày trong lịch đến hôm nay.');
+      return;
+    }
+    if (!fields.facilityStatus) {
+      setError('Vui lòng chọn trạng thái cơ sở.');
+      return;
+    }
+    if (
+      !fields.guidelineCount ||
+      !Number.isSafeInteger(guidelineCount) ||
+      guidelineCount < 0
+    ) {
+      setError('Số hướng dẫn phải là số nguyên không âm.');
+      return;
+    }
+    const values: ReportFields = {
+      ...fields,
+      facilityStatus: fields.facilityStatus as FacilityStatus,
+      coordinatingAgency: (fields.coordinatingAgency ||
+        null) as CoordinatingAgency | null,
+      hasInsurance: fields.insuranceRequired && fields.hasInsurance,
+      guidelineCount,
+      note: fields.note.trim(),
+    };
+    if (values.facilityStatus === FacilityStatus.ACTIVE) save(values);
+    else setConfirmation({ kind: 'status', fields: values });
+  }
+
+  const close = () => {
+    if (!busy) onClose();
+  };
+  if (confirmation && !disabled) {
+    const postponingReport = confirmation.kind === 'postpone';
+    return (
+      <ConfirmModal
+        open
+        title={
+          postponingReport ? 'Xác nhận dời lịch' : 'Xác nhận trạng thái cơ sở'
         }
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="report-modal-title"
-        className="border-border bg-card flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border shadow-2xl"
+        confirmLabel={postponingReport ? 'Đánh dấu dời lịch' : 'Lưu báo cáo'}
+        loadingLabel="Đang lưu…"
+        isLoading={busy}
+        onClose={() => setConfirmation(null)}
+        onConfirm={() => {
+          if (confirmation.kind === 'postpone') {
+            void run(
+              () => reportService.setPostponed(row.id, true),
+              'Đã đánh dấu dời lịch',
+            );
+          } else save(confirmation.fields);
+        }}
       >
-        {/* Modal Header */}
-        <div className="border-border flex shrink-0 items-center justify-between border-b px-5 py-4">
-          <div>
-            <h2 id="report-modal-title" className="text-base font-semibold">
-              Thêm báo cáo công tác
-            </h2>
+        {confirmation.kind === 'postpone' ? (
+          <>
+            Đánh dấu lịch kiểm tra của <strong>{row.facility.name}</strong> là
+            đã dời?
+          </>
+        ) : (
+          <>
+            Lưu báo cáo của <strong>{row.facility.name}</strong> với trạng thái
+            “{facilityStatusMap[confirmation.fields.facilityStatus]}”?
+          </>
+        )}
+      </ConfirmModal>
+    );
+  }
 
-            <p className="text-muted-foreground mt-1 text-xs">
-              Nhập thông tin kết quả thực hiện nhiệm vụ.
-            </p>
-          </div>
-
+  return (
+    <Modal
+      open
+      title={report ? 'Sửa báo cáo' : 'Báo cáo kiểm tra'}
+      maxWidth="max-w-xl"
+      fitContent
+      onClose={close}
+    >
+      <form noValidate onSubmit={submit} className="space-y-4 text-sm">
+        <div className="bg-muted rounded-lg p-3">
+          <p className="font-semibold">{row.facility.name}</p>
+          <p className="text-muted-foreground">{row.facility.address}</p>
+          <p className="text-muted-foreground">
+            Lịch ngày {reportDate(row.scheduledOn)} · {row.officerName}
+          </p>
+        </div>
+        <fieldset disabled={busy || disabled} className="space-y-4">
+          {!report && !row.postponed && (
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="report-outcome"
+                  checked={!postponing}
+                  onChange={() => setPostponing(false)}
+                />
+                Đã kiểm tra
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="report-outcome"
+                  checked={postponing}
+                  onChange={() => setPostponing(true)}
+                />
+                Đã dời lịch
+              </label>
+            </div>
+          )}
+          {!postponing && (
+            <ReportFormFields
+              fields={fields}
+              update={update}
+              min={row.scheduledOn}
+              max={today}
+            />
+          )}
+        </fieldset>
+        {disabled && (
+          <p role="alert" className="text-destructive">
+            Đã hết giờ nhập báo cáo hoặc báo cáo đã khóa.
+          </p>
+        )}
+        {!disabled && error && (
+          <p role="alert" className="text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg p-2 transition-colors"
+            onClick={close}
+            disabled={busy}
+            className={secondaryButton}
           >
-            <X size={19} />
+            Hủy
+          </button>
+          <button
+            type="submit"
+            disabled={busy || disabled}
+            className={primaryButton}
+          >
+            {busy
+              ? 'Đang lưu…'
+              : postponing
+                ? 'Xác nhận dời lịch'
+                : 'Lưu báo cáo'}
           </button>
         </div>
-
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          {/* Modal Body */}
-          <div className="space-y-4 overflow-y-auto p-5">
-            <div className="space-y-2">
-              <label htmlFor="reportDate" className="block text-xs font-medium">
-                Ngày báo cáo <span className="text-destructive">*</span>
-              </label>
-
-              <input
-                id="reportDate"
-                type="date"
-                required
-                value={formData.reportDate}
-                onChange={(event) =>
-                  setFormData((previous) => ({
-                    ...previous,
-                    reportDate: event.target.value,
-                  }))
-                }
-                className="border-border bg-background focus:border-primary focus:ring-primary/10 h-10 w-full rounded-lg border px-3 text-sm outline-none focus:ring-2"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label
-                htmlFor="facilityName"
-                className="block text-xs font-medium"
-              >
-                Cơ sở kiểm tra <span className="text-destructive">*</span>
-              </label>
-
-              <input
-                id="facilityName"
-                type="text"
-                required
-                placeholder="Nhập tên cơ sở kiểm tra"
-                value={formData.facilityName}
-                onChange={(event) =>
-                  setFormData((previous) => ({
-                    ...previous,
-                    facilityName: event.target.value,
-                  }))
-                }
-                className="border-border bg-background focus:border-primary focus:ring-primary/10 h-10 w-full rounded-lg border px-3 text-sm outline-none focus:ring-2"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="reporter" className="block text-xs font-medium">
-                Người báo cáo <span className="text-destructive">*</span>
-              </label>
-
-              <input
-                id="reporter"
-                type="text"
-                required
-                placeholder="Nhập họ và tên người báo cáo"
-                value={formData.reporter}
-                onChange={(event) =>
-                  setFormData((previous) => ({
-                    ...previous,
-                    reporter: event.target.value,
-                  }))
-                }
-                className="border-border bg-background focus:border-primary focus:ring-primary/10 h-10 w-full rounded-lg border px-3 text-sm outline-none focus:ring-2"
-              />
-            </div>
-
-            <div className="border-border space-y-3 rounded-lg border p-4">
-              <label className="flex cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={formData.hasPenalty}
-                  onChange={(event) =>
-                    setFormData((previous) => ({
-                      ...previous,
-                      hasPenalty: event.target.checked,
-                      penaltyAmount: event.target.checked
-                        ? previous.penaltyAmount
-                        : '',
-                    }))
-                  }
-                  className="accent-primary size-4"
-                />
-
-                <span className="text-sm font-medium">
-                  Có phát sinh xử phạt vi phạm
-                </span>
-              </label>
-
-              {formData.hasPenalty && (
-                <div className="space-y-2">
-                  <label
-                    htmlFor="penaltyAmount"
-                    className="block text-xs font-medium"
-                  >
-                    Số tiền xử phạt (VNĐ){' '}
-                    <span className="text-destructive">*</span>
-                  </label>
-
-                  <input
-                    id="penaltyAmount"
-                    type="number"
-                    min={1}
-                    required
-                    placeholder="Nhập số tiền xử phạt"
-                    value={formData.penaltyAmount}
-                    onChange={(event) =>
-                      setFormData((previous) => ({
-                        ...previous,
-                        penaltyAmount: event.target.value,
-                      }))
-                    }
-                    className="border-border bg-background focus:border-primary focus:ring-primary/10 h-10 w-full rounded-lg border px-3 text-sm outline-none focus:ring-2"
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Modal Footer */}
-          <div className="border-border flex shrink-0 justify-end gap-2 border-t px-5 py-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="border-border hover:bg-muted h-10 rounded-lg border px-4 text-sm font-medium transition-colors"
-            >
-              Hủy
-            </button>
-
-            <button
-              type="submit"
-              className="bg-primary hover:bg-primary-hover inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold text-white transition-colors"
-            >
-              <Plus size={16} />
-              Lưu báo cáo
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

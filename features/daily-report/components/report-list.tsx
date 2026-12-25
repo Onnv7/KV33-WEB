@@ -1,117 +1,210 @@
-import { formatDate } from '@/shared/format-date';
-import { Search, ClipboardList } from 'lucide-react';
+import { Eye, Pencil, Trash2 } from 'lucide-react';
 import {
-  formatCurrency,
-  type DailyReport,
-} from '@/features/daily-report/daily-report-data';
+  inspectionTypeLabels,
+  lateBadgeLabel,
+} from '@/features/inspection/labels';
+import { facilityStatusMap } from '@/shared/constants/enum.constant';
+import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
+import { reportDate } from '../date-ranges';
+import type { useReportPage } from '../hooks/use-report-page';
+import {
+  coordinatingAgencyLabels,
+  type Report,
+  type ReportFilter,
+} from '../types/report.types';
+import {
+  Badge,
+  DateRangeFilter,
+  filterPanel,
+  LoadError,
+  missing,
+  OfficerFilter,
+  type OfficerResource,
+  ReportSearch,
+  secondaryButton,
+  validRange,
+} from './report-controls';
+import { yesNo } from './report-detail';
+import { ReportExport } from './report-export';
+
+const reportColumns: ColumnDef<Report>[] = [
+  {
+    id: 'facility',
+    header: 'Cơ sở',
+    width: '18rem',
+    cell: ({ facility, late, postponed }) => (
+      <div className="space-y-1 whitespace-normal">
+        <p className="font-medium">{facility.name}</p>
+        <div className="flex flex-wrap gap-1">
+          {late && (
+            <Badge className="bg-amber-100 text-amber-800">
+              {lateBadgeLabel}
+            </Badge>
+          )}
+          {postponed && (
+            <Badge className="bg-sky-100 text-sky-800">Đã dời</Badge>
+          )}
+        </div>
+      </div>
+    ),
+  },
+  { id: 'officer', header: 'Cán bộ', accessorKey: 'officerName' },
+  {
+    id: 'type',
+    header: 'Loại kiểm tra',
+    cell: (row) => inspectionTypeLabels[row.type],
+  },
+  {
+    id: 'scheduled',
+    header: 'Ngày theo lịch',
+    cell: (row) => reportDate(row.scheduledOn),
+  },
+  {
+    id: 'inspected',
+    header: 'Ngày kiểm tra',
+    cell: (row) => reportDate(row.inspectedOn),
+  },
+  {
+    id: 'reported',
+    header: 'Ngày báo cáo',
+    cell: (row) => reportDate(row.reportedOn),
+  },
+  {
+    id: 'status',
+    header: 'Trạng thái cơ sở',
+    cell: (row) => facilityStatusMap[row.facilityStatus],
+  },
+  {
+    id: 'insurance',
+    header: 'Đã mua bảo hiểm',
+    cell: (row) => yesNo(row.hasInsurance),
+  },
+  {
+    id: 'agency',
+    header: 'Cơ quan phối hợp',
+    cell: (row) =>
+      row.coordinatingAgency
+        ? coordinatingAgencyLabels[row.coordinatingAgency]
+        : missing,
+  },
+  {
+    id: 'guidelines',
+    header: 'Số hướng dẫn',
+    cell: (row) => row.guidelineCount ?? missing,
+  },
+];
 
 export function ReportList({
-  filteredReports,
-  searchKey,
-  setSearchKey,
+  list,
+  officers,
+  canWrite,
+  windowClosed,
+  onDetail,
+  onEdit,
+  onDelete,
 }: {
-  filteredReports: DailyReport[];
-  searchKey: string;
-  setSearchKey: (value: string) => void;
+  list: ReturnType<typeof useReportPage<Report, ReportFilter>>;
+  officers?: OfficerResource;
+  canWrite: boolean;
+  windowClosed: boolean;
+  onDetail: (row: Report) => void;
+  onEdit: (row: Report) => void;
+  onDelete: (row: Report) => void;
 }) {
+  const { filters, changeFilters } = list;
+  const valid = validRange(filters);
+  const columns: ColumnDef<Report>[] = [
+    ...reportColumns,
+    {
+      id: 'actions',
+      header: 'Thao tác',
+      hideable: false,
+      cell: (row) => (
+        <div className="flex items-center gap-1.5">
+          {canWrite && (windowClosed || (!row.canEdit && !row.canDelete)) && (
+            <Badge className="bg-muted text-muted-foreground">Đã khóa</Badge>
+          )}
+          <button
+            type="button"
+            className={secondaryButton}
+            aria-label="Xem chi tiết"
+            title="Xem chi tiết"
+            onClick={() => onDetail(row)}
+          >
+            <Eye size={16} aria-hidden />
+          </button>
+          {canWrite && !windowClosed && row.canEdit && (
+            <button
+              type="button"
+              className={secondaryButton + ' text-primary'}
+              onClick={() => onEdit(row)}
+            >
+              <Pencil size={14} aria-hidden /> Sửa
+            </button>
+          )}
+          {canWrite && !windowClosed && row.canDelete && (
+            <button
+              type="button"
+              className={secondaryButton + ' text-destructive'}
+              onClick={() => onDelete(row)}
+            >
+              <Trash2 size={14} aria-hidden /> Xóa
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <section className="border-border bg-card min-w-0 rounded-xl border">
-      <div className="border-border flex flex-col justify-between gap-3 border-b p-4 md:flex-row md:items-center md:p-5">
-        <div>
-          <h2 className="text-sm font-semibold">Danh sách báo cáo</h2>
-          <p className="text-muted-foreground mt-1 text-xs">
-            Hiển thị {filteredReports.length} báo cáo
-          </p>
-        </div>
-
-        <div className="border-border flex h-9 w-full items-center gap-2 rounded-lg border px-3 md:w-72">
-          <Search size={16} className="text-muted-foreground shrink-0" />
-          <input
-            type="text"
-            placeholder="Tìm cơ sở, người báo cáo..."
-            value={searchKey}
-            onChange={(event) => setSearchKey(event.target.value)}
-            className="placeholder:text-muted-foreground w-full min-w-0 bg-transparent text-xs outline-none"
+    <div className="space-y-3">
+      <div className={filterPanel}>
+        <DateRangeFilter range={filters} onChange={changeFilters} />
+        <div className="flex flex-wrap items-end gap-3">
+          <ReportSearch
+            onSearch={(keyword) =>
+              changeFilters({ keyword: keyword || undefined })
+            }
           />
+          <OfficerFilter
+            resource={officers}
+            value={filters.officerId}
+            onChange={(officerId) =>
+              changeFilters({ officerId: officerId || undefined })
+            }
+          />
+          <label className="flex h-9 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={filters.onlyLate ?? false}
+              onChange={(event) =>
+                changeFilters({ onlyLate: event.target.checked || undefined })
+              }
+            />
+            Chỉ báo bù
+          </label>
+          <ReportExport filters={filters} disabled={!valid} />
         </div>
       </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[850px] text-left text-sm">
-          <thead className="bg-muted/60">
-            <tr className="text-muted-foreground text-xs">
-              <th className="w-16 px-4 py-3 text-center font-semibold">STT</th>
-              <th className="w-36 px-4 py-3 font-semibold">Ngày báo cáo</th>
-              <th className="px-4 py-3 font-semibold">Cơ sở kiểm tra</th>
-              <th className="w-36 px-4 py-3 text-center font-semibold">
-                Xử phạt
-              </th>
-              <th className="w-44 px-4 py-3 text-right font-semibold">
-                Số tiền
-              </th>
-              <th className="w-48 px-4 py-3 font-semibold">Người báo cáo</th>
-            </tr>
-          </thead>
-
-          <tbody className="divide-border divide-y">
-            {filteredReports.length > 0 ? (
-              filteredReports.map((report, index) => (
-                <tr
-                  key={report.id}
-                  className="hover:bg-muted/40 transition-colors"
-                >
-                  <td className="text-muted-foreground px-4 py-4 text-center">
-                    {index + 1}
-                  </td>
-
-                  <td className="px-4 py-4 whitespace-nowrap tabular-nums">
-                    {formatDate(report.reportDate, 'report')}
-                  </td>
-
-                  <td className="px-4 py-4 font-medium">
-                    {report.facilityName}
-                  </td>
-
-                  <td className="px-4 py-4 text-center">
-                    {report.hasPenalty ? (
-                      <span className="bg-destructive/10 text-destructive inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium">
-                        Có xử phạt
-                      </span>
-                    ) : (
-                      <span className="bg-success/10 text-success inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium">
-                        Không
-                      </span>
-                    )}
-                  </td>
-
-                  <td className="px-4 py-4 text-right font-medium whitespace-nowrap tabular-nums">
-                    {report.hasPenalty
-                      ? formatCurrency(report.penaltyAmount)
-                      : '-'}
-                  </td>
-
-                  <td className="px-4 py-4">{report.reporter}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={6} className="px-4 py-12">
-                  <div className="text-muted-foreground flex flex-col items-center justify-center gap-2">
-                    <ClipboardList size={34} strokeWidth={1.5} />
-                    <p className="text-sm">Không tìm thấy báo cáo phù hợp.</p>
-                  </div>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="border-border flex items-center justify-between border-t px-4 py-3">
-        <p className="text-muted-foreground text-xs">
-          Tổng cộng {filteredReports.length} báo cáo
-        </p>
-      </div>
-    </section>
+      {valid &&
+        (list.error ? (
+          <LoadError retry={list.retry}>
+            Không tải được danh sách đã báo cáo.
+          </LoadError>
+        ) : (
+          <div className="h-[52vh] min-h-80">
+            <DataTable
+              tableId="daily-report-reported"
+              columns={columns}
+              data={list.data?.items ?? []}
+              loading={list.loading}
+              getRowId={(row) => row.id}
+              onRowDoubleClick={onDetail}
+              pagination={list.pagination}
+              emptyMessage="Không tìm thấy báo cáo trong khoảng đã chọn."
+            />
+          </div>
+        ))}
+    </div>
   );
 }

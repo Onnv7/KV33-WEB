@@ -1,214 +1,217 @@
 'use client';
 
-import {
-  CalendarDays,
-  Plus,
-  Search,
-  FileText,
-  Wallet,
-  Filter,
-  CircleCheck,
-} from 'lucide-react';
-import { formatCurrency } from '@/features/daily-report/daily-report-data';
+import { useCallback, useState } from 'react';
+import { accountApi } from '@/features/account/account.api';
+import { useAuth } from '@/features/auth/context/use-auth';
+import { Role } from '@/shared/constants/enum.constant';
+import { useResource } from '@/shared/hooks/use-resource';
+import { dateRange } from '../date-ranges';
+import { useReportPage } from '../hooks/use-report-page';
+import { useReportWindow } from '../hooks/use-report-window';
+import { reportService } from '../report.service';
+import type {
+  PendingFilter,
+  PendingReport,
+  Report,
+  ReportFilter,
+} from '../types/report.types';
+import { PendingList } from './pending-list';
+import { ReportConfirmation, type ReportRemoval } from './report-confirmation';
+import { validRange } from './report-controls';
+import { ReportDetail } from './report-detail';
 import { ReportFormModal } from './report-form-modal';
 import { ReportList } from './report-list';
+import { ReportSummary } from './report-summary';
+import { WindowBar } from './report-window';
 
-import { useDailyReports } from '../hooks/use-daily-reports';
-export default function DailyWorkReportPage() {
-  const {
-    startDate,
-    setStartDate,
-    endDate,
-    setEndDate,
-    searchKey,
-    setSearchKey,
-    isModalOpen,
-    setIsModalOpen,
-    formData,
-    setFormData,
-    handleFilter,
-    handleToday,
-    handleResetFilter,
-    filteredReports,
-    statistics,
-    handleOpenModal,
-    handleSubmit,
-  } = useDailyReports();
+const tabs = {
+  pending: 'Chưa báo cáo',
+  reported: 'Đã báo cáo',
+  summary: 'Tổng hợp',
+} as const;
+type Tab = keyof typeof tabs;
+const tabOrder = Object.keys(tabs) as Tab[];
+type Dialog =
+  | { kind: 'report'; row: PendingReport | Report }
+  | { kind: 'detail'; row: Report }
+  | ReportRemoval;
+
+export default function DailyReportScreen() {
+  const { user, isLoading } = useAuth();
+  if (isLoading)
+    return (
+      <p role="status" className="text-sm">
+        Đang tải tài khoản…
+      </p>
+    );
+  const role = user?.role;
+  const isAdmin = role === Role.ADMIN;
+  const canWrite = isAdmin || role === Role.INSPECTION_OFFICER;
+  const canFilterOfficers =
+    isAdmin || role === Role.LEADER || role === Role.DEPUTY;
+  if (!user || (!canWrite && !canFilterOfficers)) {
+    return <p className="text-sm">Bạn không có quyền xem báo cáo ngày.</p>;
+  }
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      {/* ================================================== */}
-      {/* HEADER */}
-      {/* ================================================== */}
+    <DailyReport
+      key={`${user.accountId}:${role}`}
+      accountId={user.accountId}
+      isAdmin={isAdmin}
+      canWrite={canWrite}
+      canFilterOfficers={canFilterOfficers}
+    />
+  );
+}
 
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="text-muted-foreground mb-2 flex items-center gap-2 text-xs">
-            <span>Quản lý công tác PCCC</span>
-            <span>/</span>
-            <span>Báo cáo</span>
-          </div>
+function DailyReport({
+  accountId,
+  isAdmin,
+  canWrite,
+  canFilterOfficers,
+}: {
+  accountId: string;
+  isAdmin: boolean;
+  canWrite: boolean;
+  canFilterOfficers: boolean;
+}) {
+  const [activeTab, setActiveTab] = useState<Tab>('pending');
+  const [version, setVersion] = useState(0);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const refresh = useCallback(() => setVersion((current) => current + 1), []);
+  const key = `${accountId}:${version}`;
+  const windowResource = useReportWindow(key, refresh);
+  const pending = useReportPage<PendingReport, PendingFilter>(
+    key,
+    () => ({}),
+    reportService.pending,
+  );
+  const reported = useReportPage<Report, ReportFilter>(
+    key,
+    () => dateRange('today'),
+    reportService.list,
+    validRange,
+  );
+  const officerResource = useResource(
+    canFilterOfficers ? `report-officers:${accountId}` : null,
+    accountApi.getOfficers,
+  );
+  const officers = canFilterOfficers ? officerResource : undefined;
+  const close = () => setDialog(null);
+  const saved = () => {
+    close();
+    refresh();
+  };
+  const windowClosed = !isAdmin && windowResource.data?.isOpen === false;
 
-          <h1 className="text-xl font-bold tracking-tight md:text-2xl">
-            Báo cáo công tác hằng ngày
-          </h1>
-
-          <p className="text-muted-foreground mt-1.5 text-sm">
-            Theo dõi và tổng hợp kết quả thực hiện công tác kiểm tra cơ sở hằng
-            ngày.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleOpenModal}
-          className="bg-primary hover:bg-primary-hover inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white transition-colors"
-        >
-          <Plus size={17} />
-          Thêm báo cáo
-        </button>
-      </div>
-
-      {/* ================================================== */}
-      {/* STATISTICS */}
-      {/* ================================================== */}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <div className="border-border bg-card flex items-center gap-4 rounded-xl border p-4">
-          <div className="bg-primary/10 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl">
-            <FileText size={21} />
-          </div>
-
-          <div className="min-w-0">
-            <p className="text-muted-foreground text-sm">Tổng số báo cáo</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">
-              {statistics.totalReports}
-            </p>
-          </div>
-        </div>
-
-        <div className="border-border bg-card flex items-center gap-4 rounded-xl border p-4">
-          <div className="bg-warning/10 text-warning flex size-11 shrink-0 items-center justify-center rounded-xl">
-            <CircleCheck size={21} />
-          </div>
-
-          <div className="min-w-0">
-            <p className="text-muted-foreground text-sm">Báo cáo có xử phạt</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">
-              {statistics.penaltyReports}
-            </p>
-          </div>
-        </div>
-
-        <div className="border-border bg-card flex items-center gap-4 rounded-xl border p-4 sm:col-span-2 xl:col-span-1">
-          <div className="bg-success/10 text-success flex size-11 shrink-0 items-center justify-center rounded-xl">
-            <Wallet size={21} />
-          </div>
-
-          <div className="min-w-0">
-            <p className="text-muted-foreground text-sm">Tổng tiền xử phạt</p>
-            <p className="mt-1 truncate text-xl font-bold tabular-nums">
-              {formatCurrency(statistics.totalPenaltyAmount)}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* ================================================== */}
-      {/* FILTER */}
-      {/* ================================================== */}
-
-      <section className="border-border bg-card rounded-xl border p-4 md:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Filter size={18} className="text-primary" />
-            <h2 className="text-sm font-semibold">Bộ lọc báo cáo</h2>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleToday}
-            className="border-border hover:border-primary hover:text-primary inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors"
-          >
-            <CalendarDays size={15} />
-            Hôm nay
-          </button>
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_auto]">
-          <div className="space-y-2">
-            <label htmlFor="startDate" className="block text-xs font-medium">
-              Từ ngày
-            </label>
-
-            <input
-              id="startDate"
-              type="date"
-              value={startDate}
-              onChange={(event) => setStartDate(event.target.value)}
-              className="border-border bg-background focus:border-primary focus:ring-primary/10 h-10 w-full rounded-lg border px-3 text-sm transition outline-none focus:ring-2"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="endDate" className="block text-xs font-medium">
-              Đến ngày
-            </label>
-
-            <input
-              id="endDate"
-              type="date"
-              min={startDate || undefined}
-              value={endDate}
-              onChange={(event) => setEndDate(event.target.value)}
-              className="border-border bg-background focus:border-primary focus:ring-primary/10 h-10 w-full rounded-lg border px-3 text-sm transition outline-none focus:ring-2"
-            />
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={handleFilter}
-              className="bg-primary hover:bg-primary-hover inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white transition-colors xl:flex-none"
-            >
-              <Search size={16} />
-              Lọc dữ liệu
-            </button>
-
-            <button
-              type="button"
-              onClick={handleResetFilter}
-              className="border-border hover:bg-muted h-10 rounded-lg border px-4 text-sm font-medium transition-colors"
-            >
-              Đặt lại
-            </button>
-          </div>
-        </div>
-
-        {startDate && endDate && startDate > endDate && (
-          <p className="text-destructive mt-3 text-xs">
-            Ngày bắt đầu không được lớn hơn ngày kết thúc.
-          </p>
-        )}
-      </section>
-
-      {/* ================================================== */}
-      {/* REPORT TABLE */}
-      {/* ================================================== */}
-
-      <ReportList
-        filteredReports={filteredReports}
-        searchKey={searchKey}
-        setSearchKey={setSearchKey}
+  return (
+    <section className="min-w-0 flex-1 space-y-3">
+      <h1 className="text-2xl font-bold">Báo cáo ngày</h1>
+      <WindowBar
+        data={windowResource.data}
+        error={windowResource.error}
+        isAdmin={isAdmin}
+        refresh={refresh}
       />
-
-      {isModalOpen && (
+      <div
+        role="tablist"
+        aria-label="Báo cáo ngày"
+        className="border-border flex flex-wrap gap-1 border-b"
+      >
+        {tabOrder.map((tab, index) => (
+          <button
+            key={tab}
+            id={`report-tab-${tab}`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            aria-controls={`report-panel-${tab}`}
+            tabIndex={activeTab === tab ? 0 : -1}
+            className={`border-b-2 px-3 py-2 text-sm font-medium transition ${
+              activeTab === tab
+                ? 'border-primary text-primary'
+                : 'text-muted-foreground hover:text-foreground border-transparent'
+            }`}
+            onClick={() => setActiveTab(tab)}
+            onKeyDown={(event) => {
+              const last = tabOrder.length - 1;
+              const destinations: Record<string, number> = {
+                ArrowLeft: index === 0 ? last : index - 1,
+                ArrowRight: index === last ? 0 : index + 1,
+                Home: 0,
+                End: last,
+              };
+              if (!Object.hasOwn(destinations, event.key)) return;
+              const nextTab = tabOrder[destinations[event.key]];
+              event.preventDefault();
+              setActiveTab(nextTab);
+              document.getElementById(`report-tab-${nextTab}`)?.focus();
+            }}
+          >
+            {tabs[tab]}
+            {tab === 'pending' &&
+              pending.data &&
+              ` (${pending.data.totalItems})`}
+          </button>
+        ))}
+      </div>
+      <div
+        id="report-panel-pending"
+        role="tabpanel"
+        aria-labelledby="report-tab-pending"
+        hidden={activeTab !== 'pending'}
+      >
+        <PendingList
+          list={pending}
+          officers={officers}
+          canWrite={canWrite && !windowClosed}
+          onReport={(row) => setDialog({ kind: 'report', row })}
+          onClearPostponed={(row) => setDialog({ kind: 'clear', row })}
+        />
+      </div>
+      <div
+        id="report-panel-reported"
+        role="tabpanel"
+        aria-labelledby="report-tab-reported"
+        hidden={activeTab !== 'reported'}
+      >
+        <ReportList
+          list={reported}
+          officers={officers}
+          canWrite={canWrite}
+          windowClosed={windowClosed}
+          onDetail={(row) => setDialog({ kind: 'detail', row })}
+          onEdit={(row) => setDialog({ kind: 'report', row })}
+          onDelete={(row) => setDialog({ kind: 'delete', row })}
+        />
+      </div>
+      <div
+        id="report-panel-summary"
+        role="tabpanel"
+        aria-labelledby="report-tab-summary"
+        hidden={activeTab !== 'summary'}
+      >
+        <ReportSummary resourceKey={key} officers={officers} />
+      </div>
+      {dialog?.kind === 'detail' && (
+        <ReportDetail row={dialog.row} onClose={close} />
+      )}
+      {dialog?.kind === 'report' && canWrite && (
         <ReportFormModal
-          formData={formData}
-          setFormData={setFormData}
-          onClose={() => setIsModalOpen(false)}
-          handleSubmit={handleSubmit}
+          row={dialog.row}
+          disabled={windowClosed}
+          onClose={close}
+          onSaved={saved}
         />
       )}
-    </div>
+      {(dialog?.kind === 'delete' || dialog?.kind === 'clear') && canWrite && (
+        <ReportConfirmation
+          action={dialog}
+          isAdmin={isAdmin}
+          disabled={windowClosed}
+          onClose={close}
+          onSaved={saved}
+        />
+      )}
+    </section>
   );
 }

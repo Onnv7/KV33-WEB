@@ -1,0 +1,67 @@
+import { useRef, useState } from 'react';
+import { Download } from 'lucide-react';
+import { isAxiosError } from 'axios';
+import { AppError } from '@/shared/errors/app-error';
+import { useToast } from '@/shared/toast/use-toast';
+import { IncompleteReportListError, reportService } from '../report.service';
+import type { ReportFilter } from '../types/report.types';
+import { secondaryButton } from './report-controls';
+
+export function ReportExport({
+  filters,
+  disabled,
+}: {
+  filters: ReportFilter;
+  disabled?: boolean;
+}) {
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const toast = useToast();
+
+  async function download() {
+    if (lock.current || disabled) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const rows = await reportService.allReports(filters);
+      const summary = await reportService.summary(filters);
+      if (
+        !filters.onlyLate &&
+        !filters.keyword &&
+        summary.visits !== rows.length
+      ) {
+        throw new IncompleteReportListError();
+      }
+      const { downloadReportWorkbook } = await import('../report-excel');
+      await downloadReportWorkbook(filters, rows, summary);
+      toast.success({
+        title: 'Đã xuất Excel',
+        message: `Đã xuất ${rows.length} báo cáo và số liệu tổng hợp.`,
+      });
+    } catch (error) {
+      if (error instanceof IncompleteReportListError) {
+        toast.error({ title: 'Không thể xuất Excel', message: error.message });
+      } else if (!(error instanceof AppError) && !isAxiosError(error)) {
+        toast.error({
+          title: 'Không thể xuất Excel',
+          message: 'Không tạo được tệp Excel. Vui lòng thử lại.',
+        });
+      }
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={disabled || busy}
+      onClick={() => void download()}
+      className={secondaryButton}
+    >
+      <Download size={16} aria-hidden />
+      {busy ? 'Đang xuất…' : 'Xuất Excel'}
+    </button>
+  );
+}

@@ -40,18 +40,9 @@ export function getDashboardMenu(role: Role | null) {
       ],
     },
     {
-      label: 'Báo cáo công tác hằng ngày',
+      label: 'Báo cáo ngày',
       icon: ClipboardList,
-      children: [
-        {
-          label: 'Danh sách báo cáo',
-          href: RouteConstant.dashboard.dailyReport,
-        },
-        {
-          label: 'Tạo báo cáo',
-          href: '/dashboard/daily-report/new',
-        },
-      ],
+      href: RouteConstant.dashboard.dailyReport,
     },
     {
       label: 'Đăng ký lịch kiểm tra',
