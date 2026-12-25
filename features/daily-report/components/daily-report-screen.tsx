@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import Link from 'next/link';
 import { accountApi } from '@/features/account/account.api';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { Role } from '@/shared/constants/enum.constant';
+import { RouteConstant } from '@/shared/constants/route.constant';
 import { useResource } from '@/shared/hooks/use-resource';
 import { dateRange } from '../date-ranges';
 import { useReportPage } from '../hooks/use-report-page';
@@ -17,7 +19,7 @@ import type {
 } from '../types/report.types';
 import { PendingList } from './pending-list';
 import { ReportConfirmation, type ReportRemoval } from './report-confirmation';
-import { validRange } from './report-controls';
+import { secondaryButton, validRange } from './report-controls';
 import { ReportDetail } from './report-detail';
 import { ReportFormModal } from './report-form-modal';
 import { ReportList } from './report-list';
@@ -109,9 +111,17 @@ function DailyReport({
       <WindowBar
         data={windowResource.data}
         error={windowResource.error}
-        isAdmin={isAdmin}
         refresh={refresh}
-      />
+      >
+        {isAdmin && (
+          <Link
+            href={RouteConstant.dashboard.settings.dailyReport}
+            className={secondaryButton}
+          >
+            Cài đặt giờ nhập
+          </Link>
+        )}
+      </WindowBar>
       <div
         role="tablist"
         aria-label="Báo cáo ngày"

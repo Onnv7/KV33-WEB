@@ -1,26 +1,21 @@
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Clock } from 'lucide-react';
-import { Modal } from '@/shared/ui/modal';
-import TextInput from '@/shared/ui/text-input';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
 import { reportDate, vietnamTime } from '../date-ranges';
-import { useReportAction } from '../hooks/use-report-action';
-import { reportService } from '../report.service';
-import type { ReportWindow, WindowTimes } from '../types/report.types';
-import { LoadError, primaryButton, secondaryButton } from './report-controls';
+import type { ReportWindow } from '../types/report.types';
+import { LoadError } from './report-controls';
 
 export function WindowBar({
   data,
   error,
-  isAdmin,
+  children,
   refresh,
 }: {
   data?: ReportWindow;
   error: boolean;
-  isAdmin: boolean;
+  children?: ReactNode;
   refresh: () => void;
 }) {
-  const [initialTimes, setInitialTimes] = useState<WindowTimes | null>(null);
   const next = data ? new Date(data.nextChangeAt) : null;
   const knownTime = next && Number.isFinite(next.getTime()) ? next : null;
   const nextDay = knownTime && todayInVietnam(knownTime) !== todayInVietnam();
@@ -50,135 +45,7 @@ export function WindowBar({
               : `Đã khóa nhập báo cáo${knownTime ? `, mở lại lúc ${vietnamTime(knownTime)} ngày ${dayLabel}` : ''}`}
         </p>
       )}
-      {isAdmin && (
-        <button
-          type="button"
-          disabled={!data}
-          onClick={() => {
-            if (data)
-              setInitialTimes({
-                openTime: data.openTime,
-                lockTime: data.lockTime,
-              });
-          }}
-          className={secondaryButton}
-        >
-          Giờ nhập báo cáo
-        </button>
-      )}
-      {initialTimes && isAdmin && (
-        <WindowEditor
-          initialTimes={initialTimes}
-          isOpen={data?.isOpen}
-          onClose={() => setInitialTimes(null)}
-          onSaved={() => {
-            setInitialTimes(null);
-            refresh();
-          }}
-        />
-      )}
+      {children}
     </div>
-  );
-}
-
-function WindowEditor({
-  initialTimes,
-  isOpen,
-  onClose,
-  onSaved,
-}: {
-  initialTimes: WindowTimes;
-  isOpen?: boolean;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const [times, setTimes] = useState(initialTimes);
-  const { busy, run } = useReportAction(onSaved);
-  const valid = Boolean(
-    times.openTime && times.lockTime && times.openTime < times.lockTime,
-  );
-  return (
-    <Modal
-      open
-      title="Giờ nhập báo cáo"
-      maxWidth="max-w-md"
-      fitContent
-      onClose={() => {
-        if (!busy) onClose();
-      }}
-    >
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (valid)
-            void run(
-              () => reportService.setWindow(times),
-              'Đã lưu giờ nhập báo cáo',
-            );
-        }}
-      >
-        <fieldset disabled={busy} className="grid grid-cols-2 gap-3">
-          <TextInput
-            id="report-open-time"
-            variant="compact"
-            required
-            type="time"
-            label="Giờ mở"
-            value={times.openTime}
-            onChange={(event) =>
-              setTimes({ ...times, openTime: event.target.value })
-            }
-          />
-          <TextInput
-            id="report-lock-time"
-            variant="compact"
-            required
-            type="time"
-            label="Giờ khóa"
-            value={times.lockTime}
-            onChange={(event) =>
-              setTimes({ ...times, lockTime: event.target.value })
-            }
-          />
-        </fieldset>
-        {!valid && (
-          <p role="alert" className="text-destructive text-sm">
-            Giờ mở phải trước giờ khóa.
-          </p>
-        )}
-        <p className="text-muted-foreground text-sm">
-          Giờ hiển thị theo giờ Việt Nam. Thay đổi thủ công có hiệu lực đến mốc
-          tự động tiếp theo.
-        </p>
-        <div className="flex flex-wrap justify-end gap-2">
-          <button
-            type="button"
-            disabled={busy || isOpen === undefined}
-            className={secondaryButton}
-            onClick={() => {
-              if (isOpen !== undefined)
-                void run(
-                  () => reportService.setManual(!isOpen),
-                  isOpen ? 'Đã khóa nhập báo cáo' : 'Đã mở nhập báo cáo',
-                );
-            }}
-          >
-            {isOpen === undefined
-              ? 'Đang tải…'
-              : isOpen
-                ? 'Khóa nhập ngay'
-                : 'Mở nhập ngay'}
-          </button>
-          <button
-            type="submit"
-            disabled={busy || !valid}
-            className={primaryButton}
-          >
-            {busy ? 'Đang lưu…' : 'Lưu'}
-          </button>
-        </div>
-      </form>
-    </Modal>
   );
 }

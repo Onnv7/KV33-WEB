@@ -11,5 +11,9 @@ export const RouteConstant = {
     dailyReport: `${routeLv1.dashboard}/daily-report`,
     inspection: `${routeLv1.dashboard}/inspection-schedule`,
     batch: `${routeLv1.dashboard}/batch`,
+    settings: {
+      route: `${routeLv1.dashboard}/settings`,
+      dailyReport: `${routeLv1.dashboard}/settings/daily-report`,
+    },
   },
 };

@@ -17,6 +17,7 @@ Feature-to-feature imports must be one-way and serve a specific domain need.
 | Dashboard | Auth, industry |
 | Facility | Auth, batch, dashboard, industry |
 | Inspection | Auth, facility |
+| Settings | Auth |
 
 ## Adding a feature
 

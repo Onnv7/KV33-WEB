@@ -66,7 +66,10 @@ export default function DashboardSidebar({
           );
 
           const isActive =
-            (item.href && pathname === item.href) || isChildActive;
+            (item.href &&
+              (pathname === item.href ||
+                pathname.startsWith(`${item.href}/`))) ||
+            isChildActive;
 
           return (
             <div key={item.label} className="space-y-1">

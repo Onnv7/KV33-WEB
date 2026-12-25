@@ -3,6 +3,7 @@ import {
   CalendarCheck,
   ClipboardList,
   Layers,
+  Settings,
   Users,
 } from 'lucide-react';
 import React from 'react';
@@ -70,6 +71,11 @@ export function getDashboardMenu(role: Role | null) {
                 href: '/dashboard/account/new',
               },
             ],
+          },
+          {
+            label: 'Cài đặt',
+            icon: Settings,
+            href: RouteConstant.dashboard.settings.route,
           },
         ]
       : []),
