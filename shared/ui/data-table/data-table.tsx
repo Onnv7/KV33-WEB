@@ -78,35 +78,110 @@ export default function DataTable<T>({
   return (
     <div className="border-border bg-card flex h-full min-h-0 flex-col overflow-hidden rounded-xl border">
       <ColumnToolbar columns={columns} model={model} />
-      {/* TABLE ROOT */}
-      <div className="min-h-0 flex-1 overflow-hidden">
-        <div className="h-full overflow-x-auto overflow-y-hidden">
-          <div className="flex h-full min-h-0 min-w-max flex-col">
-            {/* TABLE HEADER */}
-            <div className="shrink-0">
-              <table className="w-full border-collapse text-left">
-                <thead>
-                  <tr className="bg-muted/50">
+      <div className="min-h-0 flex-1 overflow-auto">
+        <table className="w-full min-w-max border-collapse text-left">
+          <thead className="sticky top-0 z-10">
+            <tr className="bg-muted">
+              {selectable && (
+                <th className="w-12 px-3 py-2 text-center">
+                  <input
+                    ref={selectAllRef}
+                    type="checkbox"
+                    checked={allSelected}
+                    disabled={loading || data.length === 0}
+                    onChange={(e) => handleSelectAll(e.target.checked)}
+                    onClick={(e) => e.stopPropagation()}
+                    className="border-border accent-primary h-4 w-4 cursor-pointer rounded"
+                    aria-label="Chọn tất cả cơ sở trên trang"
+                  />
+                </th>
+              )}
+
+              {visibleColumns.map((column) => (
+                <th
+                  key={column.id}
+                  style={{ width: column.width }}
+                  className={`text-muted-foreground px-3 py-2 text-xs font-semibold tracking-wide uppercase ${
+                    column.align === 'center'
+                      ? 'text-center'
+                      : column.align === 'right'
+                        ? 'text-right'
+                        : 'text-left'
+                  }`}
+                >
+                  {column.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-border divide-y">
+            {loading ? (
+              <tr>
+                <td
+                  colSpan={visibleColumns.length + (selectable ? 1 : 0)}
+                  className="py-16 text-center"
+                >
+                  <div className="flex flex-col items-center gap-2">
+                    <Loader2 size={24} className="text-primary animate-spin" />
+                    <span className="text-muted-foreground text-sm">
+                      Đang tải dữ liệu...
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            ) : data.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={visibleColumns.length + (selectable ? 1 : 0)}
+                  className="py-16 text-center"
+                >
+                  <div className="flex flex-col items-center gap-2">
+                    <Search size={24} className="text-muted-foreground" />
+                    <span className="text-muted-foreground text-sm">
+                      {emptyMessage}
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              data.map((row) => {
+                const canSelect = canSelectRow?.(row) ?? true;
+
+                const rowId = getRowId(row);
+                const isSelected = selectedRowIds.includes(rowId);
+
+                return (
+                  <tr
+                    key={rowId}
+                    onClick={() => onRowClick?.(row)}
+                    onDoubleClick={() => onRowDoubleClick?.(row)}
+                    className={`hover:bg-muted/40 transition ${
+                      onRowClick || onRowDoubleClick ? 'cursor-pointer' : ''
+                    } ${isSelected ? 'bg-primary/5' : ''}`}
+                  >
                     {selectable && (
-                      <th className="w-12 px-3 py-2 text-center">
+                      <td
+                        className="w-12 px-3 py-2 text-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <input
-                          ref={selectAllRef}
                           type="checkbox"
-                          checked={allSelected}
-                          disabled={loading || data.length === 0}
-                          onChange={(e) => handleSelectAll(e.target.checked)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="border-border accent-primary h-4 w-4 cursor-pointer rounded"
-                          aria-label="Chọn tất cả cơ sở trên trang"
+                          checked={isSelected}
+                          disabled={loading || !canSelect}
+                          onChange={(e) =>
+                            handleSelectRow(rowId, e.target.checked)
+                          }
+                          className="border-border accent-primary h-4 w-4 cursor-pointer rounded disabled:cursor-not-allowed disabled:opacity-40"
+                          aria-label={`Chọn cơ sở ${rowId}`}
                         />
-                      </th>
+                      </td>
                     )}
 
                     {visibleColumns.map((column) => (
-                      <th
+                      <td
                         key={column.id}
                         style={{ width: column.width }}
-                        className={`text-muted-foreground px-3 py-2 text-xs font-semibold tracking-wide uppercase ${
+                        className={`text-foreground px-3 py-2 text-sm ${
                           column.align === 'center'
                             ? 'text-center'
                             : column.align === 'right'
@@ -114,113 +189,19 @@ export default function DataTable<T>({
                               : 'text-left'
                         }`}
                       >
-                        {column.header}
-                      </th>
+                        {column.cell
+                          ? column.cell(row)
+                          : column.accessorKey
+                            ? String(row[column.accessorKey] ?? '—')
+                            : '—'}
+                      </td>
                     ))}
                   </tr>
-                </thead>
-              </table>
-            </div>
-
-            {/* TABLE BODY */}
-            <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-              <table className="w-full border-collapse text-left">
-                <tbody className="divide-border divide-y">
-                  {loading ? (
-                    <tr>
-                      <td
-                        colSpan={visibleColumns.length + (selectable ? 1 : 0)}
-                        className="py-16 text-center"
-                      >
-                        <div className="flex flex-col items-center gap-2">
-                          <Loader2
-                            size={24}
-                            className="text-primary animate-spin"
-                          />
-                          <span className="text-muted-foreground text-sm">
-                            Đang tải dữ liệu...
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : data.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={visibleColumns.length + (selectable ? 1 : 0)}
-                        className="py-16 text-center"
-                      >
-                        <div className="flex flex-col items-center gap-2">
-                          <Search size={24} className="text-muted-foreground" />
-                          <span className="text-muted-foreground text-sm">
-                            {emptyMessage}
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    data.map((row) => {
-                      const canSelect = canSelectRow?.(row) ?? true;
-
-                      const rowId = getRowId(row);
-                      const isSelected = selectedRowIds.includes(rowId);
-
-                      return (
-                        <tr
-                          key={rowId}
-                          onClick={() => onRowClick?.(row)}
-                          onDoubleClick={() => onRowDoubleClick?.(row)}
-                          className={`hover:bg-muted/40 transition ${
-                            onRowClick || onRowDoubleClick
-                              ? 'cursor-pointer'
-                              : ''
-                          } ${isSelected ? 'bg-primary/5' : ''}`}
-                        >
-                          {selectable && (
-                            <td
-                              className="w-12 px-3 py-2 text-center"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                disabled={loading || !canSelect}
-                                onChange={(e) =>
-                                  handleSelectRow(rowId, e.target.checked)
-                                }
-                                className="border-border accent-primary h-4 w-4 cursor-pointer rounded disabled:cursor-not-allowed disabled:opacity-40"
-                                aria-label={`Chọn cơ sở ${rowId}`}
-                              />
-                            </td>
-                          )}
-
-                          {visibleColumns.map((column) => (
-                            <td
-                              key={column.id}
-                              style={{ width: column.width }}
-                              className={`text-foreground px-3 py-2 text-sm ${
-                                column.align === 'center'
-                                  ? 'text-center'
-                                  : column.align === 'right'
-                                    ? 'text-right'
-                                    : 'text-left'
-                              }`}
-                            >
-                              {column.cell
-                                ? column.cell(row)
-                                : column.accessorKey
-                                  ? String(row[column.accessorKey] ?? '—')
-                                  : '—'}
-                            </td>
-                          ))}
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </div>
       <TablePagination pagination={pagination} loading={loading} />
     </div>
