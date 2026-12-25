@@ -76,5 +76,7 @@ export const SUB_ERROR_CODE_MAP: Record<number, string> = {
   732: 'Chưa tới ngày kiểm tra trong lịch.',
   733: 'Lịch đã có kết quả nên không đổi được dấu dời lịch.',
   734: 'Báo cáo có xử phạt nên chưa xóa được.',
-  735: 'Cơ quan phối hợp này đã có.',
+  735: 'Tên này đã có trong danh mục.',
+  736: 'Mục đang được dùng nên không xóa được, bạn có thể ẩn đi.',
+  737: 'Loại kiểm tra này đã ẩn hoặc không còn.',
 };

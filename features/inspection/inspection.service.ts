@@ -6,7 +6,6 @@ import { inspectionApi } from './inspection.api';
 import type {
   InspectionSchedule,
   InspectionScheduleQuery,
-  InspectionType,
   RegisterInspectionPayload,
   UpdateInspectionPayload,
 } from './types/inspection.types';
@@ -48,7 +47,7 @@ export function buildUpdatePayload(
     accountId?: string;
     facilityId: string;
     date: string;
-    type: InspectionType;
+    typeId: string;
     note: string;
   },
   isAdmin: boolean,
@@ -69,8 +68,8 @@ export function buildUpdatePayload(
     payload.date = next.date;
   }
 
-  if (next.type !== original.type) {
-    payload.type = next.type;
+  if (next.typeId !== original.type.id) {
+    payload.typeId = next.typeId;
   }
 
   const nextNote = next.note.trim();

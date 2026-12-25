@@ -19,7 +19,6 @@ export type {
   InspectionScheduleQuery,
   InspectionStatistics,
   InspectionStatus,
-  InspectionType,
   RegisterInspectionPayload,
   RegistrationBatch,
   UpdateInspectionPayload,

@@ -1,7 +1,6 @@
+import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import {
-  inspectionTypeLabels,
-  inspectionTypeTones,
   inspectionStatusTones,
   lateBadgeTone,
   lateBadgeLabel,
@@ -49,9 +48,7 @@ const reportColumns: ColumnDef<Report>[] = [
     id: 'type',
     header: 'Loại kiểm tra',
     cell: (row) => (
-      <Badge tone={inspectionTypeTones[row.type]}>
-        {inspectionTypeLabels[row.type]}
-      </Badge>
+      <Badge tone={inspectionTypeTone(row.type.id)}>{row.type.name}</Badge>
     ),
   },
   {

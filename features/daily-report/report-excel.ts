@@ -1,5 +1,4 @@
 import { Workbook } from 'exceljs';
-import { inspectionTypeLabels } from '@/features/inspection/labels';
 import {
   facilityStatusMap,
   ownerTypeMap,
@@ -87,7 +86,7 @@ export function buildReportWorkbook(
       facility.ownerType ? ownerTypeMap[facility.ownerType] : 'Không',
       facility.group ?? 'Không',
       reportText(row.officerName),
-      inspectionTypeLabels[row.type],
+      row.type.name,
       dateCell(row.scheduledOn),
       dateCell(row.reportedOn),
       yesNo(row.postponed),

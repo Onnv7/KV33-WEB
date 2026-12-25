@@ -38,14 +38,6 @@ function split(
 export function compositionBars(data: ReportSummary): ChartBar[] {
   return [
     split(
-      'type',
-      'Loại kiểm tra',
-      data.visits,
-      [totalLabels.periodic, data.periodic],
-      [totalLabels.unscheduled, data.unscheduled],
-      'Khác',
-    ),
-    split(
       'group',
       'Nhóm cơ sở',
       data.visits,

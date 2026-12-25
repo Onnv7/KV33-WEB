@@ -1,4 +1,4 @@
-const prefix = "";
+const prefix = '';
 
 export const ApiPath = {
   PROFILE: `${prefix}/profile`,
@@ -7,5 +7,6 @@ export const ApiPath = {
   BATCH: `${prefix}/batch`,
   INDUSTRY: `${prefix}/industry`,
   INSPECTION: `${prefix}/inspection`,
+  CATALOG: `${prefix}/catalog`,
   REPORT: `${prefix}/report`,
 };

@@ -6,7 +6,6 @@ import type {
   PendingFilter,
   PendingReport,
   Report,
-  ReportAgency,
   ReportFields,
   ReportFilter,
   ReportPage,
@@ -27,25 +26,7 @@ function reportPath(id: string) {
   return `${ApiPath.REPORT}/${encodeURIComponent(id)}`;
 }
 
-const agenciesPath = `${ApiPath.REPORT}/agencies`;
-
 export const reportApi = {
-  agencies: () => get<ReportAgency[]>('/agencies'),
-  async saveAgency(name: string, id?: string) {
-    if (id === undefined) {
-      await axiosAuth.post<ApiResponse>(agenciesPath, { name });
-    } else {
-      await axiosAuth.put<ApiResponse>(
-        `${agenciesPath}/${encodeURIComponent(id)}`,
-        { name },
-      );
-    }
-  },
-  async removeAgency(id: string) {
-    await axiosAuth.delete<ApiResponse>(
-      `${agenciesPath}/${encodeURIComponent(id)}`,
-    );
-  },
   pending: (query: PendingFilter & Pagination) =>
     get<ReportPage<PendingReport>>('/pending', query),
   list: (query: ReportFilter & Pagination) =>

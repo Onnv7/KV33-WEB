@@ -13,8 +13,8 @@ const sections = [
     href: RouteConstant.dashboard.settings.dailyReport,
   },
   {
-    label: 'Cơ quan phối hợp',
-    href: RouteConstant.dashboard.settings.agencies,
+    label: 'Cấu hình danh mục',
+    href: RouteConstant.dashboard.settings.catalogs,
   },
 ];
 

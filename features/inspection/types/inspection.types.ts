@@ -1,7 +1,6 @@
+import type { CatalogItem } from '@/features/catalog/types/catalog.types';
 import type { LastUpdate } from '@/shared/types/last-update';
 import type { FacilityStatus } from '@/shared/constants/enum.constant';
-
-export type InspectionType = 'PERIODIC' | 'UNSCHEDULED';
 
 export type InspectionStatus =
   'UPCOMING' | 'DUE_TODAY' | 'OVERDUE' | 'RESCHEDULED' | 'REPORTED';
@@ -29,7 +28,7 @@ export type InspectionSchedule = {
   canEdit: boolean;
   canDelete: boolean;
   facility: InspectionFacility;
-  type: InspectionType;
+  type: CatalogItem;
   registrationNote: string | null;
   inspectionDay: string | null;
   inspectionStatus: InspectionStatus;
@@ -84,7 +83,7 @@ type RegisterInspectionItem = {
 };
 
 export type RegisterInspectionPayload = {
-  type: InspectionType;
+  typeId: string;
   accountId?: string;
   inspectionRegisterList: RegisterInspectionItem[];
 };
@@ -93,14 +92,14 @@ export type UpdateInspectionPayload = {
   accountId?: string;
   facilityId?: string;
   date?: string;
-  type?: InspectionType;
+  typeId?: string;
   note?: string;
 };
 
 export type ImportEntry = {
   facilityId: string;
   date: string;
-  type: InspectionType;
+  typeId: string;
   note?: string;
 };
 
@@ -112,6 +111,7 @@ export type ImportResult = {
       | 'unmanaged'
       | 'facility-unavailable'
       | 'duplicate'
+      | 'type-unavailable'
       | 'invalid-date'
       | 'officer-unavailable';
   }[];

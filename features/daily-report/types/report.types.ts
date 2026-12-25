@@ -1,4 +1,4 @@
-import type { InspectionType } from '@/features/inspection/types/inspection.types';
+import type { CatalogItem } from '@/features/catalog/types/catalog.types';
 import type {
   FacilityStatus,
   OwnerType,
@@ -21,13 +21,13 @@ type Officer = { officerId: string; officerName: string };
 export type PendingReport = Officer & {
   id: string;
   facility: ReportFacility;
-  type: InspectionType;
+  type: CatalogItem;
   scheduledOn: string;
   postponed: boolean;
   canReport: boolean;
 };
 
-export type ReportAgency = { id: string; name: string };
+export type ReportAgency = CatalogItem;
 
 export type ReportFields = {
   facilityStatus: FacilityStatus;
@@ -62,8 +62,7 @@ export type OfficerCounts = {
 };
 
 export type ReportSummary = OfficerCounts & {
-  periodic: number;
-  unscheduled: number;
+  byType: (CatalogItem & { visits: number })[];
   group1: number;
   group2: number;
   insuranceRequired: number;

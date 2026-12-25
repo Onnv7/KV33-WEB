@@ -14,7 +14,7 @@ export const RouteConstant = {
     settings: {
       route: `${routeLv1.dashboard}/settings`,
       dailyReport: `${routeLv1.dashboard}/settings/daily-report`,
-      agencies: `${routeLv1.dashboard}/settings/coordinating-agencies`,
+      catalogs: `${routeLv1.dashboard}/settings/catalogs`,
     },
   },
 };

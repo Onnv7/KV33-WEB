@@ -6,10 +6,6 @@ import { Modal } from '@/shared/ui/modal';
 import { SectionTitleForm } from '@/shared/ui/section-title-form';
 import TextInput from '@/shared/ui/text-input';
 import { FacilityPicker } from './facility-picker';
-import {
-  inspectionTypeOptions,
-  isInspectionType,
-} from '@/features/inspection/labels';
 
 import { useScheduleForm } from '../hooks/use-schedule-form';
 const secondaryButton =
@@ -38,8 +34,10 @@ export function RegistrationForm(props: RegistrationFormProps) {
     setOfficerId,
     date,
     setDate,
-    type,
-    setType,
+    typeId,
+    setTypeId,
+    types,
+    typeOptions,
     note,
     setNote,
     error,
@@ -150,15 +148,37 @@ export function RegistrationForm(props: RegistrationFormProps) {
               >
                 <DropList
                   id="inspection-type"
-                  disabled={saving}
-                  showSearch={false}
-                  value={type}
-                  options={inspectionTypeOptions}
-                  onChange={(value) => {
-                    if (isInspectionType(value)) setType(value);
-                  }}
+                  disabled={saving || types.loading}
+                  value={typeId}
+                  options={typeOptions}
+                  onChange={setTypeId}
                 />
               </FieldTitleForm>
+              {types.loading && (
+                <p role="status" className="text-sm sm:col-span-2">
+                  Đang tải loại kiểm tra…
+                </p>
+              )}
+              {types.error && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center gap-2 text-sm sm:col-span-2"
+                >
+                  <span>Không tải được loại kiểm tra.</span>
+                  <button
+                    type="button"
+                    className={secondaryButton}
+                    onClick={types.retry}
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              )}
+              {types.data?.length === 0 && !typeId && (
+                <p className="text-sm sm:col-span-2">
+                  Không có loại kiểm tra đang hiện.
+                </p>
+              )}
               <div className="sm:col-span-2">
                 <FieldTitleForm label="Ghi chú" htmlFor="inspection-note">
                   <textarea
@@ -192,7 +212,11 @@ export function RegistrationForm(props: RegistrationFormProps) {
           <button
             type="submit"
             disabled={
-              saving || !facilityId || (isAdmin && !isReported && !officerId)
+              saving ||
+              types.loading ||
+              !typeId ||
+              !facilityId ||
+              (isAdmin && !isReported && !officerId)
             }
             className="bg-primary hover:bg-primary-hover rounded-lg px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
           >

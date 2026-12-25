@@ -1,8 +1,7 @@
+import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import type { ReactNode } from 'react';
 import {
   inspectionStatusTones,
-  inspectionTypeLabels,
-  inspectionTypeTones,
   lateBadgeTone,
 } from '@/features/inspection/labels';
 import { useAuth } from '@/features/auth/context/use-auth';
@@ -116,8 +115,8 @@ export function ReportDetail({
         <DetailSection title="Lịch kiểm tra">
           <DetailRow label="Cán bộ">{reportText(row.officerName)}</DetailRow>
           <DetailRow label="Loại kiểm tra">
-            <Badge tone={inspectionTypeTones[row.type]}>
-              {inspectionTypeLabels[row.type]}
+            <Badge tone={inspectionTypeTone(row.type.id)}>
+              {row.type.name}
             </Badge>
           </DetailRow>
           <DetailRow label="Ngày đăng ký kiểm tra">

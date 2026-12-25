@@ -1,3 +1,4 @@
+import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import { formatDate } from '@/shared/format-date';
 import { Badge } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
@@ -9,8 +10,6 @@ import { formatFacilityAddress } from '@/features/inspection/facility-address';
 import {
   inspectionStatusTones,
   inspectionStatusLabels,
-  inspectionTypeLabels,
-  inspectionTypeTones,
   lateBadgeTone,
   lateBadgeLabel,
   postponedBadgeLabel,
@@ -73,8 +72,8 @@ export function getInspectionColumns({
       width: '120px',
       cell: (item) =>
         item.type ? (
-          <Badge tone={inspectionTypeTones[item.type]}>
-            {inspectionTypeLabels[item.type]}
+          <Badge tone={inspectionTypeTone(item.type.id)}>
+            {item.type.name}
           </Badge>
         ) : (
           '—'

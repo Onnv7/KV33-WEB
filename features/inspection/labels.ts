@@ -1,18 +1,5 @@
 import type { BadgeTone } from '@/shared/ui/badge';
-import type {
-  InspectionStatus,
-  InspectionType,
-} from './types/inspection.types';
-
-export const inspectionTypeLabels: Record<InspectionType, string> = {
-  PERIODIC: 'Định kỳ',
-  UNSCHEDULED: 'Đột xuất',
-};
-
-export const inspectionTypeTones: Record<InspectionType, BadgeTone> = {
-  PERIODIC: 'sky',
-  UNSCHEDULED: 'violet',
-};
+import type { InspectionStatus } from './types/inspection.types';
 
 export const inspectionStatusLabels: Record<InspectionStatus, string> = {
   UPCOMING: 'Sắp tới',
@@ -35,12 +22,6 @@ export const lateBadgeTone: BadgeTone = 'amber';
 export const postponedBadgeLabel = 'Đã dời lịch';
 export const lateBadgeLabel = 'Báo bù';
 
-export const inspectionTypeOptions: { value: InspectionType; label: string }[] =
-  [
-    { value: 'PERIODIC', label: inspectionTypeLabels.PERIODIC },
-    { value: 'UNSCHEDULED', label: inspectionTypeLabels.UNSCHEDULED },
-  ];
-
 export const inspectionStatusOptions: {
   value: InspectionStatus;
   label: string;
@@ -51,7 +32,3 @@ export const inspectionStatusOptions: {
   { value: 'RESCHEDULED', label: inspectionStatusLabels.RESCHEDULED },
   { value: 'REPORTED', label: inspectionStatusLabels.REPORTED },
 ];
-
-export function isInspectionType(value: string): value is InspectionType {
-  return value === 'PERIODIC' || value === 'UNSCHEDULED';
-}

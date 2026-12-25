@@ -1,3 +1,4 @@
+import { catalogApi } from '@/features/catalog/catalog.api';
 import { useRef, useState } from 'react';
 import { inspectionService } from '@/features/inspection/inspection.service';
 import {
@@ -44,13 +45,16 @@ export function useScheduleImport({
     setDownloading(true);
     setTemplateError('');
     try {
-      const facilities = await loadBatchFacilities(batchId, templateOfficerId);
+      const [facilities, types] = await Promise.all([
+        loadBatchFacilities(batchId, templateOfficerId),
+        catalogApi.list('inspection-types'),
+      ]);
       const { buildScheduleTemplate } =
         await import('@/features/inspection/schedule-excel');
       const { downloadExcelWorkbook } =
         await import('@/shared/excel/excel-export');
       await downloadExcelWorkbook(
-        buildScheduleTemplate(facilities),
+        buildScheduleTemplate(facilities, types),
         'mau-lich-kiem-tra.xlsx',
       );
     } catch (error) {
@@ -81,9 +85,16 @@ export function useScheduleImport({
       const workbook = new Workbook();
       await workbook.xlsx.load(await file.arrayBuffer());
       if (version.current !== request) return;
-      const facilities = await loadBatchFacilities(batchId, scopeOfficerId);
+      const [facilities, types] = await Promise.all([
+        loadBatchFacilities(batchId, scopeOfficerId),
+        catalogApi.list('inspection-types'),
+      ]);
       if (version.current !== request) return;
-      const { rows, skipped } = parseScheduleWorkbook(workbook, facilities);
+      const { rows, skipped } = parseScheduleWorkbook(
+        workbook,
+        facilities,
+        types,
+      );
       const candidates = validEntries(rows);
       const errors = candidates.length
         ? (await inspectionService.importSchedules(candidates, true)).errors

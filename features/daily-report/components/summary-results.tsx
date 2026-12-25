@@ -48,7 +48,7 @@ function headlines(data: ReportSummary) {
       key: 'visits',
       icon: ClipboardCheck,
       tone: 'bg-sky-500/10 text-sky-800',
-      note: `${data.periodic} định kỳ, ${data.unscheduled} đột xuất`,
+      note: 'Tất cả loại kiểm tra',
     },
     {
       key: 'pending',

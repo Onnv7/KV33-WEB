@@ -1,11 +1,8 @@
+import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
-import {
-  inspectionStatusTones,
-  inspectionTypeLabels,
-  inspectionTypeTones,
-} from '@/features/inspection/labels';
+import { inspectionStatusTones } from '@/features/inspection/labels';
 import { daysBetween, reportDate } from '../date-ranges';
 import { reportText } from '../report-values';
 import type { useReportPage } from '../hooks/use-report-page';
@@ -71,9 +68,7 @@ export function PendingList({
       id: 'type',
       header: 'Loại kiểm tra',
       cell: (row) => (
-        <Badge tone={inspectionTypeTones[row.type]}>
-          {inspectionTypeLabels[row.type]}
-        </Badge>
+        <Badge tone={inspectionTypeTone(row.type.id)}>{row.type.name}</Badge>
       ),
     },
     {

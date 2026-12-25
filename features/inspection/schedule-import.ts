@@ -2,7 +2,8 @@ import { formatDate } from '@/shared/format-date';
 import type { CellValue, Workbook } from 'exceljs';
 import type { FacilityItemType } from '@/features/facility/types/facility-response.types';
 import type { ImportEntry, ImportResult } from './types/inspection.types';
-import { inspectionTypeLabels, inspectionTypeOptions } from './labels';
+import type { CatalogItem } from '@/features/catalog/types/catalog.types';
+import { defaultInspectionType } from './inspection-type';
 
 export class ScheduleFileError extends Error {}
 
@@ -45,6 +46,7 @@ function uniqueIndex(items: Facility[], field: keyof Facility) {
 export function parseScheduleWorkbook(
   workbook: Workbook,
   facilities: Facility[],
+  types: readonly CatalogItem[],
 ) {
   const sheet = workbook.worksheets[0];
   const columns = new Map<string, number>();
@@ -67,6 +69,15 @@ export function parseScheduleWorkbook(
   const ids = uniqueIndex(facilities, 'id');
   const codes = uniqueIndex(facilities, 'pc07RecordCode');
   const names = uniqueIndex(facilities, 'name');
+  const defaultType = defaultInspectionType(types);
+  const typesByName = new Map(
+    types.map((item) => [item.name.trim().toLowerCase(), item]),
+  );
+  const typeError = types.length
+    ? 'Loại kiểm tra không hợp lệ. Chọn một trong các loại: ' +
+      types.map(({ name }) => '“' + name + '”').join('; ') +
+      '.'
+    : 'Không có loại kiểm tra đang hiện trong danh mục.';
   const rows: PreviewRow[] = [];
   let skipped = 0;
   sheet.eachRow((row, number) => {
@@ -92,18 +103,20 @@ export function parseScheduleWorkbook(
     const name = text('Tên cơ sở');
     const match = id ? ids.get(id) : code ? codes.get(code) : names.get(name);
     const date = parseScheduleDate(cell.value);
-    const type = text('Loại kiểm tra') || inspectionTypeLabels.PERIODIC;
-    const option = inspectionTypeOptions.find((item) => item.label === type);
+    const typeName = text('Loại kiểm tra');
+    const option = typeName
+      ? typesByName.get(typeName.toLowerCase())
+      : defaultType;
     const note = text('Ghi chú');
     const preview: PreviewRow = {
       number,
       facility: match?.name || name || code || '—',
       date: date ? formatDate(date) : cell.text,
-      type,
+      type: option?.name ?? typeName,
     };
     if (!date)
       preview.error = 'Ngày không hợp lệ. Dùng dd/mm/yyyy hoặc yyyy-mm-dd.';
-    else if (!option) preview.error = 'Loại kiểm tra không hợp lệ.';
+    else if (!option) preview.error = typeError;
     else if (!match)
       preview.error =
         match === null
@@ -115,7 +128,7 @@ export function parseScheduleWorkbook(
       preview.entry = {
         facilityId: match.id,
         date,
-        type: option.value,
+        typeId: option.id,
         ...(note ? { note } : {}),
       };
     rows.push(preview);
@@ -128,6 +141,7 @@ const reasons: Record<ImportResult['errors'][number]['reason'], string> = {
   'facility-unavailable': 'Cơ sở không có trong đợt đang mở.',
   duplicate: 'Trùng lịch kiểm tra trong tệp hoặc lịch đã đăng ký.',
   'invalid-date': 'Ngày kiểm tra không hợp lệ.',
+  'type-unavailable': 'Loại kiểm tra này đã ẩn hoặc không còn.',
   'officer-unavailable': 'Không có cán bộ quản lý phù hợp.',
 };
 

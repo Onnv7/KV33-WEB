@@ -1,3 +1,4 @@
+import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import {
   facilityStatusMap,
   facilityStatusTones,
@@ -18,15 +19,16 @@ export const officerCountKeys = Object.keys(
 
 export const totalLabels = {
   ...officerCountLabels,
-  periodic: 'Định kỳ',
-  unscheduled: 'Đột xuất',
   group1: 'Nhóm I',
   group2: 'Nhóm II',
   insuranceRequired: 'Thuộc diện mua bảo hiểm',
   insuranceBought: 'Đã mua bảo hiểm',
   insuranceMissing: 'Chưa mua bảo hiểm',
 } satisfies Record<
-  Exclude<keyof ReportSummary, 'byFacilityStatus' | 'byAgency' | 'officers'>,
+  Exclude<
+    keyof ReportSummary,
+    'byFacilityStatus' | 'byAgency' | 'byType' | 'officers'
+  >,
   string
 >;
 
@@ -36,6 +38,15 @@ export const totalKeys = Object.keys(
 
 export function summaryBreakdowns(summary: ReportSummary) {
   return [
+    {
+      title: 'Loại kiểm tra',
+      rows: summary.byType.map(({ id, name, visits }) => ({
+        id,
+        label: name,
+        value: visits,
+        tone: inspectionTypeTone(id),
+      })),
+    },
     {
       title: 'Trạng thái cơ sở',
       rows: (

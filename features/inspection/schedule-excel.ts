@@ -1,10 +1,12 @@
+import type { CatalogItem } from '@/features/catalog/types/catalog.types';
+import { defaultInspectionType } from './inspection-type';
 import { Workbook } from 'exceljs';
 import { facilityStatusMap } from '@/shared/constants/enum.constant';
 import { styleExportSheet } from '@/shared/excel/excel-export';
 import type { FacilityItemType } from '@/features/facility/types/facility-response.types';
 import { formatFacilityAddress } from './facility-address';
 import type { InspectionSchedule } from './types/inspection.types';
-import { inspectionStatusLabels, inspectionTypeLabels } from './labels';
+import { inspectionStatusLabels } from './labels';
 
 function excelDate(day?: string | null) {
   return day ? new Date(day + 'T00:00:00Z') : null;
@@ -40,7 +42,7 @@ export function buildScheduleExport(rows: InspectionSchedule[]) {
       facility.pc07RecordCode,
       formatFacilityAddress(facility),
       item.officerName,
-      inspectionTypeLabels[item.type],
+      item.type.name,
       inspectionStatusLabels[item.inspectionStatus],
       item.late ? 'Có' : 'Không',
       result ? facilityStatusMap[result.facilityStatus] : null,
@@ -55,9 +57,23 @@ export function buildScheduleExport(rows: InspectionSchedule[]) {
   return workbook;
 }
 
-export function buildScheduleTemplate(facilities: FacilityItemType[]) {
+export function buildScheduleTemplate(
+  facilities: FacilityItemType[],
+  types: readonly CatalogItem[],
+) {
   const workbook = new Workbook();
   const sheet = workbook.addWorksheet('Đăng ký lịch');
+  const lookup = workbook.addWorksheet('Danh mục loại kiểm tra', {
+    state: 'hidden',
+  });
+  const defaultName = defaultInspectionType(types)?.name;
+  if (types.length) {
+    lookup.addRows(types.map(({ name }) => [name]));
+    workbook.definedNames.add(
+      "'" + lookup.name + "'!$A$1:$A$" + types.length,
+      'InspectionTypeNames',
+    );
+  }
   sheet.columns = [7, 36, 18, 44, 26, 18, 20, 36, 40].map((width) => ({
     width,
   }));
@@ -80,17 +96,19 @@ export function buildScheduleTemplate(facilities: FacilityItemType[]) {
       formatFacilityAddress(facility),
       facility.managementOfficer,
       null,
-      inspectionTypeLabels.PERIODIC,
+      defaultName ?? null,
       null,
       facility.id,
     ]);
-    row.getCell(7).dataValidation = {
-      type: 'list',
-      allowBlank: true,
-      formulae: ['"' + Object.values(inspectionTypeLabels).join(',') + '"'],
-      showErrorMessage: true,
-      error: 'Vui lòng chọn loại kiểm tra trong danh sách.',
-    };
+    if (types.length) {
+      row.getCell(7).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['InspectionTypeNames'],
+        showErrorMessage: true,
+        error: 'Vui lòng chọn loại kiểm tra trong danh sách.',
+      };
+    }
   });
   styleExportSheet(sheet);
   sheet.getColumn(6).numFmt = 'dd/mm/yyyy';
@@ -102,7 +120,13 @@ export function buildScheduleTemplate(facilities: FacilityItemType[]) {
     [
       '1. Điền ngày kiểm tra theo dạng ngày Excel, dd/mm/yyyy hoặc yyyy-mm-dd. Bỏ trống ngày để bỏ qua.',
     ],
-    ['2. Chọn loại kiểm tra (mặc định Định kỳ). Ghi chú tối đa 1.000 ký tự.'],
+    [
+      defaultName
+        ? '2. Chọn loại kiểm tra. Ô trống dùng loại mặc định: ' +
+          defaultName +
+          '. Ghi chú tối đa 1.000 ký tự.'
+        : '2. Danh mục chưa có loại kiểm tra đang hiện. Ghi chú tối đa 1.000 ký tự.',
+    ],
     [
       '3. Giữ nguyên thông tin cơ sở và cột ẩn. Cán bộ phụ trách là người đang quản lý cơ sở.',
     ],

@@ -1,8 +1,7 @@
 import { facilityStatusOptions } from '@/shared/constants/enum.constant';
 import TextInput from '@/shared/ui/text-input';
-import { useResource } from '@/shared/hooks/use-resource';
+import { useCatalog } from '@/features/catalog/hooks/use-catalog';
 import { MultiSelect } from '@/shared/ui/multi-select';
-import { reportService } from '../report.service';
 import type { ReportAgency, ReportFields } from '../types/report.types';
 import { LoadError } from './report-controls';
 
@@ -28,7 +27,7 @@ export function ReportFormFields({
   inAppendix7: boolean;
   savedAgencies?: ReportAgency[];
 }) {
-  const agencies = useResource('report-agencies', reportService.agencies);
+  const agencies = useCatalog('coordinating-agencies');
   const options = new Map(savedAgencies?.map(({ id, name }) => [id, name]));
   for (const { id, name } of agencies.data ?? []) options.set(id, name);
 

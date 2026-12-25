@@ -1,5 +1,7 @@
 'use client';
 
+import { useCatalog } from '@/features/catalog/hooks/use-catalog';
+import { defaultInspectionType } from '../inspection-type';
 import type { Officer } from '@/features/account/account.api';
 import { type FormEvent, useRef, useState } from 'react';
 import { SUB_ERROR_CODE_MAP } from '@/shared/errors/error-messages.constant';
@@ -11,7 +13,6 @@ import {
 } from '@/features/inspection/inspection.service';
 import type {
   InspectionSchedule,
-  InspectionType,
   RegistrationBatch,
 } from '@/features/inspection/types/inspection.types';
 
@@ -47,9 +48,20 @@ export function useScheduleForm({
     isEdit ? (initialSchedule?.accountId ?? '') : '',
   );
   const [date, setDate] = useState(initialSchedule?.inspectionDay ?? '');
-  const [type, setType] = useState<InspectionType>(
-    initialSchedule?.type ?? 'PERIODIC',
-  );
+  const types = useCatalog('inspection-types');
+  const [selectedTypeId, setTypeId] = useState(initialSchedule?.type.id);
+  const visibleTypes = types.data ?? [];
+  const originalType = initialSchedule?.type;
+  const availableTypes =
+    originalType && !visibleTypes.some(({ id }) => id === originalType.id)
+      ? [...visibleTypes, originalType]
+      : visibleTypes;
+  const typeId =
+    selectedTypeId ?? defaultInspectionType(visibleTypes)?.id ?? '';
+  const typeOptions = availableTypes.map(({ id, name }) => ({
+    value: id,
+    label: name,
+  }));
   const [note, setNote] = useState(initialSchedule?.registrationNote ?? '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -87,6 +99,11 @@ export function useScheduleForm({
       return;
     }
 
+    if (!typeOptions.some(({ value }) => value === typeId) || types.loading) {
+      setError('Vui lòng chọn loại kiểm tra.');
+      return;
+    }
+
     if (isEdit && initialSchedule) {
       const payload = buildUpdatePayload(
         initialSchedule,
@@ -94,7 +111,7 @@ export function useScheduleForm({
           accountId: isAdmin ? officerId : undefined,
           facilityId,
           date,
-          type,
+          typeId,
           note,
         },
         isAdmin,
@@ -128,7 +145,7 @@ export function useScheduleForm({
     setError('');
     try {
       await inspectionService.register({
-        type,
+        typeId,
         ...(isAdmin ? { accountId: officerId } : {}),
         inspectionRegisterList: [{ facilityId, date, note: note.trim() }],
       });
@@ -157,8 +174,10 @@ export function useScheduleForm({
     setOfficerId,
     date,
     setDate,
-    type,
-    setType,
+    typeId,
+    setTypeId,
+    types,
+    typeOptions,
     note,
     setNote,
     error,
