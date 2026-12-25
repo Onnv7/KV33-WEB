@@ -1,5 +1,6 @@
 import { Building2, MapPin, Building, Ruler, Layers3 } from 'lucide-react';
 import { formatNumber } from './view-facility-presentation';
+import type { ReactNode } from 'react';
 import type { FacilityData } from './view-facility-information-sections';
 
 export function FacilityHeader({
@@ -8,7 +9,7 @@ export function FacilityHeader({
   address,
 }: {
   facility: FacilityData;
-  statusLabel: string;
+  statusLabel: ReactNode;
   address: string;
 }) {
   return (
@@ -26,9 +27,7 @@ export function FacilityHeader({
               Hồ sơ cơ sở
             </span>
 
-            <span className="border-border bg-background/80 text-foreground rounded-full border px-2.5 py-1 text-xs font-semibold">
-              {statusLabel}
-            </span>
+            {statusLabel}
           </div>
 
           <h2 className="text-foreground text-lg leading-snug font-bold break-words sm:text-xl">

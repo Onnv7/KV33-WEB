@@ -59,10 +59,20 @@ export function nextVietnamMidnight(now: Date) {
   return new Date(`${today}T00:00:00+07:00`).getTime() + dayMilliseconds;
 }
 
+export function reportDay(value: string) {
+  return value.length > 10 ? todayInVietnam(new Date(value)) : value;
+}
+
 export function reportDate(value: string | null) {
-  if (!value) return 'Chưa ghi nhận';
-  return formatDate(
-    value.length > 10 ? todayInVietnam(new Date(value)) : value,
+  return value ? formatDate(reportDay(value)) : 'Không';
+}
+
+export function hasDifferentInspectionDay(
+  inspectedOn: string | null | undefined,
+  scheduledOn: string,
+) {
+  return Boolean(
+    inspectedOn && reportDay(inspectedOn) !== reportDay(scheduledOn),
   );
 }
 

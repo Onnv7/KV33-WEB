@@ -6,11 +6,15 @@ import {
 } from '@/shared/constants/enum.constant';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { Modal } from '@/shared/ui/modal';
-import { reportDate } from '../date-ranges';
+import {
+  hasDifferentInspectionDay,
+  reportDate,
+  reportDay,
+} from '../date-ranges';
 import { useReportAction } from '../hooks/use-report-action';
+import { reportText } from '../report-values';
 import { reportService } from '../report.service';
 import {
-  type CoordinatingAgency,
   type PendingReport,
   type Report,
   type ReportFields,
@@ -34,14 +38,24 @@ export function ReportFormModal({
 }) {
   const report = 'reportedOn' in row ? row : undefined;
   const today = todayInVietnam();
+  const scheduledDay = reportDay(row.scheduledOn);
+  const showInspectionDate =
+    row.postponed ||
+    hasDifferentInspectionDay(report?.inspectedOn, row.scheduledOn);
   const [postponing, setPostponing] = useState(false);
   const [fields, setFields] = useState<ReportDraft>({
-    inspectedOn:
-      report?.inspectedOn ?? (row.postponed ? today : row.scheduledOn),
-    facilityStatus: report?.facilityStatus ?? '',
-    insuranceRequired: report?.insuranceRequired ?? false,
+    inspectedOn: report?.inspectedOn
+      ? reportDay(report.inspectedOn)
+      : row.postponed
+        ? today
+        : scheduledDay,
+    facilityStatus: report?.facilityStatus ?? FacilityStatus.ACTIVE,
+    insuranceRequired: report
+      ? Boolean(report.insuranceRequired)
+      : row.facility.inAppendix7,
     hasInsurance: report?.hasInsurance ?? false,
-    coordinatingAgency: report?.coordinatingAgency ?? '',
+    coordinatingAgencyIds:
+      report?.coordinatingAgencies.map(({ id }) => id) ?? [],
     guidelineCount: String(report?.guidelineCount ?? 0),
     note: report?.note ?? '',
   });
@@ -71,11 +85,14 @@ export function ReportFormModal({
     }
     const guidelineCount = Number(fields.guidelineCount);
     if (
-      !fields.inspectedOn ||
-      fields.inspectedOn < row.scheduledOn ||
-      fields.inspectedOn > todayInVietnam()
+      showInspectionDate &&
+      (!fields.inspectedOn ||
+        fields.inspectedOn < scheduledDay ||
+        fields.inspectedOn > todayInVietnam())
     ) {
-      setError('Ngày kiểm tra phải từ ngày trong lịch đến hôm nay.');
+      setError(
+        'Ngày kiểm tra thực tế phải từ ngày đăng ký kiểm tra đến hôm nay.',
+      );
       return;
     }
     if (!fields.facilityStatus) {
@@ -93,8 +110,7 @@ export function ReportFormModal({
     const values: ReportFields = {
       ...fields,
       facilityStatus: fields.facilityStatus as FacilityStatus,
-      coordinatingAgency: (fields.coordinatingAgency ||
-        null) as CoordinatingAgency | null,
+      inspectedOn: showInspectionDate ? fields.inspectedOn : row.scheduledOn,
       hasInsurance: fields.insuranceRequired && fields.hasInsurance,
       guidelineCount,
       note: fields.note.trim(),
@@ -153,9 +169,12 @@ export function ReportFormModal({
       <form noValidate onSubmit={submit} className="space-y-4 text-sm">
         <div className="bg-muted rounded-lg p-3">
           <p className="font-semibold">{row.facility.name}</p>
-          <p className="text-muted-foreground">{row.facility.address}</p>
           <p className="text-muted-foreground">
-            Lịch ngày {reportDate(row.scheduledOn)} · {row.officerName}
+            {reportText(row.facility.address)}
+          </p>
+          <p className="text-muted-foreground">
+            Ngày đăng ký kiểm tra: {reportDate(row.scheduledOn)} ·{' '}
+            {reportText(row.officerName)}
           </p>
         </div>
         <fieldset disabled={busy || disabled} className="space-y-4">
@@ -185,7 +204,10 @@ export function ReportFormModal({
             <ReportFormFields
               fields={fields}
               update={update}
-              min={row.scheduledOn}
+              showInspectionDate={showInspectionDate}
+              inAppendix7={row.facility.inAppendix7}
+              savedAgencies={report?.coordinatingAgencies}
+              min={scheduledDay}
               max={today}
             />
           )}

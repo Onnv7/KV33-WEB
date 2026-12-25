@@ -1,10 +1,8 @@
-import { facilityStatusMap } from '@/shared/constants/enum.constant';
 import {
-  coordinatingAgencyLabels,
-  type CoordinatingAgency,
-  type OfficerCounts,
-  type ReportSummary,
-} from './types/report.types';
+  facilityStatusMap,
+  facilityStatusTones,
+} from '@/shared/constants/enum.constant';
+import { type OfficerCounts, type ReportSummary } from './types/report.types';
 
 export const officerCountLabels = {
   visits: 'Lượt kiểm tra',
@@ -40,17 +38,22 @@ export function summaryBreakdowns(summary: ReportSummary) {
   return [
     {
       title: 'Trạng thái cơ sở',
-      rows: Object.entries(facilityStatusMap).map(([key, label]) => ({
-        label,
-        value:
-          summary.byFacilityStatus[key as keyof typeof facilityStatusMap] ?? 0,
+      rows: (
+        Object.keys(facilityStatusMap) as (keyof typeof facilityStatusMap)[]
+      ).map((id) => ({
+        id,
+        label: facilityStatusMap[id],
+        tone: facilityStatusTones[id],
+        value: summary.byFacilityStatus[id] ?? 0,
       })),
     },
     {
       title: 'Cơ quan phối hợp',
-      rows: Object.entries(coordinatingAgencyLabels).map(([key, label]) => ({
-        label,
-        value: summary.byAgency[key as CoordinatingAgency] ?? 0,
+      rows: summary.byAgency.map(({ id, name, visits }) => ({
+        id,
+        label: name,
+        value: visits,
+        tone: undefined,
       })),
     },
   ];

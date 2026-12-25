@@ -2,7 +2,12 @@ import { formatDate } from '@/shared/format-date';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Lock, Pencil, Trash2 } from 'lucide-react';
 import type { ColumnDef } from '@/shared/ui/data-table';
-import { BatchStatus } from '@/shared/constants/enum.constant';
+import { Badge } from '@/shared/ui/badge';
+import {
+  BatchStatus,
+  batchStatusMap,
+  batchStatusTones,
+} from '@/shared/constants/enum.constant';
 import type { BatchType } from '@/features/batch/types/batch.types';
 
 export function getBatchColumns({
@@ -30,20 +35,11 @@ export function getBatchColumns({
       header: 'Trạng thái',
       align: 'center',
       width: '140px',
-      cell: (row) => {
-        const isOpen = row.status === BatchStatus.OPEN;
-        return (
-          <span
-            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
-              isOpen
-                ? 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400'
-                : 'bg-slate-500/10 text-slate-600 dark:bg-slate-500/20 dark:text-slate-400'
-            }`}
-          >
-            {isOpen ? 'Đang mở' : 'Đã đóng'}
-          </span>
-        );
-      },
+      cell: (row) => (
+        <Badge tone={batchStatusTones[row.status]}>
+          {batchStatusMap[row.status]}
+        </Badge>
+      ),
     },
     {
       id: 'facilityCount',

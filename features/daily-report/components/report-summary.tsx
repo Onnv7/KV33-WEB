@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Badge } from '@/shared/ui/badge';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
 import { dateRange } from '../date-ranges';
 import { useReportSummary } from '../hooks/use-report-summary';
@@ -108,10 +109,13 @@ function SummaryResults({ data }: { data: Summary }) {
             <h2 className="mb-2 text-sm font-semibold">{title}</h2>
             <table className="w-full text-sm">
               <tbody>
-                {rows.map(({ label, value }) => (
-                  <tr key={label} className="border-border border-t">
-                    <th scope="row" className="py-1.5 text-left font-normal">
-                      {label}
+                {rows.map(({ id, label, value, tone }) => (
+                  <tr key={id} className="border-border border-t">
+                    <th
+                      scope="row"
+                      className="py-1.5 pr-3 text-left font-normal wrap-anywhere"
+                    >
+                      {tone ? <Badge tone={tone}>{label}</Badge> : label}
                     </th>
                     <td className="py-1.5 text-right font-medium tabular-nums">
                       {value}

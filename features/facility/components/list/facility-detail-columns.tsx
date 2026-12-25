@@ -1,6 +1,9 @@
+import { Badge } from '@/shared/ui/badge';
 import { ColumnDef } from '@/shared/ui/data-table';
 import {
-  FacilityStatus,
+  facilityStatusTones,
+  approvalStatusTones,
+  facilityAppendixTones,
   facilityStatusMap,
   approvalStatusMap,
   facilityAppendixMap,
@@ -14,19 +17,9 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
     align: 'center',
     width: '150px',
     cell: (row) => (
-      <span
-        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
-          row.facilityStatus === FacilityStatus.ACTIVE
-            ? 'bg-cyan-500/10 text-cyan-600 dark:bg-cyan-500/20 dark:text-cyan-400'
-            : row.facilityStatus === FacilityStatus.INACTIVE
-              ? 'bg-red-500/10 text-red-600 dark:bg-red-500/20 dark:text-red-400'
-              : row.facilityStatus === FacilityStatus.TEMPORARILY_SUSPENDED
-                ? 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400'
-                : 'bg-slate-500/10 text-slate-600 dark:bg-slate-500/20 dark:text-slate-400'
-        }`}
-      >
+      <Badge tone={facilityStatusTones[row.facilityStatus]}>
         {facilityStatusMap[row.facilityStatus]}
-      </span>
+      </Badge>
     ),
   },
   {
@@ -75,11 +68,14 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
     align: 'center',
     cell: (row) => (
       <div className="flex w-full justify-center">
-        <span className="bg-primary/10 text-primary inline-flex max-w-[260px] justify-center rounded-full px-3 py-1.5 text-center text-xs leading-relaxed font-medium whitespace-normal">
-          {approvalStatusMap[row.fireSafetyApprovalStatus] ??
-            row.fireSafetyApprovalStatus ??
-            '—'}
-        </span>
+        {row.fireSafetyApprovalStatus ? (
+          <Badge tone={approvalStatusTones[row.fireSafetyApprovalStatus]}>
+            {approvalStatusMap[row.fireSafetyApprovalStatus] ??
+              row.fireSafetyApprovalStatus}
+          </Badge>
+        ) : (
+          '—'
+        )}
       </div>
     ),
   },
@@ -93,12 +89,9 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
         {row.facilityAppendixList?.length ? (
           <div className="flex flex-wrap justify-center gap-1">
             {row.facilityAppendixList.map((item) => (
-              <span
-                key={item}
-                className="bg-muted text-foreground inline-flex rounded-md px-2 py-1 text-xs font-medium"
-              >
+              <Badge key={item} tone={facilityAppendixTones[item]}>
                 {facilityAppendixMap[item] ?? item}
-              </span>
+              </Badge>
             ))}
           </div>
         ) : (

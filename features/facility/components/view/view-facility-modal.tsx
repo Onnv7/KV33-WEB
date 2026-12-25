@@ -1,5 +1,6 @@
 'use client';
 
+import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { Building2 } from 'lucide-react';
@@ -20,6 +21,11 @@ import { Modal } from '@/shared/ui/modal';
 import {
   Role,
   facilityAppendixMap,
+  facilityAppendixTones,
+  facilityStatusTones,
+  facilityRecordStatusTones,
+  ownerTypeTones,
+  approvalStatusTones,
   facilityStatusMap,
   facilityRecordStatusMap,
   ownerTypeMap,
@@ -32,10 +38,6 @@ import {
 } from '@/features/dashboard/context/app-data-provider';
 import { useToast } from '@/shared/toast/use-toast';
 
-// ======================================================
-// TYPES
-// ======================================================
-
 interface ViewFacilityModalProps {
   open: boolean;
   onClose: () => void;
@@ -43,14 +45,17 @@ interface ViewFacilityModalProps {
   batchId: string;
 }
 
-const enumLabel = (map: Record<string, string>, value?: string | null) => {
-  if (!value) return 'Chưa cập nhật';
-  return map[value] ?? value;
-};
-
-// ======================================================
-// COMPONENT
-// ======================================================
+function enumBadge<T extends string>(
+  labels: Record<T, string>,
+  tones: Record<T, BadgeTone>,
+  value?: T | null,
+) {
+  return value ? (
+    <Badge tone={tones[value]}>{labels[value] ?? value}</Badge>
+  ) : (
+    'Chưa cập nhật'
+  );
+}
 
 export function ViewFacilityModal({
   open,
@@ -61,23 +66,15 @@ export function ViewFacilityModal({
   const { user } = useAuth();
   const isAdmin = user?.role === Role.ADMIN;
   const { warning } = useToast();
-
-  const [facility, setFacility] = useState<
-    Awaited<ReturnType<typeof facilityService.getFacility>> | null
-  >(null);
+  const [facility, setFacility] = useState<Awaited<
+    ReturnType<typeof facilityService.getFacility>
+  > | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-
   const { fieldOptions } = useAppData();
-
   const selectedFieldId = facility?.fieldId ?? '';
-
   const industryOptions = useIndustryOptions(
     selectedFieldId ? [selectedFieldId] : [],
   );
-
-  // ======================================================
-  // LOAD FACILITY
-  // ======================================================
 
   useEffect(() => {
     if (!open || !facilityId) return;
@@ -103,7 +100,6 @@ export function ViewFacilityModal({
 
         setFacility(result);
       } catch {
-        // axiosAuth already displays the error.
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -118,47 +114,41 @@ export function ViewFacilityModal({
     };
   }, [open, facilityId, batchId, warning]);
 
-  // ======================================================
-  // DISPLAY DATA
-  // ======================================================
-
   const fieldName =
     fieldOptions.find((item) => item.value === facility?.fieldId)?.label ??
     'Chưa cập nhật';
-
   const industryName =
     industryOptions.find((item) => item.value === facility?.industryId)
       ?.label ?? 'Chưa cập nhật';
-
-  const appendixLabels = (facility?.facilityAppendixList ?? []).map((item) => {
-    const labels: Record<string, string> = facilityAppendixMap;
-    return labels[item] ?? item;
-  });
-
+  const appendixLabels =
+    facility?.facilityAppendixList?.map((item) => (
+      <Badge key={item} tone={facilityAppendixTones[item]}>
+        {facilityAppendixMap[item] ?? item}
+      </Badge>
+    )) ?? [];
   const address = [facility?.streetName, facility?.neighborhood, facility?.ward]
     .filter(Boolean)
     .join(', ');
-
-  const statusLabel = enumLabel(
+  const statusLabel = enumBadge(
     facilityRecordStatusMap,
+    facilityRecordStatusTones,
     facility?.facilityRecordStatus,
   );
-
-  const facilityStatusLabel = enumLabel(
+  const facilityStatusLabel = enumBadge(
     facilityStatusMap,
+    facilityStatusTones,
     facility?.facilityStatus,
   );
-
-  const ownerLabel = enumLabel(ownerTypeMap, facility?.ownerType);
-
-  const approvalLabel = enumLabel(
+  const ownerLabel = enumBadge(
+    ownerTypeMap,
+    ownerTypeTones,
+    facility?.ownerType,
+  );
+  const approvalLabel = enumBadge(
     approvalStatusMap,
+    approvalStatusTones,
     facility?.fireSafetyApprovalStatus,
   );
-
-  // ======================================================
-  // RENDER
-  // ======================================================
 
   return (
     <>
@@ -196,7 +186,8 @@ export function ViewFacilityModal({
               <FacilityScaleSection facility={facility} />
               {isAdmin && (
                 <p className="text-muted-foreground text-xs">
-                  Cập nhật cuối · <LastUpdateInfo inline value={facility.lastUpdate} />
+                  Cập nhật cuối ·{' '}
+                  <LastUpdateInfo inline value={facility.lastUpdate} />
                 </p>
               )}
             </>
@@ -218,7 +209,6 @@ export function ViewFacilityModal({
             </div>
           )}
 
-          {/* FOOTER */}
           <div className="border-border bg-card/95 sticky bottom-0 -mx-1 flex justify-end border-t px-1 pt-4 pb-1 backdrop-blur">
             <button
               type="button"

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -16,8 +17,8 @@ export function FacilityAppendixSection({
   appendixLabels,
   approvalLabel,
 }: {
-  appendixLabels: string[];
-  approvalLabel: string;
+  appendixLabels: ReactNode[];
+  approvalLabel: ReactNode;
 }) {
   return (
     <SectionCard
@@ -32,17 +33,7 @@ export function FacilityAppendixSection({
           </p>
 
           {appendixLabels.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {appendixLabels.map((label, index) => (
-                <span
-                  key={`${label}-${index}`}
-                  className="border-primary/20 bg-primary/5 text-primary inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold"
-                >
-                  <CheckCircle2 size={14} />
-                  {label}
-                </span>
-              ))}
-            </div>
+            <div className="flex flex-wrap gap-2">{appendixLabels}</div>
           ) : (
             <p className="border-border text-muted-foreground rounded-xl border border-dashed px-3 py-4 text-center text-sm">
               Chưa có thông tin phân loại

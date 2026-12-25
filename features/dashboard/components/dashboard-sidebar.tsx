@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Role, roleLabels } from '@/shared/constants/enum.constant';
+import { Badge } from '@/shared/ui/badge';
+import { Role, roleLabels, roleTones } from '@/shared/constants/enum.constant';
 
 interface DashboardSidebarProps {
   role: Role | null;
@@ -179,7 +180,11 @@ export default function DashboardSidebar({
           {sidebarOpen && (
             <div className="min-w-0 flex-1">
               <p className="text-foreground truncate text-sm font-semibold">
-                {role ? roleLabels[role] : 'Người dùng'}
+                {role ? (
+                  <Badge tone={roleTones[role]}>{roleLabels[role]}</Badge>
+                ) : (
+                  'Người dùng'
+                )}
               </p>
             </div>
           )}

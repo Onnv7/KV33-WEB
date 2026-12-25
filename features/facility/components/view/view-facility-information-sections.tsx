@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   Activity,
   Building2,
@@ -22,9 +23,9 @@ export function FacilityInformationSection({
   facilityStatusLabel,
 }: {
   facility: FacilityData;
-  ownerLabel: string;
-  statusLabel: string;
-  facilityStatusLabel: string;
+  ownerLabel: ReactNode;
+  statusLabel: ReactNode;
+  facilityStatusLabel: ReactNode;
 }) {
   return (
     <SectionCard

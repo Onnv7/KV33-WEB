@@ -1,4 +1,5 @@
 import { formatDate } from '@/shared/format-date';
+import { Badge } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Pencil, Trash2 } from 'lucide-react';
 import type { ColumnDef } from '@/shared/ui/data-table';
@@ -6,9 +7,11 @@ import type { InspectionSchedule } from '@/features/inspection/types/inspection.
 
 import { formatFacilityAddress } from '@/features/inspection/facility-address';
 import {
-  inspectionStatusBadgeClasses,
+  inspectionStatusTones,
   inspectionStatusLabels,
   inspectionTypeLabels,
+  inspectionTypeTones,
+  lateBadgeTone,
   lateBadgeLabel,
   postponedBadgeLabel,
 } from '@/features/inspection/labels';
@@ -68,7 +71,14 @@ export function getInspectionColumns({
       id: 'type',
       header: 'Loại kiểm tra',
       width: '120px',
-      cell: (item) => inspectionTypeLabels[item.type] ?? '—',
+      cell: (item) =>
+        item.type ? (
+          <Badge tone={inspectionTypeTones[item.type]}>
+            {inspectionTypeLabels[item.type]}
+          </Badge>
+        ) : (
+          '—'
+        ),
     },
     {
       id: 'status',
@@ -80,24 +90,18 @@ export function getInspectionColumns({
         return (
           <div className="flex flex-wrap items-center gap-1">
             {status ? (
-              <span
-                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${inspectionStatusBadgeClasses[status]}`}
-              >
+              <Badge tone={inspectionStatusTones[status]}>
                 {inspectionStatusLabels[status]}
-              </span>
+              </Badge>
             ) : (
               '—'
             )}
             {showPostponed && (
-              <span className="inline-flex rounded-full bg-violet-500/10 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-violet-700">
+              <Badge tone={inspectionStatusTones.RESCHEDULED}>
                 {postponedBadgeLabel}
-              </span>
+              </Badge>
             )}
-            {item.late && (
-              <span className="inline-flex rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-700">
-                {lateBadgeLabel}
-              </span>
-            )}
+            {item.late && <Badge tone={lateBadgeTone}>{lateBadgeLabel}</Badge>}
           </div>
         );
       },

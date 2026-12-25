@@ -1,30 +1,31 @@
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import {
   inspectionTypeLabels,
+  inspectionTypeTones,
+  inspectionStatusTones,
+  lateBadgeTone,
   lateBadgeLabel,
 } from '@/features/inspection/labels';
-import { facilityStatusMap } from '@/shared/constants/enum.constant';
+import { Badge } from '@/shared/ui/badge';
+import {
+  facilityStatusMap,
+  facilityStatusTones,
+} from '@/shared/constants/enum.constant';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
 import { reportDate } from '../date-ranges';
 import type { useReportPage } from '../hooks/use-report-page';
+import type { Report, ReportFilter } from '../types/report.types';
 import {
-  coordinatingAgencyLabels,
-  type Report,
-  type ReportFilter,
-} from '../types/report.types';
-import {
-  Badge,
   DateRangeFilter,
   filterPanel,
   LoadError,
-  missing,
   OfficerFilter,
   type OfficerResource,
   ReportSearch,
   secondaryButton,
   validRange,
 } from './report-controls';
-import { yesNo } from './report-detail';
+import { agencyNames, reportText, yesNo } from '../report-values';
 import { ReportExport } from './report-export';
 
 const reportColumns: ColumnDef<Report>[] = [
@@ -32,37 +33,42 @@ const reportColumns: ColumnDef<Report>[] = [
     id: 'facility',
     header: 'Cơ sở',
     width: '18rem',
-    cell: ({ facility, late, postponed }) => (
+    cell: ({ facility, late }) => (
       <div className="space-y-1 whitespace-normal">
-        <p className="font-medium">{facility.name}</p>
-        <div className="flex flex-wrap gap-1">
-          {late && (
-            <Badge className="bg-amber-100 text-amber-800">
-              {lateBadgeLabel}
-            </Badge>
-          )}
-          {postponed && (
-            <Badge className="bg-sky-100 text-sky-800">Đã dời</Badge>
-          )}
-        </div>
+        <p className="font-medium">{reportText(facility.name)}</p>
+        {late && <Badge tone={lateBadgeTone}>{lateBadgeLabel}</Badge>}
       </div>
     ),
   },
-  { id: 'officer', header: 'Cán bộ', accessorKey: 'officerName' },
+  {
+    id: 'officer',
+    header: 'Cán bộ',
+    cell: (row) => reportText(row.officerName),
+  },
   {
     id: 'type',
     header: 'Loại kiểm tra',
-    cell: (row) => inspectionTypeLabels[row.type],
+    cell: (row) => (
+      <Badge tone={inspectionTypeTones[row.type]}>
+        {inspectionTypeLabels[row.type]}
+      </Badge>
+    ),
   },
   {
     id: 'scheduled',
-    header: 'Ngày theo lịch',
+    header: 'Ngày đăng ký kiểm tra',
     cell: (row) => reportDate(row.scheduledOn),
   },
   {
-    id: 'inspected',
-    header: 'Ngày kiểm tra',
-    cell: (row) => reportDate(row.inspectedOn),
+    id: 'postponed',
+    header: 'Dời lịch',
+    cell: (row) => (
+      <Badge
+        tone={row.postponed ? inspectionStatusTones.RESCHEDULED : 'neutral'}
+      >
+        {yesNo(row.postponed)}
+      </Badge>
+    ),
   },
   {
     id: 'reported',
@@ -72,7 +78,11 @@ const reportColumns: ColumnDef<Report>[] = [
   {
     id: 'status',
     header: 'Trạng thái cơ sở',
-    cell: (row) => facilityStatusMap[row.facilityStatus],
+    cell: (row) => (
+      <Badge tone={facilityStatusTones[row.facilityStatus]}>
+        {facilityStatusMap[row.facilityStatus]}
+      </Badge>
+    ),
   },
   {
     id: 'insurance',
@@ -82,15 +92,17 @@ const reportColumns: ColumnDef<Report>[] = [
   {
     id: 'agency',
     header: 'Cơ quan phối hợp',
-    cell: (row) =>
-      row.coordinatingAgency
-        ? coordinatingAgencyLabels[row.coordinatingAgency]
-        : missing,
+    width: '21rem',
+    cell: (row) => (
+      <span className="block max-w-84 wrap-anywhere whitespace-normal">
+        {agencyNames(row.coordinatingAgencies)}
+      </span>
+    ),
   },
   {
     id: 'guidelines',
     header: 'Số hướng dẫn',
-    cell: (row) => row.guidelineCount ?? missing,
+    cell: (row) => row.guidelineCount || 'Không',
   },
 ];
 
@@ -122,7 +134,7 @@ export function ReportList({
       cell: (row) => (
         <div className="flex items-center gap-1.5">
           {canWrite && (windowClosed || (!row.canEdit && !row.canDelete)) && (
-            <Badge className="bg-muted text-muted-foreground">Đã khóa</Badge>
+            <Badge>Đã khóa</Badge>
           )}
           <button
             type="button"
@@ -157,8 +169,8 @@ export function ReportList({
   ];
 
   return (
-    <div className="space-y-3">
-      <div className={filterPanel}>
+    <div className="flex h-full min-w-0 flex-col gap-3">
+      <div className={`${filterPanel} shrink-0`}>
         <DateRangeFilter range={filters} onChange={changeFilters} />
         <div className="flex flex-wrap items-end gap-3">
           <ReportSearch
@@ -192,7 +204,7 @@ export function ReportList({
             Không tải được danh sách đã báo cáo.
           </LoadError>
         ) : (
-          <div className="h-[52vh] min-h-80">
+          <div className="min-h-80 flex-1">
             <DataTable
               tableId="daily-report-reported"
               columns={columns}

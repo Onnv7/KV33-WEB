@@ -1,5 +1,9 @@
 import { Building2 } from 'lucide-react';
-import { facilityAppendixMap } from '@/shared/constants/enum.constant';
+import { Badge } from '@/shared/ui/badge';
+import {
+  facilityAppendixMap,
+  facilityAppendixTones,
+} from '@/shared/constants/enum.constant';
 import type { FacilityItemType } from '@/features/facility/types/facility-response.types';
 
 import { formatFacilityAddress } from '@/features/inspection/facility-address';
@@ -10,10 +14,15 @@ export function FacilitySummary({ facility }: { facility: FacilityItemType }) {
     { label: 'Địa chỉ', value: formatFacilityAddress(facility) },
     {
       label: 'Nhóm theo phụ lục',
-      value: facility.facilityAppendixList
-        ?.map((group) => facilityAppendixMap[group])
-        .filter(Boolean)
-        .join(', '),
+      value: facility.facilityAppendixList?.length ? (
+        <span className="flex flex-wrap gap-1">
+          {facility.facilityAppendixList.map((group) => (
+            <Badge key={group} tone={facilityAppendixTones[group]}>
+              {facilityAppendixMap[group] ?? group}
+            </Badge>
+          ))}
+        </span>
+      ) : undefined,
     },
     {
       label: 'Lĩnh vực / Ngành nghề',

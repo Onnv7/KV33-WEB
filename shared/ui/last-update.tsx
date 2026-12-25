@@ -17,8 +17,7 @@ export function LastUpdateInfo({
   value?: LastUpdate;
   inline?: boolean;
 }) {
-  if (!value?.by)
-    return <span className="text-muted-foreground">Chưa ghi nhận</span>;
+  if (!value?.by) return <span className="text-muted-foreground">Không</span>;
   return (
     <span
       className={inline ? 'inline-flex flex-wrap gap-x-2' : 'flex flex-col'}

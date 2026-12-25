@@ -106,7 +106,13 @@ function DailyReport({
   const windowClosed = !isAdmin && windowResource.data?.isOpen === false;
 
   return (
-    <section className="min-w-0 flex-1 space-y-3">
+    <section
+      className={
+        activeTab === 'summary'
+          ? 'min-w-0 space-y-3'
+          : 'flex h-full min-w-0 flex-col gap-3 [&>*]:shrink-0'
+      }
+    >
       <h1 className="text-2xl font-bold">Báo cáo ngày</h1>
       <WindowBar
         data={windowResource.data}
@@ -169,6 +175,7 @@ function DailyReport({
         role="tabpanel"
         aria-labelledby="report-tab-pending"
         hidden={activeTab !== 'pending'}
+        className="min-h-0 grow basis-0"
       >
         <PendingList
           list={pending}
@@ -183,6 +190,7 @@ function DailyReport({
         role="tabpanel"
         aria-labelledby="report-tab-reported"
         hidden={activeTab !== 'reported'}
+        className="min-h-0 grow basis-0"
       >
         <ReportList
           list={reported}

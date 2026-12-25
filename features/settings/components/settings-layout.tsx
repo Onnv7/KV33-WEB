@@ -12,6 +12,10 @@ const sections = [
     label: 'Báo cáo ngày',
     href: RouteConstant.dashboard.settings.dailyReport,
   },
+  {
+    label: 'Cơ quan phối hợp',
+    href: RouteConstant.dashboard.settings.agencies,
+  },
 ];
 
 export default function SettingsLayout({ children }: { children: ReactNode }) {

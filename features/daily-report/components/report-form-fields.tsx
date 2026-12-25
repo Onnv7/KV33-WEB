@@ -1,16 +1,16 @@
 import { facilityStatusOptions } from '@/shared/constants/enum.constant';
 import TextInput from '@/shared/ui/text-input';
-import {
-  coordinatingAgencyLabels,
-  type ReportFields,
-} from '../types/report.types';
+import { useResource } from '@/shared/hooks/use-resource';
+import { MultiSelect } from '@/shared/ui/multi-select';
+import { reportService } from '../report.service';
+import type { ReportAgency, ReportFields } from '../types/report.types';
+import { LoadError } from './report-controls';
 
 export type ReportDraft = Omit<
   ReportFields,
-  'facilityStatus' | 'coordinatingAgency' | 'guidelineCount'
+  'facilityStatus' | 'guidelineCount'
 > & {
   facilityStatus: string;
-  coordinatingAgency: string;
   guidelineCount: string;
 };
 
@@ -21,27 +21,39 @@ export function ReportFormFields({
   fields,
   update,
   min,
+  showInspectionDate,
+  inAppendix7,
+  savedAgencies,
   max,
 }: {
   fields: ReportDraft;
   update: <K extends keyof ReportDraft>(key: K, value: ReportDraft[K]) => void;
   min: string;
+  showInspectionDate: boolean;
+  inAppendix7: boolean;
+  savedAgencies?: ReportAgency[];
   max: string;
 }) {
+  const agencies = useResource('report-agencies', reportService.agencies);
+  const options = new Map(savedAgencies?.map(({ id, name }) => [id, name]));
+  for (const { id, name } of agencies.data ?? []) options.set(id, name);
+
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextInput
-          id="report-inspected-on"
-          variant="compact"
-          type="date"
-          label="Ngày kiểm tra"
-          required
-          min={min}
-          max={max}
-          value={fields.inspectedOn}
-          onChange={(event) => update('inspectedOn', event.target.value)}
-        />
+        {showInspectionDate && (
+          <TextInput
+            id="report-inspected-on"
+            variant="compact"
+            type="date"
+            label="Ngày kiểm tra thực tế"
+            required
+            min={min}
+            max={max}
+            value={fields.inspectedOn}
+            onChange={(event) => update('inspectedOn', event.target.value)}
+          />
+        )}
         <label className="font-medium">
           Trạng thái cơ sở
           <select
@@ -71,6 +83,11 @@ export function ReportFormFields({
             }
           />
           Thuộc diện mua bảo hiểm
+          {inAppendix7 && (
+            <span className="text-muted-foreground text-xs">
+              Tự tích theo Phụ lục VII
+            </span>
+          )}
         </label>
         {fields.insuranceRequired && (
           <label className="flex items-center gap-2">
@@ -84,23 +101,30 @@ export function ReportFormFields({
         )}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="font-medium">
-          Cơ quan phối hợp
-          <select
-            className={selectClass}
-            value={fields.coordinatingAgency}
-            onChange={(event) =>
-              update('coordinatingAgency', event.target.value)
-            }
-          >
-            <option value="">Không có</option>
-            {Object.entries(coordinatingAgencyLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="min-w-0 space-y-1.5 sm:col-span-2">
+          <p className="font-medium">Cơ quan phối hợp</p>
+          {agencies.loading && (
+            <p role="status" className="text-muted-foreground">
+              Đang tải cơ quan phối hợp…
+            </p>
+          )}
+          {agencies.error && (
+            <LoadError retry={agencies.retry}>
+              Không tải được cơ quan phối hợp.
+            </LoadError>
+          )}
+          <MultiSelect
+            aria-label="Cơ quan phối hợp"
+            inlinePopup
+            placeholder="Chọn cơ quan phối hợp"
+            options={Array.from(options, ([value, label]) => ({
+              value,
+              label,
+            }))}
+            value={fields.coordinatingAgencyIds}
+            onChange={(ids) => update('coordinatingAgencyIds', ids)}
+          />
+        </div>
         <TextInput
           id="report-guidelines"
           variant="compact"

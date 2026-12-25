@@ -1,3 +1,4 @@
+import type { BadgeTone } from '@/shared/ui/badge';
 import type {
   InspectionStatus,
   InspectionType,
@@ -8,6 +9,11 @@ export const inspectionTypeLabels: Record<InspectionType, string> = {
   UNSCHEDULED: 'Đột xuất',
 };
 
+export const inspectionTypeTones: Record<InspectionType, BadgeTone> = {
+  PERIODIC: 'sky',
+  UNSCHEDULED: 'violet',
+};
+
 export const inspectionStatusLabels: Record<InspectionStatus, string> = {
   UPCOMING: 'Sắp tới',
   DUE_TODAY: 'Hôm nay',
@@ -16,13 +22,15 @@ export const inspectionStatusLabels: Record<InspectionStatus, string> = {
   REPORTED: 'Đã báo cáo',
 };
 
-export const inspectionStatusBadgeClasses: Record<InspectionStatus, string> = {
-  UPCOMING: 'bg-sky-500/10 text-sky-700',
-  DUE_TODAY: 'bg-amber-500/10 text-amber-700',
-  OVERDUE: 'bg-red-500/10 text-red-700',
-  RESCHEDULED: 'bg-violet-500/10 text-violet-700',
-  REPORTED: 'bg-emerald-500/10 text-emerald-700',
+export const inspectionStatusTones: Record<InspectionStatus, BadgeTone> = {
+  UPCOMING: 'sky',
+  DUE_TODAY: 'amber',
+  OVERDUE: 'red',
+  RESCHEDULED: 'violet',
+  REPORTED: 'emerald',
 };
+
+export const lateBadgeTone: BadgeTone = 'amber';
 
 export const postponedBadgeLabel = 'Đã dời lịch';
 export const lateBadgeLabel = 'Báo bù';

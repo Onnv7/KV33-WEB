@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Search } from 'lucide-react';
+import { todayInVietnam } from '@/features/inspection/schedule-month';
 import type { Officer } from '@/features/account/account.api';
 import DropList from '@/shared/ui/drop-list';
 import TextInput from '@/shared/ui/text-input';
@@ -12,7 +13,6 @@ export const primaryButton =
   'bg-primary hover:bg-primary-hover inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-white transition disabled:opacity-50';
 export const filterPanel =
   'border-border bg-card space-y-3 rounded-xl border p-3';
-export const missing = 'Chưa ghi nhận';
 
 export function LoadError({
   retry,
@@ -126,6 +126,14 @@ export function DateRangeFilter({
   range: DateRange;
   onChange: (range: DateRange) => void;
 }) {
+  const today = todayInVietnam();
+  const presets = (Object.keys(rangeLabels) as RangePreset[]).map((preset) => ({
+    preset,
+    dates: dateRange(preset, today),
+  }));
+  const selected = presets.find(
+    ({ dates }) => dates.from === range.from && dates.to === range.to,
+  )?.preset;
   const id = useId();
   return (
     <div className="space-y-2">
@@ -145,12 +153,13 @@ export function DateRangeFilter({
           </div>
         ))}
         <div className="flex flex-wrap gap-1.5">
-          {(Object.keys(rangeLabels) as RangePreset[]).map((preset) => (
+          {presets.map(({ preset, dates }) => (
             <button
               key={preset}
               type="button"
-              onClick={() => onChange(dateRange(preset))}
-              className={secondaryButton}
+              onClick={() => onChange(dates)}
+              aria-pressed={selected === preset}
+              className={selected === preset ? primaryButton : secondaryButton}
             >
               {rangeLabels[preset]}
             </button>
@@ -163,21 +172,5 @@ export function DateRangeFilter({
         </p>
       )}
     </div>
-  );
-}
-
-export function Badge({
-  children,
-  className,
-}: {
-  children: string;
-  className: string;
-}) {
-  return (
-    <span
-      className={`inline-flex w-fit rounded-full px-2 py-0.5 text-xs font-medium ${className}`}
-    >
-      {children}
-    </span>
   );
 }

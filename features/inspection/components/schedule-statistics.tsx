@@ -9,6 +9,8 @@ import {
   Clock,
 } from 'lucide-react';
 import { useState, type ElementType } from 'react';
+import { badgeTones, type BadgeTone } from '@/shared/ui/badge';
+import { inspectionStatusTones, lateBadgeTone } from '../labels';
 import { formatNumber } from '@/shared/format-number';
 import type {
   InspectionCounters,
@@ -19,7 +21,7 @@ type StatItem = {
   key: keyof InspectionCounters;
   label: string;
   icon: ElementType;
-  toneClass: string;
+  tone: BadgeTone;
 };
 
 const STAT_ITEMS: StatItem[] = [
@@ -27,31 +29,31 @@ const STAT_ITEMS: StatItem[] = [
     key: 'registered',
     label: 'Đã đăng ký',
     icon: CalendarCheck,
-    toneClass: 'bg-sky-500/10 text-sky-700',
+    tone: inspectionStatusTones.UPCOMING,
   },
   {
     key: 'reported',
     label: 'Đã báo cáo',
     icon: CheckCircle2,
-    toneClass: 'bg-emerald-500/10 text-emerald-700',
+    tone: inspectionStatusTones.REPORTED,
   },
   {
     key: 'overdue',
     label: 'Quá hạn',
     icon: AlertTriangle,
-    toneClass: 'bg-red-500/10 text-red-700',
+    tone: inspectionStatusTones.OVERDUE,
   },
   {
     key: 'rescheduled',
     label: 'Đã dời lịch',
     icon: CalendarClock,
-    toneClass: 'bg-violet-500/10 text-violet-700',
+    tone: inspectionStatusTones.RESCHEDULED,
   },
   {
     key: 'late',
     label: 'Báo bù',
     icon: Clock,
-    toneClass: 'bg-amber-500/10 text-amber-700',
+    tone: lateBadgeTone,
   },
 ];
 
@@ -101,13 +103,13 @@ export function MonthStatistics({
     >
       <h2 className="mb-2 text-sm font-semibold">Thống kê {rangeLabel}</h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {STAT_ITEMS.map(({ key, label, icon: Icon, toneClass }) => (
+        {STAT_ITEMS.map(({ key, label, icon: Icon, tone }) => (
           <div
             key={key}
             className="border-border/70 bg-muted/30 flex min-w-0 items-center gap-2.5 rounded-lg border px-2.5 py-2"
           >
             <div
-              className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${toneClass}`}
+              className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${badgeTones[tone]}`}
             >
               <Icon size={16} aria-hidden />
             </div>

@@ -13,6 +13,7 @@ type ReportFacility = {
   pc07RecordCode: string | null;
   ownerType: OwnerType | null;
   group: 1 | 2 | null;
+  inAppendix7: boolean;
 };
 
 type Officer = { officerId: string; officerName: string };
@@ -26,23 +27,14 @@ export type PendingReport = Officer & {
   canReport: boolean;
 };
 
-export const coordinatingAgencyLabels = {
-  CONSTRUCTION: 'Sở Xây dựng',
-  INDUSTRY_AND_TRADE: 'Sở Công thương',
-  NATURAL_RESOURCES: 'Sở Tài nguyên và Môi trường',
-  AGRICULTURE: 'Sở Nông nghiệp và Môi trường',
-  INDUSTRIAL_ZONES: 'BQL KCN, KCX',
-  URBAN_INFRASTRUCTURE: 'Phòng Kinh tế hạ tầng đô thị',
-} as const;
-
-export type CoordinatingAgency = keyof typeof coordinatingAgencyLabels;
+export type ReportAgency = { id: string; name: string };
 
 export type ReportFields = {
   inspectedOn: string;
   facilityStatus: FacilityStatus;
   insuranceRequired: boolean;
   hasInsurance: boolean;
-  coordinatingAgency: CoordinatingAgency | null;
+  coordinatingAgencyIds: string[];
   guidelineCount: number;
   note: string;
 };
@@ -54,7 +46,7 @@ export type Report = PendingReport & {
   facilityStatus: FacilityStatus;
   insuranceRequired: boolean | null;
   hasInsurance: boolean | null;
-  coordinatingAgency: CoordinatingAgency | null;
+  coordinatingAgencies: ReportAgency[];
   guidelineCount: number | null;
   note: string | null;
   hasPenalty: boolean;
@@ -80,7 +72,7 @@ export type ReportSummary = OfficerCounts & {
   insuranceBought: number;
   insuranceMissing: number;
   byFacilityStatus: Partial<Record<FacilityStatus, number>>;
-  byAgency: Partial<Record<CoordinatingAgency, number>>;
+  byAgency: (ReportAgency & { visits: number })[];
   officers: (Officer & OfficerCounts)[];
 };
 

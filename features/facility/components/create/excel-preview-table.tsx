@@ -1,6 +1,10 @@
 import { AlertCircle, Trash2 } from 'lucide-react';
 
+import { Badge } from '@/shared/ui/badge';
 import {
+  ownerTypeTones,
+  facilityAppendixTones,
+  facilityStatusTones,
   ownerTypeMap,
   facilityAppendixMap,
   facilityStatusMap,
@@ -42,7 +46,6 @@ export function ExcelPreviewTable({
           Xóa dữ liệu
         </button>
       </div>
-
       <div className="max-h-[430px] overflow-auto">
         <table className="w-full min-w-[1450px] border-collapse text-left text-xs">
           <thead className="bg-muted/50 sticky top-0 z-10">
@@ -50,50 +53,39 @@ export function ExcelPreviewTable({
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Dòng Excel
               </th>
-
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Tên cơ sở
               </th>
-
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Chủ sở hữu
               </th>
-
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Mã PC07
               </th>
-
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Mã trung tâm
               </th>
-
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Khai báo CSDL
               </th>
-
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Cam kết truyền tin
               </th>
-
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Lắp đặt thiết bị truyền tin
               </th>
-
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Năm thành lập
               </th>
-
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Phân loại
               </th>
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Trạng thái cơ sở
               </th>
-
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Kiểm tra dữ liệu
               </th>
-
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Thao tác
               </th>
@@ -106,25 +98,24 @@ export function ExcelPreviewTable({
                 <td className="text-muted-foreground px-3 py-3">
                   {row.excelRow}
                 </td>
-
                 <td className="text-foreground max-w-[220px] truncate px-3 py-3 font-medium">
                   {row.data.name || '—'}
                 </td>
-
                 <td className="text-foreground px-3 py-3">
-                  {row.data.ownerType === undefined
-                    ? '—'
-                    : (ownerTypeMap[row.data.ownerType] ?? row.data.ownerType)}
+                  {row.data.ownerType === undefined ? (
+                    '—'
+                  ) : (
+                    <Badge tone={ownerTypeTones[row.data.ownerType]}>
+                      {ownerTypeMap[row.data.ownerType] ?? row.data.ownerType}
+                    </Badge>
+                  )}
                 </td>
-
                 <td className="text-foreground px-3 py-3">
                   {row.data.pc07RecordCode || '—'}
                 </td>
-
                 <td className="text-foreground px-3 py-3">
                   {row.data.commandCenter?.code || '—'}
                 </td>
-
                 <td className="text-foreground px-3 py-3">
                   {row.data.commandCenter.isDbDeclared === undefined
                     ? '—'
@@ -132,7 +123,6 @@ export function ExcelPreviewTable({
                       ? 'Có'
                       : 'Không'}
                 </td>
-
                 <td className="text-foreground px-3 py-3">
                   {row.data.commandCenter?.isTransmissionCommitted === undefined
                     ? '—'
@@ -140,7 +130,6 @@ export function ExcelPreviewTable({
                       ? 'Có'
                       : 'Không'}
                 </td>
-
                 <td className="text-foreground px-3 py-3">
                   {row.data.commandCenter?.hasInstalledTransmission ===
                   undefined
@@ -149,23 +138,34 @@ export function ExcelPreviewTable({
                       ? 'Có'
                       : 'Không'}
                 </td>
-
                 <td className="text-foreground px-3 py-3">
                   {Number.isFinite(row.data.establishedYear)
                     ? row.data.establishedYear
                     : '—'}
                 </td>
-
                 <td className="text-foreground px-3 py-3">
-                  {row.data.facilityAppendixList
-                    .map((item) => facilityAppendixMap[item])
-                    .filter(Boolean)
-                    .join(', ') || '—'}
+                  {row.data.facilityAppendixList.length ? (
+                    <div className="flex flex-wrap gap-1">
+                      {row.data.facilityAppendixList
+                        .filter((item) => facilityAppendixMap[item])
+                        .map((item) => (
+                          <Badge key={item} tone={facilityAppendixTones[item]}>
+                            {facilityAppendixMap[item]}
+                          </Badge>
+                        ))}
+                    </div>
+                  ) : (
+                    '—'
+                  )}
                 </td>
                 <td className="text-foreground px-3 py-3">
-                  {row.data.facilityStatus === undefined
-                    ? '—'
-                    : (facilityStatusMap[row.data.facilityStatus] ?? '—')}
+                  {row.data.facilityStatus === undefined ? (
+                    '—'
+                  ) : (
+                    <Badge tone={facilityStatusTones[row.data.facilityStatus]}>
+                      {facilityStatusMap[row.data.facilityStatus] ?? '—'}
+                    </Badge>
+                  )}
                 </td>
                 <td className="px-3 py-3">
                   {row.errors.length === 0 ? (
@@ -180,7 +180,6 @@ export function ExcelPreviewTable({
                     </span>
                   )}
                 </td>
-
                 <td className="px-3 py-3">
                   <button
                     type="button"
@@ -197,17 +196,14 @@ export function ExcelPreviewTable({
         </table>
       </div>
 
-      {/* Error details */}
       {invalidCount > 0 && (
         <div className="border-t border-red-200 bg-red-50/50 p-4">
           <div className="mb-3 flex items-center gap-2">
             <AlertCircle size={17} className="text-red-600" />
-
             <h4 className="text-sm font-semibold text-red-700">
               Chi tiết lỗi dữ liệu
             </h4>
           </div>
-
           <div className="max-h-[250px] space-y-3 overflow-y-auto">
             {rows
               .filter((row) => row.errors.length > 0)
@@ -220,7 +216,6 @@ export function ExcelPreviewTable({
                     Dòng Excel {row.excelRow}:{' '}
                     {row.data.name || 'Chưa có tên cơ sở'}
                   </p>
-
                   <ul className="mt-2 space-y-1">
                     {row.errors.map((message, index) => (
                       <li

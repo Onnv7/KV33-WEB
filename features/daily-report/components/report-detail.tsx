@@ -1,16 +1,71 @@
-import { inspectionTypeLabels } from '@/features/inspection/labels';
+import type { ReactNode } from 'react';
 import {
+  inspectionStatusTones,
+  inspectionTypeLabels,
+  inspectionTypeTones,
+  lateBadgeTone,
+} from '@/features/inspection/labels';
+import { useAuth } from '@/features/auth/context/use-auth';
+import {
+  FacilityAppendix,
+  Role,
+  facilityAppendixTones,
   facilityStatusMap,
+  facilityStatusTones,
   ownerTypeMap,
+  ownerTypeTones,
 } from '@/shared/constants/enum.constant';
+import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Modal } from '@/shared/ui/modal';
-import { reportDate, vietnamTime } from '../date-ranges';
-import { coordinatingAgencyLabels, type Report } from '../types/report.types';
-import { missing } from './report-controls';
+import {
+  hasDifferentInspectionDay,
+  reportDate,
+  vietnamTime,
+} from '../date-ranges';
+import { agencyNames, reportText, yesNo } from '../report-values';
+import type { Report } from '../types/report.types';
 
-export function yesNo(value: boolean | null) {
-  return value === null ? missing : value ? 'Có' : 'Không';
+function DetailSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="border-border overflow-hidden rounded-lg border">
+      <h3 className="bg-muted px-3 py-2 font-semibold">{title}</h3>
+      <dl className="divide-border divide-y">{children}</dl>
+    </section>
+  );
+}
+
+function DetailRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid gap-1 px-3 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 font-medium wrap-anywhere whitespace-pre-wrap">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+function BooleanBadge({
+  value,
+  tone = 'emerald',
+}: {
+  value: boolean | null;
+  tone?: BadgeTone;
+}) {
+  return <Badge tone={value ? tone : 'neutral'}>{yesNo(value)}</Badge>;
 }
 
 export function ReportDetail({
@@ -20,74 +75,108 @@ export function ReportDetail({
   row: Report;
   onClose: () => void;
 }) {
+  const { user } = useAuth();
   const { facility } = row;
-  const fields = [
-    ['Địa chỉ', facility.address],
-    ['Phường', facility.ward],
-    ['Mã hồ sơ PC07', facility.pc07RecordCode],
-    ['Loại chủ sở hữu', facility.ownerType && ownerTypeMap[facility.ownerType]],
-    [
-      'Nhóm',
-      facility.group === null
-        ? null
-        : facility.group === 1
-          ? 'Nhóm I'
-          : 'Nhóm II',
-    ],
-    ['Cán bộ', row.officerName],
-    ['Loại kiểm tra', inspectionTypeLabels[row.type]],
-    ['Ngày theo lịch', reportDate(row.scheduledOn)],
-    ['Ngày kiểm tra', reportDate(row.inspectedOn)],
-    [
-      'Ngày báo cáo',
-      row.reportedOn.length > 10
-        ? `${reportDate(row.reportedOn)} ${vietnamTime(new Date(row.reportedOn))}`
-        : reportDate(row.reportedOn),
-    ],
-    ['Đã dời lịch', yesNo(row.postponed)],
-    ['Báo bù', yesNo(row.late)],
-    ['Trạng thái cơ sở', facilityStatusMap[row.facilityStatus]],
-    ['Thuộc diện mua bảo hiểm', yesNo(row.insuranceRequired)],
-    ['Đã mua bảo hiểm', yesNo(row.hasInsurance)],
-    [
-      'Cơ quan phối hợp',
-      row.coordinatingAgency &&
-        coordinatingAgencyLabels[row.coordinatingAgency],
-    ],
-    ['Số hướng dẫn', row.guidelineCount],
-    ['Có xử phạt', yesNo(row.hasPenalty)],
-    ['Ghi chú', row.note],
-  ];
+  const group =
+    facility.group === 1
+      ? FacilityAppendix.APPENDIX_2_GROUP_1
+      : FacilityAppendix.APPENDIX_2_GROUP_2;
+  const reportedDate = reportDate(row.reportedOn);
   return (
     <Modal
       open
       title="Chi tiết báo cáo"
-      maxWidth="max-w-2xl"
+      maxWidth="max-w-3xl"
       fitContent
       onClose={onClose}
     >
-      <h3 className="font-semibold">{facility.name}</h3>
-      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-        {fields.map(([label, value]) => (
-          <div
-            key={label}
-            className={label === 'Ghi chú' ? 'sm:col-span-2' : undefined}
-          >
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="font-medium break-words whitespace-pre-wrap">
-              {value === '' ? missing : (value ?? missing)}
-            </dd>
-          </div>
-        ))}
-        {row.lastUpdate && (
-          <div className="sm:col-span-2">
-            <dt className="text-muted-foreground">Cập nhật lần cuối</dt>
-            <dd>
-              <LastUpdateInfo value={row.lastUpdate} inline />
-            </dd>
-          </div>
+      <div className="space-y-4 text-sm">
+        <DetailSection title="Cơ sở">
+          <DetailRow label="Tên cơ sở">{reportText(facility.name)}</DetailRow>
+          <DetailRow label="Địa chỉ">{reportText(facility.address)}</DetailRow>
+          <DetailRow label="Phường">{reportText(facility.ward)}</DetailRow>
+          <DetailRow label="Mã hồ sơ PC07">
+            {reportText(facility.pc07RecordCode)}
+          </DetailRow>
+          <DetailRow label="Loại chủ sở hữu">
+            {facility.ownerType ? (
+              <Badge tone={ownerTypeTones[facility.ownerType]}>
+                {ownerTypeMap[facility.ownerType]}
+              </Badge>
+            ) : (
+              'Không'
+            )}
+          </DetailRow>
+          <DetailRow label="Nhóm">
+            {facility.group ? (
+              <Badge tone={facilityAppendixTones[group]}>
+                {facility.group === 1 ? 'Nhóm I' : 'Nhóm II'}
+              </Badge>
+            ) : (
+              'Không'
+            )}
+          </DetailRow>
+        </DetailSection>
+        <DetailSection title="Lịch kiểm tra">
+          <DetailRow label="Cán bộ">{reportText(row.officerName)}</DetailRow>
+          <DetailRow label="Loại kiểm tra">
+            <Badge tone={inspectionTypeTones[row.type]}>
+              {inspectionTypeLabels[row.type]}
+            </Badge>
+          </DetailRow>
+          <DetailRow label="Ngày đăng ký kiểm tra">
+            {reportDate(row.scheduledOn)}
+          </DetailRow>
+          {row.postponed &&
+            hasDifferentInspectionDay(row.inspectedOn, row.scheduledOn) && (
+              <DetailRow label="Ngày kiểm tra thực tế">
+                {reportDate(row.inspectedOn)}
+              </DetailRow>
+            )}
+          <DetailRow label="Ngày báo cáo">
+            {row.reportedOn.length > 10
+              ? `${reportedDate} ${vietnamTime(new Date(row.reportedOn))}`
+              : reportedDate}
+          </DetailRow>
+          <DetailRow label="Dời lịch">
+            <BooleanBadge
+              value={row.postponed}
+              tone={inspectionStatusTones.RESCHEDULED}
+            />
+          </DetailRow>
+          <DetailRow label="Báo bù">
+            <BooleanBadge value={row.late} tone={lateBadgeTone} />
+          </DetailRow>
+        </DetailSection>
+        <DetailSection title="Kết quả">
+          <DetailRow label="Trạng thái cơ sở">
+            <Badge tone={facilityStatusTones[row.facilityStatus]}>
+              {facilityStatusMap[row.facilityStatus]}
+            </Badge>
+          </DetailRow>
+          <DetailRow label="Thuộc diện mua bảo hiểm">
+            <BooleanBadge value={row.insuranceRequired} tone="sky" />
+          </DetailRow>
+          <DetailRow label="Đã mua bảo hiểm">
+            <BooleanBadge value={row.hasInsurance} />
+          </DetailRow>
+          <DetailRow label="Cơ quan phối hợp">
+            {agencyNames(row.coordinatingAgencies)}
+          </DetailRow>
+          <DetailRow label="Số hướng dẫn">
+            {row.guidelineCount || 'Không'}
+          </DetailRow>
+          <DetailRow label="Có xử phạt">
+            <BooleanBadge value={row.hasPenalty} tone="red" />
+          </DetailRow>
+          <DetailRow label="Ghi chú">{reportText(row.note)}</DetailRow>
+        </DetailSection>
+        {user?.role === Role.ADMIN && row.lastUpdate && (
+          <p className="text-muted-foreground text-xs">
+            Cập nhật lần cuối · <LastUpdateInfo value={row.lastUpdate} inline />
+          </p>
         )}
-      </dl>
+      </div>
     </Modal>
   );
 }

@@ -14,6 +14,8 @@ type MultiSelectProps<T extends string = string> = {
   options: MultiSelectOption<T>[];
   placeholder?: string;
   className?: string;
+  inlinePopup?: boolean;
+  'aria-label'?: string;
 };
 
 export function MultiSelect<T extends string = string>({
@@ -22,6 +24,8 @@ export function MultiSelect<T extends string = string>({
   options,
   placeholder,
   className,
+  inlinePopup = false,
+  'aria-label': ariaLabel,
 }: MultiSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -65,11 +69,12 @@ export function MultiSelect<T extends string = string>({
     .map((option) => option.label);
 
   return (
-    <div ref={dropdownRef} className={`relative ${className}`}>
+    <div ref={dropdownRef} className={`relative ${className ?? ''}`}>
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        aria-label={ariaLabel}
         aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
         className={`bg-background flex h-10 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left text-sm transition outline-none ${
           open
             ? 'border-primary ring-primary/10 ring-2'
@@ -121,7 +126,9 @@ export function MultiSelect<T extends string = string>({
       </button>
 
       {open && (
-        <div className="border-border bg-card absolute top-full left-0 z-50 mt-2 w-full min-w-[220px] overflow-hidden rounded-xl border p-1.5 shadow-xl">
+        <div
+          className={`border-border bg-card mt-2 w-full overflow-hidden rounded-xl border p-1.5 ${inlinePopup ? '' : 'absolute top-full left-0 z-50 min-w-[220px] shadow-xl'}`}
+        >
           <div className="max-h-64 overflow-y-auto">
             {options.length === 0 ? (
               <p className="text-muted-foreground px-3 py-4 text-center text-sm">

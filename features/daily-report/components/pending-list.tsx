@@ -1,14 +1,16 @@
+import { Badge } from '@/shared/ui/badge';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
 import {
-  inspectionStatusBadgeClasses,
+  inspectionStatusTones,
   inspectionTypeLabels,
+  inspectionTypeTones,
 } from '@/features/inspection/labels';
 import { daysBetween, reportDate } from '../date-ranges';
+import { reportText } from '../report-values';
 import type { useReportPage } from '../hooks/use-report-page';
 import type { PendingFilter, PendingReport } from '../types/report.types';
 import {
-  Badge,
   filterPanel,
   LoadError,
   OfficerFilter,
@@ -19,16 +21,12 @@ import {
 
 function PendingBadge({ row }: { row: PendingReport }) {
   if (row.postponed)
-    return (
-      <Badge className={inspectionStatusBadgeClasses.RESCHEDULED}>Đã dời</Badge>
-    );
+    return <Badge tone={inspectionStatusTones.RESCHEDULED}>Đã dời</Badge>;
   const days = daysBetween(row.scheduledOn, todayInVietnam());
   return days > 0 ? (
-    <Badge
-      className={inspectionStatusBadgeClasses.OVERDUE}
-    >{`Quá hạn ${days} ngày`}</Badge>
+    <Badge tone={inspectionStatusTones.OVERDUE}>{`Quá hạn ${days} ngày`}</Badge>
   ) : (
-    <Badge className={inspectionStatusBadgeClasses.DUE_TODAY}>Hôm nay</Badge>
+    <Badge tone={inspectionStatusTones.DUE_TODAY}>Hôm nay</Badge>
   );
 }
 
@@ -48,7 +46,7 @@ export function PendingList({
   const columns: ColumnDef<PendingReport>[] = [
     {
       id: 'scheduled',
-      header: 'Ngày theo lịch',
+      header: 'Ngày đăng ký kiểm tra',
       cell: (row) => reportDate(row.scheduledOn),
     },
     {
@@ -57,18 +55,26 @@ export function PendingList({
       width: '20rem',
       cell: ({ facility }) => (
         <div className="whitespace-normal">
-          <p className="font-medium">{facility.name}</p>
-          {facility.address && (
-            <p className="text-muted-foreground text-xs">{facility.address}</p>
-          )}
+          <p className="font-medium">{reportText(facility.name)}</p>
+          <p className="text-muted-foreground text-xs">
+            {reportText(facility.address)}
+          </p>
         </div>
       ),
     },
-    { id: 'officer', header: 'Cán bộ', accessorKey: 'officerName' },
+    {
+      id: 'officer',
+      header: 'Cán bộ',
+      cell: (row) => reportText(row.officerName),
+    },
     {
       id: 'type',
       header: 'Loại kiểm tra',
-      cell: (row) => inspectionTypeLabels[row.type],
+      cell: (row) => (
+        <Badge tone={inspectionTypeTones[row.type]}>
+          {inspectionTypeLabels[row.type]}
+        </Badge>
+      ),
     },
     {
       id: 'status',
@@ -104,8 +110,8 @@ export function PendingList({
         ),
     });
   return (
-    <div className="space-y-3">
-      <div className={filterPanel}>
+    <div className="flex h-full min-w-0 flex-col gap-3">
+      <div className={`${filterPanel} shrink-0`}>
         <div className="flex flex-wrap items-end gap-3">
           <ReportSearch
             onSearch={(keyword) =>
@@ -126,7 +132,7 @@ export function PendingList({
           Không tải được lịch chưa báo cáo.
         </LoadError>
       ) : (
-        <div className="h-[52vh] min-h-80">
+        <div className="min-h-80 flex-1">
           <DataTable
             tableId="daily-report-pending"
             columns={columns}

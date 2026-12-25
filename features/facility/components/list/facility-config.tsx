@@ -1,6 +1,13 @@
 import { Pencil, Eye } from 'lucide-react';
 import { ColumnDef } from '@/shared/ui/data-table';
-import { facilityRecordStatusMap } from '@/shared/constants/enum.constant';
+import { Badge } from '@/shared/ui/badge';
+import {
+  facilityRecordStatusMap,
+  facilityRecordStatusTones,
+  ownerTypeMap,
+  ownerTypeTones,
+  OwnerType,
+} from '@/shared/constants/enum.constant';
 import { FacilityInRowType } from '@/features/facility/types/facility.types';
 
 import { commonDetailColumns } from './facility-detail-columns';
@@ -11,11 +18,13 @@ const nameColumn: ColumnDef<FacilityInRowType> = {
   cell: (row) => (
     <div className="w-full min-w-[220px] text-left">
       <p className="text-foreground font-semibold">{row.name}</p>
-      <p className="text-muted-foreground mt-1 text-xs">
-        {row.ownerType === 'ORGANIZATION'
-          ? 'Tổ chức'
-          : 'Cá nhân / Hộ kinh doanh'}
-      </p>
+      <div className="mt-1">
+        <Badge tone={ownerTypeTones[row.ownerType]}>
+          {row.ownerType !== OwnerType.ORGANIZATION
+            ? 'Cá nhân / Hộ kinh doanh'
+            : ownerTypeMap[row.ownerType]}
+        </Badge>
+      </div>
     </div>
   ),
 };
@@ -26,17 +35,9 @@ const recordStatusColumn: ColumnDef<FacilityInRowType> = {
   align: 'center',
   width: '150px',
   cell: (row) => (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
-        row.facilityRecordStatus === 'ACTIVE'
-          ? 'bg-blue-500/10 text-cyan-600 dark:bg-cyan-500/20 dark:text-cyan-400'
-          : row.facilityRecordStatus === 'NEW'
-            ? 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400'
-            : 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400'
-      }`}
-    >
+    <Badge tone={facilityRecordStatusTones[row.facilityRecordStatus]}>
       {facilityRecordStatusMap[row.facilityRecordStatus] ?? 'Không xác định'}
-    </span>
+    </Badge>
   ),
 };
 
