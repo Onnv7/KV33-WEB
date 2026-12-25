@@ -1,5 +1,5 @@
 import React from "react";
-import GuestGuard from "../../components/auth/guard/guest-guard";
+import GuestGuard from "@/features/auth/components/guest-guard";
 
 export default function GuestLayout({
   children,

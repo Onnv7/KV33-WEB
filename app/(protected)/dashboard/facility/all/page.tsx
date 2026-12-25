@@ -1,6 +1,6 @@
 'use client';
 
-import { FacilityListView } from '../_component/facility-list-view';
+import { FacilityListView } from '@/features/facility/components/list/facility-list-view';
 
 export default function FacilityPage() {
   return <FacilityListView scope="all" />;

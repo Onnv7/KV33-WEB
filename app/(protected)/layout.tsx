@@ -1,5 +1,5 @@
-import AuthGuard from '../../components/auth/guard/auth-guard';
-import { AppDataProvider } from '../../lib/hooks/useContext/app-data/app-data-provider';
+import AuthGuard from '@/features/auth/components/auth-guard';
+import { AppDataProvider } from '@/features/dashboard/context/app-data-provider';
 
 export default function ProtectedLayout({
   children,

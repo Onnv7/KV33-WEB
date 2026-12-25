@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { ToastProvider } from "../lib/hooks/useContext/toast/toast-provider";
-import { AuthProvider } from "../lib/hooks/useContext/auth/auth-provider";
+import { ToastProvider } from "@/shared/toast/toast-provider";
+import { AuthProvider } from "@/features/auth/context/auth-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

@@ -4,8 +4,8 @@ import {
   Menu,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import DashboardSidebar from "../../../components/dashboard/dashboard-sidebar";
-import { useAuth } from "../../../lib/hooks/useContext/auth/use-auth";
+import DashboardSidebar from "@/features/dashboard/components/dashboard-sidebar";
+import { useAuth } from "@/features/auth/context/use-auth";
 
 export default function DashboardLayout({
   children,
