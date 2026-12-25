@@ -24,3 +24,9 @@ Put domain code in `features/<name>/`. Add its route or layout under `app/`
 and have that entry point compose the feature screen. Put domain-neutral
 utilities and UI in `shared/`. Pass data or callbacks from the composing
 component if a direct feature import would create a cycle.
+
+## Code style
+
+- Do not write comments; use clear English names instead.
+- Vietnamese appears only in text shown to users.
+- Each account has exactly one role.

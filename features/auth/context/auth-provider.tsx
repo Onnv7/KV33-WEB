@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       accountId,
       firstName: profile.firstName,
       lastName: profile.lastName,
-      roles: profile.roles,
+      role: profile.role,
     });
 
     setIsAuthenticated(true);
@@ -74,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         accountId: accountId,
         firstName: profile.firstName,
         lastName: profile.lastName,
-        roles: profile.roles,
+        role: profile.role,
       });
       setIsAuthenticated(true);
       setIsLoading(false);

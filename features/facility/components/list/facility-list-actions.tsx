@@ -11,7 +11,6 @@ export function FacilityListActions({
   model: ReturnType<typeof useFacilityList>;
 }) {
   const {
-    isMine,
     isAdmin,
     canDelete,
     batches,
@@ -33,6 +32,7 @@ export function FacilityListActions({
     reloadFacilities,
     isBatchOpen,
     canModify,
+    canCreate,
     accountId,
     scope,
   } = model;
@@ -100,7 +100,7 @@ export function FacilityListActions({
             </>
           ))}
 
-        {isMine && (
+        {canCreate && (
           <>
             <button
               type="button"

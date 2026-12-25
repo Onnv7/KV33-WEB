@@ -16,7 +16,7 @@ type PageState = {
 export function useBatchManagement() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const toast = useToast();
-  const isAdmin = user?.roles.includes(Role.ADMIN) ?? false;
+  const isAdmin = user?.role === Role.ADMIN;
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);

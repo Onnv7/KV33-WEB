@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Role } from '@/shared/constants/enum.constant';
+import { Role, roleLabels } from '@/shared/constants/enum.constant';
 
 interface DashboardSidebarProps {
-  roles: string[];
+  role: Role | null;
   activeMenu: string;
   setActiveMenu: (menu: string) => void;
   sidebarOpen: boolean;
@@ -15,7 +15,7 @@ interface DashboardSidebarProps {
 
 import { getDashboardMenu } from './dashboard-menu';
 export default function DashboardSidebar({
-  roles,
+  role,
   setActiveMenu,
   sidebarOpen,
   setSidebarOpen,
@@ -25,7 +25,7 @@ export default function DashboardSidebar({
   const [expandedMenu, setExpandedMenu] = useState<string | null>(
     'Quản lý cơ sở',
   );
-  const menuItems = getDashboardMenu(roles);
+  const menuItems = getDashboardMenu(role);
   return (
     <aside
       className={`${
@@ -170,26 +170,13 @@ export default function DashboardSidebar({
       <div className="border-t border-[var(--color-border)] p-4">
         <div className="flex items-center gap-3">
           <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold">
-            {roles.includes(Role.ADMIN) ? 'A' : 'U'}
+            {role === Role.ADMIN ? 'A' : 'U'}
           </div>
 
           {sidebarOpen && (
             <div className="min-w-0 flex-1">
               <p className="text-foreground truncate text-sm font-semibold">
-                {roles.includes(Role.ADMIN)
-                  ? 'Quản trị viên'
-                  : roles.includes(Role.LEADER)
-                    ? 'Đội trưởng'
-                    : roles.includes(Role.DEPUTY)
-                      ? 'Đội phó'
-                      : roles.includes(Role.INSPECTION_OFFICER)
-                        ? 'Cán bộ kiểm tra'
-                        : roles.includes(Role.FIREFIGHTING_OFFICER)
-                          ? 'Cán bộ PCCC'
-                          : 'Người dùng'}
-              </p>
-              <p className="text-muted-foreground text-xs">
-                {roles.join(', ')}
+                {role ? roleLabels[role] : 'Người dùng'}
               </p>
             </div>
           )}

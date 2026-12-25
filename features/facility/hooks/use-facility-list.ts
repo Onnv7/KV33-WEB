@@ -24,8 +24,9 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
   const toast = useToast();
 
   const isMine = scope === 'mine';
-  const isAdmin = user?.roles.includes(Role.ADMIN) ?? false;
+  const isAdmin = user?.role === Role.ADMIN;
   const canDelete = isMine || isAdmin;
+  const canCreate = isMine && user?.role === Role.INSPECTION_OFFICER;
 
   const [isFilterExpanded, setIsFilterExpanded] = useState(false);
   const [batches, setBatches] = useState<BatchType[]>([]);
@@ -194,6 +195,7 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
     isMine,
     isAdmin,
     canDelete,
+    canCreate,
     isFilterExpanded,
     setIsFilterExpanded,
     batches,

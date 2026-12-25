@@ -59,7 +59,7 @@ export function ViewFacilityModal({
   batchId,
 }: ViewFacilityModalProps) {
   const { user } = useAuth();
-  const isAdmin = user?.roles.includes(Role.ADMIN);
+  const isAdmin = user?.role === Role.ADMIN;
   const { warning } = useToast();
 
   const [facility, setFacility] = useState<

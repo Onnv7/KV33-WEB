@@ -27,7 +27,7 @@ export default function DashboardLayout({
     <div className="flex h-dvh overflow-hidden bg-slate-50 text-slate-800">
       {/* Sidebar */}
       <DashboardSidebar
-        roles={user?.roles || []}
+        role={user?.role ?? null}
         activeMenu={activeMenu}
         setActiveMenu={setActiveMenu}
         sidebarOpen={sidebarOpen}

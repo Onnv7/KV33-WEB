@@ -6,6 +6,14 @@ export enum Role {
   FIREFIGHTING_OFFICER = 'FIREFIGHTING_OFFICER_ROLE',
 }
 
+export const roleLabels: Record<Role, string> = {
+  [Role.ADMIN]: 'Quản trị viên',
+  [Role.LEADER]: 'Đội trưởng',
+  [Role.DEPUTY]: 'Đội phó',
+  [Role.INSPECTION_OFFICER]: 'Cán bộ kiểm tra',
+  [Role.FIREFIGHTING_OFFICER]: 'Cán bộ PCCC',
+};
+
 export enum OwnerType {
   INDIVIDUAL = 'INDIVIDUAL',
   ORGANIZATION = 'ORGANIZATION',

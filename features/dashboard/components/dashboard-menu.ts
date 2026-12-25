@@ -19,7 +19,7 @@ type MenuItem = {
   }[];
 };
 
-export function getDashboardMenu(roles: string[]) {
+export function getDashboardMenu(role: Role | null) {
   const menuItems: MenuItem[] = [
     {
       label: 'Quản lý cơ sở',
@@ -54,7 +54,7 @@ export function getDashboardMenu(roles: string[]) {
       icon: CalendarCheck,
       href: RouteConstant.dashboard.inspection,
     },
-    ...(roles.includes(Role.ADMIN)
+    ...(role === Role.ADMIN
       ? [
           {
             label: 'Quản lý đợt',

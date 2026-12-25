@@ -24,13 +24,13 @@ type FormState =
 export function useInspectionSchedule() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const toast = useToast();
-  const roles = user?.roles ?? [];
+  const role = user?.role;
   const accountId = user?.accountId ?? '';
-  const isAdmin = roles.includes(Role.ADMIN);
+  const isAdmin = role === Role.ADMIN;
   const isLeaderOrDeputy =
-    roles.includes(Role.LEADER) || roles.includes(Role.DEPUTY);
+    role === Role.LEADER || role === Role.DEPUTY;
   const isManager = isAdmin || isLeaderOrDeputy;
-  const canAct = isAdmin || roles.includes(Role.INSPECTION_OFFICER);
+  const canAct = isAdmin || role === Role.INSPECTION_OFFICER;
   const canViewStatistics = isManager || canAct;
 
   const [currentMonth] = useState<StatMonth>(() =>
