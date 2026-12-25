@@ -1,99 +1,161 @@
 'use client';
 
-import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { facilityApi } from '@/api/facility.api';
-import { inspectionApi, type InspectionType } from '@/api/inspection.api';
-import { SUB_ERROR_CODE_MAP } from '@/lib/constant/toast.constant';
-import type { FacilityItemType } from '@/lib/features/facility/types/facility-response.types';
-import { AppError } from '@/lib/error/app-error';
+import { type FormEvent, useRef, useState } from 'react';
 import DropList from '@/components/ui/drop-list';
 import { FieldTitleForm } from '@/components/ui/field-title-form';
 import { Modal } from '@/components/ui/modal';
 import { SectionTitleForm } from '@/components/ui/section-title-form';
 import TextInput from '@/components/ui/text-input';
-import { FacilitySummary } from './facility-summary';
-import { inspectionTypeLabels } from './labels';
+import { SUB_ERROR_CODE_MAP } from '@/lib/constant/toast.constant';
+import { AppError } from '@/lib/error/app-error';
+import type { FacilityItemType } from '@/lib/features/facility/types/facility-response.types';
+import {
+  buildUpdatePayload,
+  inspectionService,
+} from '@/lib/features/inspection/inspection.service';
+import type {
+  InspectionOfficer,
+  InspectionSchedule,
+  InspectionType,
+  RegistrationBatch,
+} from '@/lib/features/inspection/inspection.types';
+import { FacilityPicker } from './facility-picker';
+import { inspectionTypeOptions, isInspectionType } from './labels';
 
-const pageSize = 10;
-const inspectionTypeOptions = Object.entries(inspectionTypeLabels).map(
-  ([value, label]) => ({ value, label }),
-);
 const secondaryButton =
   'border-border text-muted-foreground hover:bg-muted rounded-lg border px-3 py-1.5 text-sm font-medium disabled:opacity-50';
 
-export function RegistrationForm({
-  batchId,
-  batchName,
-  onRegistered,
-  onClose,
-}: {
-  batchId: string;
-  batchName: string;
-  onRegistered: () => void;
+type RegistrationFormProps = {
+  mode: 'create' | 'edit';
+  batch: RegistrationBatch | null;
+  isAdmin: boolean;
+  accountId: string;
+  officers: InspectionOfficer[];
+  officersError?: boolean;
+  onRetryOfficers?: () => void;
+  initialSchedule?: InspectionSchedule;
+  onSaved: (date: string, mode: 'create' | 'edit') => void;
   onClose: () => void;
-}) {
-  const [lookup, setLookup] = useState({ keyword: '', page: 1 });
-  const [result, setResult] = useState<{
-    facilityList: FacilityItemType[];
-    totalPages: number;
-  }>();
-  const [lookupFailed, setLookupFailed] = useState(false);
-  const [selected, setSelected] = useState<FacilityItemType>();
-  const [date, setDate] = useState('');
-  const [type, setType] = useState<InspectionType>('PERIODIC');
-  const [note, setNote] = useState('');
+};
+
+export function RegistrationForm({
+  mode,
+  batch,
+  isAdmin,
+  accountId,
+  officers,
+  officersError,
+  onRetryOfficers,
+  initialSchedule,
+  onSaved,
+  onClose,
+}: RegistrationFormProps) {
+  const isEdit = mode === 'edit';
+  const isReported = isEdit && initialSchedule?.inspectionStatus === 'REPORTED';
+
+  const [selectedFacility, setSelectedFacility] = useState<FacilityItemType>();
+  const [facilityId, setFacilityId] = useState(
+    initialSchedule?.facility.id ?? '',
+  );
+  const [officerId, setOfficerId] = useState(
+    isEdit ? (initialSchedule?.accountId ?? '') : '',
+  );
+  const [date, setDate] = useState(initialSchedule?.inspectionDay ?? '');
+  const [type, setType] = useState<InspectionType>(
+    initialSchedule?.type ?? 'PERIODIC',
+  );
+  const [note, setNote] = useState(initialSchedule?.registrationNote ?? '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const submitInProgress = useRef(false);
-  const today = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-  }).format(new Date());
 
-  useEffect(() => {
-    let active = true;
-    const timer = setTimeout(async () => {
-      try {
-        const data = await facilityApi.getAllFacilityList({
-          batchId,
-          page: lookup.page,
-          pageSize,
-          key: lookup.keyword.trim(),
-        });
-        if (active) setResult(data);
-      } catch {
-        if (active) setLookupFailed(true);
-      }
-    }, 250);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [batchId, lookup]);
+  const officerLabel =
+    officers.find((officer) => officer.id === officerId)?.fullName ??
+    (officerId === initialSchedule?.accountId
+      ? initialSchedule?.officerName
+      : undefined);
 
-  function loadFacilities(keyword: string, page = 1) {
-    setResult(undefined);
-    setLookupFailed(false);
-    setLookup({ keyword, page });
+  function getErrorMessage(err: unknown, fallback: string) {
+    return (
+      (err instanceof AppError
+        ? SUB_ERROR_CODE_MAP[err.subErrorCode]
+        : undefined) ?? fallback
+    );
   }
 
-  async function register(event: FormEvent<HTMLFormElement>) {
+  function handleFacilitySelect(picked: FacilityItemType) {
+    setSelectedFacility(picked);
+    setFacilityId(picked.id);
+    if (isAdmin && !isReported) {
+      setOfficerId(picked.managementOfficerId ?? '');
+    }
+    if (error) setError('');
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitInProgress.current) return;
-    if (!selected || !date || date < today) {
-      setError('Chọn cơ sở và nhập ngày kiểm tra từ hôm nay trở đi.');
+    if (!facilityId || !date || (isAdmin && !isReported && !officerId)) {
+      setError(
+        isAdmin && !isReported
+          ? 'Vui lòng chọn cơ sở, cán bộ phụ trách và ngày kiểm tra.'
+          : 'Vui lòng chọn cơ sở và nhập ngày kiểm tra.',
+      );
       return;
     }
+
+    if (isEdit && initialSchedule) {
+      const payload = buildUpdatePayload(
+        initialSchedule,
+        {
+          accountId: isAdmin ? officerId : undefined,
+          facilityId,
+          date,
+          type,
+          note,
+        },
+        isAdmin,
+      );
+      if (Object.keys(payload).length === 0) {
+        onClose();
+        return;
+      }
+      submitInProgress.current = true;
+      setSaving(true);
+      setError('');
+      try {
+        await inspectionService.update(initialSchedule.id, payload);
+        onSaved(date, 'edit');
+      } catch (err) {
+        setError(
+          getErrorMessage(
+            err,
+            'Không thể cập nhật lịch kiểm tra. Vui lòng thử lại.',
+          ),
+        );
+      } finally {
+        submitInProgress.current = false;
+        setSaving(false);
+      }
+      return;
+    }
+
     submitInProgress.current = true;
     setSaving(true);
     setError('');
     try {
-      await inspectionApi.register(type, selected.id, date, note.trim());
-      onRegistered();
+      await inspectionService.register({
+        type,
+        ...(isAdmin ? { accountId: officerId } : {}),
+        inspectionRegisterList: [{ facilityId, date, note: note.trim() }],
+      });
+      onSaved(date, 'create');
     } catch (err) {
       setError(
-        (err instanceof AppError
-          ? SUB_ERROR_CODE_MAP[err.subErrorCode]
-          : undefined) ?? 'Không thể đăng ký lịch kiểm tra. Vui lòng thử lại.',
+        getErrorMessage(
+          err,
+          'Không thể đăng ký lịch kiểm tra. Vui lòng thử lại.',
+        ),
       );
     } finally {
       submitInProgress.current = false;
@@ -104,93 +166,72 @@ export function RegistrationForm({
   return (
     <Modal
       open
-      title="Đăng ký lịch kiểm tra"
+      title={isEdit ? 'Cập nhật lịch kiểm tra' : 'Đăng ký lịch kiểm tra'}
       onClose={() => {
         if (!submitInProgress.current) onClose();
       }}
       maxWidth="max-w-2xl"
       showCloseButton={!saving}
     >
-      <form className="space-y-4" onSubmit={register}>
+      <form className="space-y-4" onSubmit={handleSubmit}>
         <fieldset disabled={saving} className="min-w-0 space-y-4">
-          <div className="space-y-2">
-            <FieldTitleForm
-              label="Cơ sở kiểm tra"
-              htmlFor="inspection-facility"
-              required
-            >
-              <DropList
-                id="inspection-facility"
-                disabled={saving}
-                value={selected?.id ?? ''}
-                selectedLabel={selected?.name}
-                placeholder="Chọn cơ sở trong đợt hiện tại"
-                options={(result?.facilityList ?? []).map((facility) => ({
-                  value: facility.id,
-                  label: [facility.name, facility.pc07RecordCode]
-                    .filter(Boolean)
-                    .join(' · '),
-                }))}
-                onChange={(id) =>
-                  setSelected(
-                    result?.facilityList.find((facility) => facility.id === id),
-                  )
-                }
-                remoteSearch={{
-                  placeholder: 'Tìm theo tên cơ sở hoặc mã PC07',
-                  onChange: loadFacilities,
-                  message: lookupFailed
-                    ? 'Không thể tải danh sách cơ sở.'
-                    : result
-                      ? 'Không tìm thấy cơ sở phù hợp.'
-                      : 'Đang tải cơ sở…',
-                  footer: lookupFailed ? (
-                    <div className="flex justify-end px-1 pb-1">
-                      <button
-                        type="button"
-                        className={secondaryButton}
-                        onClick={() =>
-                          loadFacilities(lookup.keyword, lookup.page)
-                        }
-                      >
-                        Thử lại
-                      </button>
-                    </div>
-                  ) : result && result.totalPages > 1 ? (
-                    <div className="border-border flex items-center justify-between gap-2 border-t px-1 pt-1.5 text-xs">
-                      <button
-                        type="button"
-                        className={secondaryButton}
-                        disabled={lookup.page <= 1}
-                        onClick={() =>
-                          loadFacilities(lookup.keyword, lookup.page - 1)
-                        }
-                      >
-                        Trước
-                      </button>
-                      <span className="text-muted-foreground">
-                        {lookup.page}/{result.totalPages}
-                      </span>
-                      <button
-                        type="button"
-                        className={secondaryButton}
-                        disabled={lookup.page >= result.totalPages}
-                        onClick={() =>
-                          loadFacilities(lookup.keyword, lookup.page + 1)
-                        }
-                      >
-                        Sau
-                      </button>
-                    </div>
-                  ) : undefined,
-                }}
-              />
-            </FieldTitleForm>
-            <p className="text-muted-foreground text-xs">
-              Đợt đang mở · {batchName}
+          <FacilityPicker
+            batch={batch}
+            isAdmin={isAdmin}
+            accountId={accountId}
+            disabled={saving}
+            isReported={isReported}
+            facilityId={facilityId}
+            selectedFacility={selectedFacility}
+            initialFacility={isEdit ? initialSchedule?.facility : undefined}
+            onSelect={handleFacilitySelect}
+          />
+
+          {isAdmin && (
+            <div className="space-y-1.5">
+              <FieldTitleForm
+                label="Cán bộ phụ trách"
+                htmlFor="inspection-officer"
+                required
+              >
+                <DropList
+                  id="inspection-officer"
+                  disabled={saving || isReported}
+                  value={officerId}
+                  selectedLabel={officerLabel}
+                  placeholder="Chọn cán bộ phụ trách"
+                  options={officers.map((officer) => ({
+                    value: officer.id,
+                    label: officer.fullName,
+                  }))}
+                  onChange={(value) => {
+                    setOfficerId(value);
+                    if (error) setError('');
+                  }}
+                />
+              </FieldTitleForm>
+              {officersError && onRetryOfficers && !isReported && (
+                <p className="text-destructive flex items-center gap-2 text-xs">
+                  Không thể tải danh sách cán bộ.
+                  <button
+                    type="button"
+                    onClick={onRetryOfficers}
+                    className="underline"
+                  >
+                    Thử lại
+                  </button>
+                </p>
+              )}
+            </div>
+          )}
+
+          {isReported && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              Lịch đã báo cáo nên không thể thay đổi cơ sở và cán bộ phụ trách.
+              Chỉ có thể sửa ngày, loại kiểm tra và ghi chú.
             </p>
-            {selected && <FacilitySummary facility={selected} />}
-          </div>
+          )}
+
           <SectionTitleForm title="Thông tin lịch kiểm tra">
             <div className="grid min-w-0 gap-3 sm:grid-cols-2">
               <FieldTitleForm
@@ -203,7 +244,6 @@ export function RegistrationForm({
                   variant="compact"
                   type="date"
                   required
-                  min={today}
                   value={date}
                   onChange={(event) => setDate(event.target.value)}
                 />
@@ -219,7 +259,9 @@ export function RegistrationForm({
                   showSearch={false}
                   value={type}
                   options={inspectionTypeOptions}
-                  onChange={(value) => setType(value as InspectionType)}
+                  onChange={(value) => {
+                    if (isInspectionType(value)) setType(value);
+                  }}
                 />
               </FieldTitleForm>
               <div className="sm:col-span-2">
@@ -254,10 +296,16 @@ export function RegistrationForm({
           </button>
           <button
             type="submit"
-            disabled={saving || !selected}
+            disabled={
+              saving || !facilityId || (isAdmin && !isReported && !officerId)
+            }
             className="bg-primary hover:bg-primary-hover rounded-lg px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
           >
-            {saving ? 'Đang lưu…' : 'Lưu lịch kiểm tra'}
+            {saving
+              ? 'Đang lưu…'
+              : isEdit
+                ? 'Lưu thay đổi'
+                : 'Lưu lịch kiểm tra'}
           </button>
         </div>
       </form>

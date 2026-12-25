@@ -1,229 +1,281 @@
 'use client';
 
-import { CalendarPlus, Search } from 'lucide-react';
-import { type FormEvent, useEffect, useState } from 'react';
+import { CalendarPlus } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ConfirmModal } from '@/components/ui/confirm-modal';
+import { DataTable } from '@/components/ui/data-table';
+import { Role } from '@/lib/constant/enum.constant';
+import { inspectionService } from '@/lib/features/inspection/inspection.service';
+import type {
+  InspectionSchedule,
+  InspectionStatus,
+} from '@/lib/features/inspection/inspection.types';
 import {
-  inspectionApi,
-  type InspectionSchedule,
-  type RegistrationBatch,
-} from '@/api/inspection.api';
-import { DataTable, type ColumnDef } from '@/components/ui/data-table';
-import TextInput from '@/components/ui/text-input';
-import { formatFacilityAddress } from './facility-summary';
+  currentStatMonth,
+  formatIsoDateVi,
+  formatStatMonth,
+  formatStatMonthRange,
+  isSameStatMonth,
+  statMonthRange,
+  todayInVietnam,
+  type StatMonth,
+} from '@/lib/features/inspection/schedule-month';
 import { useAuth } from '@/lib/hooks/useContext/auth/use-auth';
-import { inspectionStatusLabels, inspectionTypeLabels } from './labels';
+import { useToast } from '@/lib/hooks/useContext/toast/use-toast';
+import { getInspectionColumns } from './columns';
+import { ScheduleFilters } from './filters';
+import { MonthStatistics } from './month-statistics';
 import { RegistrationForm } from './registration-form';
+import { useResource } from './use-resource';
 
-const buttonClass =
-  'border-border text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-10 shrink-0 items-center justify-center rounded-lg border px-3 text-sm font-medium disabled:opacity-50';
-
-const columns: ColumnDef<InspectionSchedule>[] = [
-  {
-    id: 'date',
-    header: 'Ngày kiểm tra',
-    width: '130px',
-    cell: (item) => (
-      <span className="whitespace-nowrap tabular-nums">
-        {item.inspectionDay?.split('-').reverse().join('/') ?? '—'}
-      </span>
-    ),
-  },
-  {
-    id: 'facility',
-    header: 'Cơ sở',
-    width: '260px',
-    cell: ({ facility }) => (
-      <>
-        <p className="font-medium">{facility.name}</p>
-        <p className="text-muted-foreground text-xs">
-          {formatFacilityAddress(facility)}
-        </p>
-      </>
-    ),
-  },
-  {
-    id: 'type',
-    header: 'Loại kiểm tra',
-    width: '135px',
-    cell: (item) => inspectionTypeLabels[item.type] ?? '—',
-  },
-  {
-    id: 'status',
-    header: 'Trạng thái',
-    width: '135px',
-    cell: (item) =>
-      item.inspectionStatus
-        ? inspectionStatusLabels[item.inspectionStatus]
-        : '—',
-  },
-  {
-    id: 'note',
-    header: 'Ghi chú',
-    width: '240px',
-    cell: (item) => (
-      <p className="wrap-anywhere whitespace-pre-line">
-        {item.registrationNote || '—'}
-      </p>
-    ),
-  },
-];
+type FormState =
+  { mode: 'create' } | { mode: 'edit'; schedule: InspectionSchedule };
 
 export default function InspectionSchedulePage() {
-  const { user } = useAuth();
-  const accountId = user?.accountId;
-  const [activeBatch, setActiveBatch] = useState<RegistrationBatch | null>();
-  const [batchError, setBatchError] = useState(false);
-  const [batchAttempt, setBatchAttempt] = useState(0);
-  const [showRegistration, setShowRegistration] = useState(false);
-  const [result, setResult] =
-    useState<Awaited<ReturnType<typeof inspectionApi.listMine>>>();
-  const [listError, setListError] = useState(false);
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const toast = useToast();
+  const roles = user?.roles ?? [];
+  const accountId = user?.accountId ?? '';
+  const isAdmin = roles.includes(Role.ADMIN);
+  const isLeaderOrDeputy =
+    roles.includes(Role.LEADER) || roles.includes(Role.DEPUTY);
+  const isManager = isAdmin || isLeaderOrDeputy;
+  const canAct = isAdmin || roles.includes(Role.INSPECTION_OFFICER);
+  const canViewStatistics = isManager || canAct;
+
+  const [currentMonth] = useState<StatMonth>(() =>
+    currentStatMonth(todayInVietnam()),
+  );
+  const [month, setMonth] = useState<StatMonth>(currentMonth);
+  const [officerFilter, setOfficerFilter] = useState('');
+  const [statusList, setStatusList] = useState<InspectionStatus[]>([]);
   const [query, setQuery] = useState('');
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [refresh, setRefresh] = useState(0);
-  const [saved, setSaved] = useState(false);
 
-  useEffect(() => {
-    if (!accountId) return;
-    let active = true;
-    inspectionApi
-      .getRegistrationBatch()
-      .then((batch) => {
-        if (active) setActiveBatch(batch);
-      })
-      .catch(() => {
-        if (active) setBatchError(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [accountId, batchAttempt]);
+  const [formState, setFormState] = useState<FormState | null>(null);
+  const [deleting, setDeleting] = useState<InspectionSchedule | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const deleteInProgress = useRef(false);
 
-  useEffect(() => {
-    if (!accountId) return;
-    let active = true;
-    inspectionApi
-      .listMine(page, pageSize, keyword)
-      .then((data) => {
-        if (active) setResult(data);
-      })
-      .catch(() => {
-        if (active) setListError(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [accountId, keyword, page, pageSize, refresh]);
+  const range = statMonthRange(month);
+  const activeOfficer = isManager ? officerFilter || undefined : undefined;
+  const statusKey = [...statusList].sort().join(',');
 
-  function reloadSchedules() {
-    setResult(undefined);
-    setListError(false);
+  const batchResource = useResource(
+    !isAuthLoading && accountId && canAct ? `batch::${accountId}` : null,
+    () => inspectionService.getRegistrationBatch(),
+  );
+
+  const officersResource = useResource(
+    !isAuthLoading && accountId && isManager ? `officers::${accountId}` : null,
+    () => inspectionService.getOfficers(),
+  );
+
+  const statsKey =
+    !isAuthLoading && accountId && canViewStatistics
+      ? `stats::${accountId}::${isManager}::${range.from}::${range.to}::${activeOfficer ?? ''}::${refresh}`
+      : null;
+  const statsResource = useResource(statsKey, () =>
+    inspectionService.getStatistics({
+      from: range.from,
+      to: range.to,
+      accountId: activeOfficer,
+    }),
+  );
+
+  const listKey =
+    !isAuthLoading && accountId
+      ? `list::${accountId}::${isManager}::${range.from}::${range.to}::${page}::${pageSize}::${keyword}::${activeOfficer ?? ''}::${statusKey}::${refresh}`
+      : null;
+  const listResource = useResource(
+    listKey,
+    () =>
+      inspectionService.listSchedules({
+        isManager,
+        page,
+        pageSize,
+        key: keyword,
+        from: range.from,
+        to: range.to,
+        statusList,
+        accountId: activeOfficer,
+      }),
+    {
+      onSuccess: (data) => {
+        if (data.facilityList.length === 0 && page > 1) {
+          setPage((current) => (current > 1 ? current - 1 : current));
+        }
+      },
+    },
+  );
+
+  const activeBatch = batchResource.data;
+  const hasActiveFilters = Boolean(
+    keyword || statusList.length > 0 || (isManager && officerFilter),
+  );
+
+  function handleSaved(savedDate: string, mode: 'create' | 'edit') {
+    setFormState(null);
+    const savedMonth = currentStatMonth(savedDate);
+    const isOutside = !isSameStatMonth(savedMonth, month);
+    const title =
+      mode === 'create'
+        ? 'Đã đăng ký lịch kiểm tra'
+        : 'Đã cập nhật lịch kiểm tra';
+    const message = isOutside
+      ? `Lịch ngày ${formatIsoDateVi(savedDate)} thuộc ${formatStatMonth(savedMonth)} (${formatStatMonthRange(savedMonth)}), ngoài tháng đang xem.`
+      : `Lịch ngày ${formatIsoDateVi(savedDate)} đã được lưu.`;
+
+    if (isOutside) {
+      toast.info({ title, message, duration: 6000 });
+    } else {
+      toast.success({ title, message });
+    }
+    if (mode === 'create') setPage(1);
     setRefresh((current) => current + 1);
   }
 
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setKeyword(query.trim());
-    reloadSchedules();
+  async function handleConfirmDelete() {
+    if (!deleting || deleteInProgress.current) return;
+    deleteInProgress.current = true;
+    setIsDeleting(true);
+    try {
+      await inspectionService.remove(deleting.id);
+      const shouldStepBack =
+        listResource.data?.facilityList.length === 1 && page > 1;
+      toast.success({
+        title: 'Đã xóa lịch kiểm tra',
+        message: `Đã xóa lịch kiểm tra ${deleting.facility.name}.`,
+      });
+      setDeleting(null);
+      if (shouldStepBack) setPage((current) => current - 1);
+      setRefresh((current) => current + 1);
+    } catch {
+      // axiosAuth đã hiện thông báo lỗi.
+    } finally {
+      deleteInProgress.current = false;
+      setIsDeleting(false);
+    }
   }
 
-  function onRegistered() {
-    setShowRegistration(false);
-    setSaved(true);
-    setPage(1);
-    setKeyword('');
-    setQuery('');
-    reloadSchedules();
-  }
+  if (isAuthLoading) return null;
+
+  const columns = getInspectionColumns({
+    isManager,
+    showActions: canAct,
+    isDeleting,
+    onEdit: (schedule) => setFormState({ mode: 'edit', schedule }),
+    onDelete: (schedule) => setDeleting(schedule),
+  });
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold tracking-tight">
-          Lịch kiểm tra của tôi
+        <h1 className="text-foreground text-xl font-bold tracking-tight">
+          {isManager ? 'Đăng ký lịch kiểm tra' : 'Lịch kiểm tra của tôi'}
         </h1>
-        <button
-          type="button"
-          disabled={!activeBatch}
-          onClick={() => {
-            setSaved(false);
-            setShowRegistration(true);
-          }}
-          className="bg-primary hover:bg-primary-hover inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-white transition disabled:opacity-50"
-        >
-          <CalendarPlus size={16} aria-hidden /> Đăng ký lịch kiểm tra
-        </button>
-      </header>
-      {batchError && (
-        <p
-          role="alert"
-          className="text-destructive flex items-center gap-2 text-sm"
-        >
-          Không thể tải thông tin đợt.
+        {canAct && (
           <button
             type="button"
-            className={buttonClass}
-            onClick={() => {
-              setBatchError(false);
-              setBatchAttempt((attempt) => attempt + 1);
-            }}
+            disabled={!activeBatch}
+            title={
+              activeBatch === null
+                ? 'Cần có đợt đang mở để đăng ký lịch kiểm tra'
+                : undefined
+            }
+            onClick={() => setFormState({ mode: 'create' })}
+            className="bg-primary hover:bg-primary-hover inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <CalendarPlus size={16} aria-hidden />
+            Đăng ký lịch kiểm tra
+          </button>
+        )}
+      </header>
+
+      {canAct && batchResource.error && (
+        <p
+          role="alert"
+          className="text-destructive flex shrink-0 items-center gap-2 text-sm"
+        >
+          Không thể tải thông tin đợt đang mở.
+          <button
+            type="button"
+            onClick={batchResource.retry}
+            className="border-border text-foreground hover:bg-muted inline-flex h-8 items-center rounded-lg border px-3 text-xs font-medium transition"
           >
             Thử lại
           </button>
         </p>
       )}
-      {activeBatch === null && (
-        <p className="text-muted-foreground text-sm">
-          Cần có đợt đang mở để đăng ký lịch kiểm tra.
+
+      {canAct && activeBatch === null && (
+        <p className="text-muted-foreground shrink-0 text-sm">
+          Cần có đợt đang mở để đăng ký lịch kiểm tra. Danh sách vẫn dùng bình
+          thường.
         </p>
       )}
-      {saved && (
-        <p
-          role="status"
-          className="rounded-md bg-green-50 px-3 py-2 text-sm font-medium text-green-800"
-        >
-          Đã đăng ký lịch kiểm tra.
-        </p>
-      )}
-      {showRegistration && activeBatch && (
-        <RegistrationForm
-          batchId={activeBatch.id}
-          batchName={activeBatch.name}
-          onRegistered={onRegistered}
-          onClose={() => setShowRegistration(false)}
+
+      {canViewStatistics && (
+        <MonthStatistics
+          month={month}
+          data={statsResource.data}
+          loading={statsResource.loading}
+          error={statsResource.error}
+          onRetry={statsResource.retry}
+          showOfficerBreakdown={isManager && !officerFilter}
         />
       )}
-      <form
-        onSubmit={search}
-        className="border-border bg-card flex shrink-0 items-center gap-2 rounded-xl border p-2"
-      >
-        <div className="min-w-0 flex-1 sm:max-w-96">
-          <TextInput
-            variant="compact"
-            aria-label="Tìm trong lịch đã đăng ký"
-            leftIcon={<Search size={16} aria-hidden />}
-            placeholder="Tìm theo cơ sở hoặc mã PC07"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
-        <button type="submit" className={buttonClass}>
-          Tìm kiếm
-        </button>
-      </form>
-      {listError ? (
+
+      <ScheduleFilters
+        month={month}
+        currentMonth={currentMonth}
+        onMonthChange={(nextMonth) => {
+          setMonth(nextMonth);
+          setPage(1);
+        }}
+        isManager={isManager}
+        officers={officersResource.data ?? []}
+        officersError={officersResource.error}
+        onRetryOfficers={officersResource.retry}
+        officerId={officerFilter}
+        onOfficerChange={(nextId) => {
+          setOfficerFilter(nextId);
+          setPage(1);
+        }}
+        statusList={statusList}
+        onStatusChange={(nextStatuses) => {
+          setStatusList(nextStatuses);
+          setPage(1);
+        }}
+        query={query}
+        onQueryChange={setQuery}
+        hasActiveFilters={hasActiveFilters}
+        onSearchSubmit={() => {
+          setKeyword(query.trim());
+          setPage(1);
+        }}
+        onResetFilters={() => {
+          setQuery('');
+          setKeyword('');
+          setStatusList([]);
+          setOfficerFilter('');
+          setPage(1);
+        }}
+      />
+
+      {listResource.error ? (
         <div
           role="alert"
-          className="border-border bg-card text-destructive flex items-center gap-2 rounded-xl border p-3 text-sm"
+          className="border-border bg-card text-destructive flex shrink-0 items-center gap-2 rounded-xl border p-3 text-sm"
         >
           Không thể tải lịch kiểm tra.
           <button
             type="button"
-            className={buttonClass}
-            onClick={reloadSchedules}
+            onClick={listResource.retry}
+            className="border-border text-foreground hover:bg-muted inline-flex h-8 items-center rounded-lg border px-3 text-xs font-medium transition"
           >
             Thử lại
           </button>
@@ -231,34 +283,66 @@ export default function InspectionSchedulePage() {
       ) : (
         <div className="min-h-96 min-w-0 flex-1">
           <DataTable
-            tableId="inspection-schedules"
+            tableId={
+              isManager
+                ? 'inspection-schedules-manager'
+                : 'inspection-schedules-mine'
+            }
             columns={columns}
-            data={result?.facilityList ?? []}
+            data={listResource.data?.facilityList ?? []}
             getRowId={(row) => row.id}
-            loading={!result}
+            loading={listResource.loading}
             emptyMessage={
-              keyword
-                ? 'Không tìm thấy lịch phù hợp.'
-                : 'Bạn chưa đăng ký lịch kiểm tra nào.'
+              hasActiveFilters
+                ? 'Không tìm thấy lịch kiểm tra phù hợp.'
+                : `Chưa có lịch kiểm tra nào trong ${formatStatMonth(month)}.`
             }
             pagination={{
               page,
               pageSize,
-              totalItems: result?.totalItems ?? 0,
-              onPageChange: (nextPage) => {
-                setPage(nextPage);
-                setResult(undefined);
-              },
+              totalItems: listResource.data?.totalItems ?? 0,
+              onPageChange: setPage,
               onPageSizeChange: (nextSize) => {
                 if (pageSize === nextSize) return;
                 setPageSize(nextSize);
                 setPage(1);
-                setResult(undefined);
               },
             }}
           />
         </div>
       )}
+
+      {formState && (formState.mode === 'edit' || activeBatch) && (
+        <RegistrationForm
+          mode={formState.mode}
+          batch={activeBatch ?? null}
+          isAdmin={isAdmin}
+          accountId={accountId}
+          officers={officersResource.data ?? []}
+          officersError={officersResource.error}
+          onRetryOfficers={officersResource.retry}
+          initialSchedule={
+            formState.mode === 'edit' ? formState.schedule : undefined
+          }
+          onSaved={handleSaved}
+          onClose={() => setFormState(null)}
+        />
+      )}
+
+      <ConfirmModal
+        open={Boolean(deleting)}
+        title="Xóa lịch kiểm tra"
+        confirmLabel="Xóa lịch"
+        loadingLabel="Đang xóa..."
+        isLoading={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleting(null)}
+      >
+        Bạn có chắc chắn muốn xóa lịch kiểm tra cơ sở{' '}
+        <strong>{deleting?.facility.name}</strong> ngày{' '}
+        <strong>{formatIsoDateVi(deleting?.inspectionDay ?? null)}</strong>{' '}
+        không?
+      </ConfirmModal>
     </div>
   );
 }

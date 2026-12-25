@@ -39,6 +39,7 @@ export type FacilityItemType = {
   };
   editedBy: string;
   managementOfficer: string;
+  managementOfficerId: string | null;
   canDelete: boolean;
 };
 export type GetAllFacilityResponse = {
