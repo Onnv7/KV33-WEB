@@ -14,6 +14,7 @@ function mapBatch(
     status: batch.status,
     createdAt: batch.createdAt,
     updatedAt: batch.updatedAt,
+    lastUpdate: batch.lastUpdate,
     facilityCount: batch.facilityCount,
   };
 }

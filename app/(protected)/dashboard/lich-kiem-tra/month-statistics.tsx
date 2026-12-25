@@ -13,10 +13,6 @@ import type {
   InspectionCounters,
   InspectionStatistics,
 } from '@/lib/features/inspection/inspection.types';
-import {
-  formatStatMonth,
-  type StatMonth,
-} from '@/lib/features/inspection/schedule-month';
 
 type StatItem = {
   key: keyof InspectionCounters;
@@ -63,7 +59,7 @@ function formatCount(value: number) {
 }
 
 type MonthStatisticsProps = {
-  month: StatMonth;
+  rangeLabel: string;
   data?: InspectionStatistics;
   loading: boolean;
   error: boolean;
@@ -72,7 +68,7 @@ type MonthStatisticsProps = {
 };
 
 export function MonthStatistics({
-  month,
+  rangeLabel,
   data,
   loading,
   error,
@@ -87,7 +83,7 @@ export function MonthStatistics({
         role="alert"
         className="border-border bg-card text-destructive flex shrink-0 flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm"
       >
-        <span>Không thể tải số liệu {formatStatMonth(month)}.</span>
+        <span>Không thể tải số liệu {rangeLabel}.</span>
         <button
           type="button"
           onClick={onRetry}
@@ -103,9 +99,10 @@ export function MonthStatistics({
 
   return (
     <section
-      aria-label={`Số liệu ${formatStatMonth(month)}`}
+      aria-label={`Số liệu ${rangeLabel}`}
       className="border-border bg-card shrink-0 rounded-xl border p-2.5"
     >
+      <h2 className="mb-2 text-sm font-semibold">Thống kê {rangeLabel}</h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {STAT_ITEMS.map(({ key, label, icon: Icon, toneClass }) => (
           <div

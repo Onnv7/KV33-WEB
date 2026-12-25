@@ -2,15 +2,7 @@ import { Building2 } from 'lucide-react';
 import { facilityAppendixMap } from '@/lib/constant/enum.constant';
 import type { FacilityItemType } from '@/lib/features/facility/types/facility-response.types';
 
-export function formatFacilityAddress(facility: {
-  streetName?: string;
-  neighborhood?: string;
-  ward?: string;
-}) {
-  return [facility.streetName, facility.neighborhood, facility.ward]
-    .filter(Boolean)
-    .join(', ');
-}
+import { formatFacilityAddress } from '@/lib/features/inspection/facility-address';
 
 export function FacilitySummary({ facility }: { facility: FacilityItemType }) {
   const details = [

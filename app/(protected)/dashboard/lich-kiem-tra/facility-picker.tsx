@@ -2,7 +2,7 @@
 
 import { Building2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { facilityApi } from '@/api/facility.api';
+import { inspectionService } from '@/lib/features/inspection/inspection.service';
 import DropList from '@/components/ui/drop-list';
 import { FieldTitleForm } from '@/components/ui/field-title-form';
 import type { FacilityItemType } from '@/lib/features/facility/types/facility-response.types';
@@ -10,7 +10,8 @@ import type {
   InspectionFacility,
   RegistrationBatch,
 } from '@/lib/features/inspection/inspection.types';
-import { FacilitySummary, formatFacilityAddress } from './facility-summary';
+import { formatFacilityAddress } from '@/lib/features/inspection/facility-address';
+import { FacilitySummary } from './facility-summary';
 
 const PAGE_SIZE = 10;
 const secondaryButton =
@@ -45,7 +46,7 @@ export function FacilityPicker({
   onSelect,
 }: FacilityPickerProps) {
   const batchId = batch?.id ?? null;
-  const canPick = batchId !== null && !isReported;
+  const canPick = batchId !== null && !!accountId && !isReported;
   const [lookup, setLookup] = useState({ keyword: '', page: 1, attempt: 0 });
   const [lookupState, setLookupState] = useState<LookupState>();
 
@@ -64,10 +65,8 @@ export function FacilityPicker({
       key: lookup.keyword.trim(),
     };
     const timer = setTimeout(() => {
-      const request = isAdmin
-        ? facilityApi.getAllFacilityList(params)
-        : facilityApi.getMyFacilityList(params, accountId);
-      request
+      inspectionService
+        .listFacilities(params, accountId)
         .then((data) => {
           if (active) {
             setLookupState({ key: lookupKey, result: data, failed: false });
@@ -111,7 +110,9 @@ export function FacilityPicker({
           disabled={disabled || !canPick}
           value={facilityId}
           selectedLabel={label}
-          placeholder="Chọn cơ sở trong đợt hiện tại"
+          placeholder={
+            accountId ? 'Chọn cơ sở trong đợt hiện tại' : 'Chọn cán bộ trước'
+          }
           options={(result?.facilityList ?? []).map((facility) => ({
             value: facility.id,
             label: [facility.name, facility.pc07RecordCode]

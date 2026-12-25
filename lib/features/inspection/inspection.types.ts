@@ -1,3 +1,6 @@
+import type { LastUpdate } from '@/lib/types/last-update';
+import type { FacilityStatus } from '@/lib/constant/enum.constant';
+
 export type InspectionType = 'PERIODIC' | 'UNSCHEDULED';
 
 export type InspectionStatus =
@@ -16,6 +19,7 @@ export type InspectionOfficer = {
 export type InspectionFacility = {
   id: string;
   name: string;
+  pc07RecordCode: string | null;
   streetName?: string;
   neighborhood?: string;
   ward?: string;
@@ -34,6 +38,14 @@ export type InspectionSchedule = {
   registrationNote: string | null;
   inspectionDay: string | null;
   inspectionStatus: InspectionStatus;
+  lastUpdate?: LastUpdate;
+  result: {
+    inspectedOn: string | null;
+    facilityStatus: FacilityStatus;
+    hasInsurance: boolean;
+    guidelineCount: number;
+    note: string | null;
+  } | null;
 };
 
 export type InspectionScheduleList = {
@@ -88,4 +100,24 @@ export type UpdateInspectionPayload = {
   date?: string;
   type?: InspectionType;
   note?: string;
+};
+
+export type ImportEntry = {
+  facilityId: string;
+  date: string;
+  type: InspectionType;
+  note?: string;
+};
+
+export type ImportResult = {
+  created: number;
+  errors: {
+    index: number;
+    reason:
+      | 'unmanaged'
+      | 'facility-unavailable'
+      | 'duplicate'
+      | 'invalid-date'
+      | 'officer-unavailable';
+  }[];
 };

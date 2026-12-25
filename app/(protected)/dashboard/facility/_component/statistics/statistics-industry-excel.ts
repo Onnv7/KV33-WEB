@@ -1,7 +1,7 @@
 import {
   styleExportSheet,
   downloadExcelWorkbook,
-} from '../export/excel-export';
+} from '@/lib/features/excel/excel-export';
 import * as ExcelJS from 'exceljs';
 import type { IndustryStatisticType } from '../../../../../../lib/features/industry/types/industry.types';
 import {

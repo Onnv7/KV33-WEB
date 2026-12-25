@@ -1,3 +1,4 @@
+import type { LastUpdate } from '@/lib/types/last-update';
 import {
   FacilityAppendix,
   FacilityRecordStatus,
@@ -6,7 +7,6 @@ import {
   OwnerType,
 } from '../../../constant/enum.constant';
 
-export type FacilityInViewType = {};
 export type FacilityInRowType = {
   id: string;
   name: string;
@@ -39,7 +39,7 @@ export type FacilityInRowType = {
     id: string;
     name: string;
   };
-  editedBy: string;
+  lastUpdate?: LastUpdate;
   managementOfficer: string;
   canDelete: boolean;
 };
@@ -84,5 +84,3 @@ export interface IndustryFieldType {
     code: string;
   }[];
 }
-
-export interface SelectedFieldType {}

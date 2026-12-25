@@ -1,3 +1,4 @@
+import type { LastUpdate } from '@/lib/types/last-update';
 import { BatchStatus } from '../../../constant/enum.constant';
 
 export interface GetAllBatchListResponse {
@@ -9,6 +10,7 @@ export interface GetAllBatchListResponse {
     status: BatchStatus;
     createdAt: string;
     updatedAt: string;
+    lastUpdate?: LastUpdate;
     facilityCount: number;
   }[];
 }

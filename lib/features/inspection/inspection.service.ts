@@ -1,3 +1,7 @@
+import {
+  facilityApi,
+  type FacilityListParams,
+} from '../../../api/facility.api';
 import { inspectionApi } from '../../../api/inspection.api';
 import type {
   InspectionSchedule,
@@ -12,6 +16,13 @@ export type ScheduleListOptions = InspectionScheduleQuery & {
 };
 
 export const inspectionService = {
+  importSchedules: inspectionApi.importSchedules,
+
+  listFacilities: (params: FacilityListParams, officerId?: string) =>
+    officerId
+      ? facilityApi.getMyFacilityList(params, officerId)
+      : facilityApi.getAllFacilityList(params),
+
   getRegistrationBatch: () => inspectionApi.getRegistrationBatch(),
 
   listSchedules: ({ isManager, accountId, ...query }: ScheduleListOptions) =>

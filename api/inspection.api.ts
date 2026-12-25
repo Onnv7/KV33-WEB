@@ -1,6 +1,8 @@
 import { axiosAuth } from '../lib/axios/auth';
 import { ApiPath } from '../lib/constant/api.constant';
 import type {
+  ImportEntry,
+  ImportResult,
   InspectionOfficer,
   InspectionScheduleList,
   InspectionScheduleQuery,
@@ -91,6 +93,14 @@ export const inspectionApi = {
   async getOfficers() {
     const { data } = await axiosAuth.get<ApiResponse<InspectionOfficer[]>>(
       `${ApiPath.INSPECTION}/officers`,
+    );
+    return data.data;
+  },
+
+  async importSchedules(entries: ImportEntry[], dryRun: boolean) {
+    const { data } = await axiosAuth.post<ApiResponse<ImportResult>>(
+      `${ApiPath.INSPECTION}/import`,
+      { dryRun, entries },
     );
     return data.data;
   },

@@ -20,7 +20,10 @@ import type {
   RegistrationBatch,
 } from '@/lib/features/inspection/inspection.types';
 import { FacilityPicker } from './facility-picker';
-import { inspectionTypeOptions, isInspectionType } from './labels';
+import {
+  inspectionTypeOptions,
+  isInspectionType,
+} from '@/lib/features/inspection/labels';
 
 const secondaryButton =
   'border-border text-muted-foreground hover:bg-muted rounded-lg border px-3 py-1.5 text-sm font-medium disabled:opacity-50';
@@ -86,9 +89,6 @@ export function RegistrationForm({
   function handleFacilitySelect(picked: FacilityItemType) {
     setSelectedFacility(picked);
     setFacilityId(picked.id);
-    if (isAdmin && !isReported) {
-      setOfficerId(picked.managementOfficerId ?? '');
-    }
     if (error) setError('');
   }
 
@@ -98,7 +98,7 @@ export function RegistrationForm({
     if (!facilityId || !date || (isAdmin && !isReported && !officerId)) {
       setError(
         isAdmin && !isReported
-          ? 'Vui lòng chọn cơ sở, cán bộ phụ trách và ngày kiểm tra.'
+          ? 'Vui lòng chọn cán bộ phụ trách, cơ sở và ngày kiểm tra.'
           : 'Vui lòng chọn cơ sở và nhập ngày kiểm tra.',
       );
       return;
@@ -175,18 +175,6 @@ export function RegistrationForm({
     >
       <form className="space-y-4" onSubmit={handleSubmit}>
         <fieldset disabled={saving} className="min-w-0 space-y-4">
-          <FacilityPicker
-            batch={batch}
-            isAdmin={isAdmin}
-            accountId={accountId}
-            disabled={saving}
-            isReported={isReported}
-            facilityId={facilityId}
-            selectedFacility={selectedFacility}
-            initialFacility={isEdit ? initialSchedule?.facility : undefined}
-            onSelect={handleFacilitySelect}
-          />
-
           {isAdmin && (
             <div className="space-y-1.5">
               <FieldTitleForm
@@ -205,6 +193,9 @@ export function RegistrationForm({
                     label: officer.fullName,
                   }))}
                   onChange={(value) => {
+                    if (value === officerId) return;
+                    setSelectedFacility(undefined);
+                    setFacilityId('');
                     setOfficerId(value);
                     if (error) setError('');
                   }}
@@ -224,6 +215,23 @@ export function RegistrationForm({
               )}
             </div>
           )}
+
+          <FacilityPicker
+            batch={batch}
+            isAdmin={isAdmin}
+            key={isAdmin ? officerId : accountId}
+            accountId={isAdmin ? officerId : accountId}
+            disabled={saving}
+            isReported={isReported}
+            facilityId={facilityId}
+            selectedFacility={selectedFacility}
+            initialFacility={
+              isEdit && facilityId === initialSchedule?.facility.id
+                ? initialSchedule?.facility
+                : undefined
+            }
+            onSelect={handleFacilitySelect}
+          />
 
           {isReported && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">

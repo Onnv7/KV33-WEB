@@ -1,6 +1,6 @@
 import * as ExcelJS from 'exceljs';
 import { facilityExportHeaders } from './facility-export-data';
-import { downloadExcelWorkbook, styleExportSheet } from './excel-export';
+import { downloadExcelWorkbook, styleExportSheet } from '@/lib/features/excel/excel-export';
 
 export async function downloadFacilityExcel(
   rows: (string | number)[][],

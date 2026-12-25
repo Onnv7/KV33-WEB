@@ -1,23 +1,26 @@
+import { LastUpdateInfo } from '@/components/ui/last-update';
 import { Pencil, Trash2 } from 'lucide-react';
 import type { ColumnDef } from '@/components/ui/data-table';
 import type { InspectionSchedule } from '@/lib/features/inspection/inspection.types';
 import { formatIsoDateVi } from '@/lib/features/inspection/schedule-month';
-import { formatFacilityAddress } from './facility-summary';
+import { formatFacilityAddress } from '@/lib/features/inspection/facility-address';
 import {
   inspectionStatusBadgeClasses,
   inspectionStatusLabels,
   inspectionTypeLabels,
   lateBadgeLabel,
   postponedBadgeLabel,
-} from './labels';
+} from '@/lib/features/inspection/labels';
 
 export function getInspectionColumns({
+  isAdmin,
   isManager,
   showActions,
   isDeleting,
   onEdit,
   onDelete,
 }: {
+  isAdmin: boolean;
   isManager: boolean;
   showActions: boolean;
   isDeleting: boolean;
@@ -109,6 +112,15 @@ export function getInspectionColumns({
       ),
     },
   ];
+
+  if (isAdmin) {
+    columns.push({
+      id: 'lastUpdate',
+      header: 'Cập nhật cuối',
+      width: '170px',
+      cell: (row) => <LastUpdateInfo value={row.lastUpdate} />,
+    });
+  }
 
   if (showActions) {
     columns.push({

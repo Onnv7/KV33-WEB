@@ -1,3 +1,4 @@
+import { LastUpdateInfo } from '@/components/ui/last-update';
 import { Lock, Pencil, Trash2 } from 'lucide-react';
 import type { ColumnDef } from '@/components/ui/data-table';
 import { BatchStatus } from '@/lib/constant/enum.constant';
@@ -70,6 +71,12 @@ export function getBatchColumns({
           {formatDate(row.createdAt)}
         </span>
       ),
+    },
+    {
+      id: 'lastUpdate',
+      header: 'Cập nhật cuối',
+      width: '170px',
+      cell: (row) => <LastUpdateInfo value={row.lastUpdate} />,
     },
     {
       id: 'actions',

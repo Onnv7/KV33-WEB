@@ -91,6 +91,8 @@ export const facilityService = {
       batchId,
     };
 
+    // fieldId chỉ dùng để lọc ngành trên biểu mẫu.
+    void fieldId;
     const response = await facilityApi.createFacility(body);
 
     return response;
@@ -122,7 +124,7 @@ export const facilityService = {
   getFacility: async (
     facilityId: string,
     batchId: string,
-  ): Promise<FacilityFormSchema> => {
+  ) => {
     const facility = await facilityApi.getFacility(facilityId, batchId);
     return facilityMapper.convertToFacilityViewSchema(facility);
   },

@@ -1,3 +1,4 @@
+import type { LastUpdate } from '@/lib/types/last-update';
 import { BatchStatus } from '../../../constant/enum.constant';
 
 export type BatchType = {
@@ -6,6 +7,7 @@ export type BatchType = {
   status: BatchStatus;
   createdAt: string;
   updatedAt: string;
+  lastUpdate?: LastUpdate;
   facilityCount: number;
 };
 

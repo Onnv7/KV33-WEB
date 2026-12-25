@@ -1,5 +1,8 @@
 'use client';
 
+import { OfficerFacilities } from './officer-facilities';
+import { ScheduleImport } from './schedule-import';
+import { ScheduleExport } from './schedule-export';
 import { CalendarPlus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
@@ -13,9 +16,6 @@ import type {
 import {
   currentStatMonth,
   formatIsoDateVi,
-  formatStatMonth,
-  formatStatMonthRange,
-  isSameStatMonth,
   statMonthRange,
   todayInVietnam,
   type StatMonth,
@@ -46,7 +46,7 @@ export default function InspectionSchedulePage() {
   const [currentMonth] = useState<StatMonth>(() =>
     currentStatMonth(todayInVietnam()),
   );
-  const [month, setMonth] = useState<StatMonth>(currentMonth);
+  const [range, setRange] = useState(() => statMonthRange(currentMonth));
   const [officerFilter, setOfficerFilter] = useState('');
   const [statusList, setStatusList] = useState<InspectionStatus[]>([]);
   const [query, setQuery] = useState('');
@@ -60,7 +60,13 @@ export default function InspectionSchedulePage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const deleteInProgress = useRef(false);
 
-  const range = statMonthRange(month);
+  const validRange = !!range.from && !!range.to && range.from <= range.to;
+  const rangeLabel = `từ ${formatIsoDateVi(range.from)} đến ${formatIsoDateVi(range.to)}`;
+  const defaults = statMonthRange(currentMonth);
+  function changeRange(next: typeof range) {
+    setRange(next);
+    setPage(1);
+  }
   const activeOfficer = isManager ? officerFilter || undefined : undefined;
   const statusKey = [...statusList].sort().join(',');
 
@@ -75,7 +81,7 @@ export default function InspectionSchedulePage() {
   );
 
   const statsKey =
-    !isAuthLoading && accountId && canViewStatistics
+    !isAuthLoading && accountId && validRange && canViewStatistics
       ? `stats::${accountId}::${isManager}::${range.from}::${range.to}::${activeOfficer ?? ''}::${refresh}`
       : null;
   const statsResource = useResource(statsKey, () =>
@@ -86,23 +92,20 @@ export default function InspectionSchedulePage() {
     }),
   );
 
+  const filters = {
+    isManager,
+    ...range,
+    key: keyword || undefined,
+    statusList: statusList.length ? statusList : undefined,
+    accountId: activeOfficer,
+  };
   const listKey =
-    !isAuthLoading && accountId
+    !isAuthLoading && accountId && validRange
       ? `list::${accountId}::${isManager}::${range.from}::${range.to}::${page}::${pageSize}::${keyword}::${activeOfficer ?? ''}::${statusKey}::${refresh}`
       : null;
   const listResource = useResource(
     listKey,
-    () =>
-      inspectionService.listSchedules({
-        isManager,
-        page,
-        pageSize,
-        key: keyword,
-        from: range.from,
-        to: range.to,
-        statusList,
-        accountId: activeOfficer,
-      }),
+    () => inspectionService.listSchedules({ ...filters, page, pageSize }),
     {
       onSuccess: (data) => {
         if (data.facilityList.length === 0 && page > 1) {
@@ -114,19 +117,23 @@ export default function InspectionSchedulePage() {
 
   const activeBatch = batchResource.data;
   const hasActiveFilters = Boolean(
-    keyword || statusList.length > 0 || (isManager && officerFilter),
+    range.from !== defaults.from ||
+    range.to !== defaults.to ||
+    keyword ||
+    statusList.length > 0 ||
+    (isManager && officerFilter),
   );
 
   function handleSaved(savedDate: string, mode: 'create' | 'edit') {
     setFormState(null);
-    const savedMonth = currentStatMonth(savedDate);
-    const isOutside = !isSameStatMonth(savedMonth, month);
+    const isOutside =
+      validRange && (savedDate < range.from || savedDate > range.to);
     const title =
       mode === 'create'
         ? 'Đã đăng ký lịch kiểm tra'
         : 'Đã cập nhật lịch kiểm tra';
     const message = isOutside
-      ? `Lịch ngày ${formatIsoDateVi(savedDate)} thuộc ${formatStatMonth(savedMonth)} (${formatStatMonthRange(savedMonth)}), ngoài tháng đang xem.`
+      ? `Lịch ngày ${formatIsoDateVi(savedDate)} nằm ngoài khoảng ngày đang xem.`
       : `Lịch ngày ${formatIsoDateVi(savedDate)} đã được lưu.`;
 
     if (isOutside) {
@@ -164,6 +171,7 @@ export default function InspectionSchedulePage() {
   if (isAuthLoading) return null;
 
   const columns = getInspectionColumns({
+    isAdmin,
     isManager,
     showActions: canAct,
     isDeleting,
@@ -177,22 +185,50 @@ export default function InspectionSchedulePage() {
         <h1 className="text-foreground text-xl font-bold tracking-tight">
           {isManager ? 'Đăng ký lịch kiểm tra' : 'Lịch kiểm tra của tôi'}
         </h1>
-        {canAct && (
-          <button
-            type="button"
-            disabled={!activeBatch}
-            title={
-              activeBatch === null
-                ? 'Cần có đợt đang mở để đăng ký lịch kiểm tra'
-                : undefined
-            }
-            onClick={() => setFormState({ mode: 'create' })}
-            className="bg-primary hover:bg-primary-hover inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CalendarPlus size={16} aria-hidden />
-            Đăng ký lịch kiểm tra
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <ScheduleExport
+            filters={filters}
+            disabled={!validRange || isAuthLoading || !accountId}
+          />
+          {canAct && (
+            <ScheduleImport
+              key={JSON.stringify([activeBatch?.id, activeOfficer, accountId])}
+              batchId={activeBatch?.id}
+              templateOfficerId={isAdmin ? activeOfficer : accountId}
+              scopeOfficerId={isAdmin ? undefined : accountId}
+              onSaved={(count, entries) => {
+                const outside =
+                  validRange &&
+                  entries.some(
+                    ({ date }) => date < range.from || date > range.to,
+                  );
+                toast.success({
+                  title: 'Đã nhập ' + count + ' lịch kiểm tra',
+                  message: outside
+                    ? 'Một số ngày kiểm tra nằm ngoài khoảng ngày đang xem.'
+                    : 'Danh sách và số liệu đang được cập nhật.',
+                });
+                setRefresh((value) => value + 1);
+              }}
+            />
+          )}
+          {canAct && (
+            <button
+              type="button"
+              disabled={!activeBatch}
+              title={
+                activeBatch === null
+                  ? 'Cần có đợt đang mở để đăng ký lịch kiểm tra'
+                  : undefined
+              }
+              onClick={() => setFormState({ mode: 'create' })}
+              className="bg-primary hover:bg-primary-hover inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <CalendarPlus size={16} aria-hidden />
+              Đăng ký lịch kiểm tra
+            </button>
+          )}
+        </div>
       </header>
 
       {canAct && batchResource.error && (
@@ -218,9 +254,9 @@ export default function InspectionSchedulePage() {
         </p>
       )}
 
-      {canViewStatistics && (
+      {validRange && canViewStatistics && (
         <MonthStatistics
-          month={month}
+          rangeLabel={rangeLabel}
           data={statsResource.data}
           loading={statsResource.loading}
           error={statsResource.error}
@@ -230,12 +266,11 @@ export default function InspectionSchedulePage() {
       )}
 
       <ScheduleFilters
-        month={month}
+        range={range}
+        onRangeChange={changeRange}
+        month={range.from ? currentStatMonth(range.from) : currentMonth}
         currentMonth={currentMonth}
-        onMonthChange={(nextMonth) => {
-          setMonth(nextMonth);
-          setPage(1);
-        }}
+        onMonthChange={(next) => changeRange(statMonthRange(next))}
         isManager={isManager}
         officers={officersResource.data ?? []}
         officersError={officersResource.error}
@@ -258,6 +293,7 @@ export default function InspectionSchedulePage() {
           setPage(1);
         }}
         onResetFilters={() => {
+          setRange(defaults);
           setQuery('');
           setKeyword('');
           setStatusList([]);
@@ -266,6 +302,13 @@ export default function InspectionSchedulePage() {
         }}
       />
 
+      {isAdmin && activeBatch && activeOfficer && (
+        <OfficerFacilities
+          key={activeOfficer}
+          batch={activeBatch}
+          officerId={activeOfficer}
+        />
+      )}
       {listResource.error ? (
         <div
           role="alert"
@@ -293,9 +336,11 @@ export default function InspectionSchedulePage() {
             getRowId={(row) => row.id}
             loading={listResource.loading}
             emptyMessage={
-              hasActiveFilters
-                ? 'Không tìm thấy lịch kiểm tra phù hợp.'
-                : `Chưa có lịch kiểm tra nào trong ${formatStatMonth(month)}.`
+              !validRange
+                ? 'Vui lòng chọn đủ ngày và bảo đảm ngày bắt đầu không sau ngày kết thúc.'
+                : hasActiveFilters
+                  ? 'Không tìm thấy lịch kiểm tra phù hợp.'
+                  : `Chưa có lịch kiểm tra nào ${rangeLabel}.`
             }
             pagination={{
               page,

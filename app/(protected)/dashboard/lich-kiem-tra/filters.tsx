@@ -11,14 +11,16 @@ import type {
 } from '@/lib/features/inspection/inspection.types';
 import {
   formatStatMonth,
-  formatStatMonthRange,
+  statMonthRange,
   isSameStatMonth,
   shiftStatMonth,
   type StatMonth,
 } from '@/lib/features/inspection/schedule-month';
-import { inspectionStatusOptions } from './labels';
+import { inspectionStatusOptions } from '@/lib/features/inspection/labels';
 
 type ScheduleFiltersProps = {
+  range: { from: string; to: string };
+  onRangeChange: (range: { from: string; to: string }) => void;
   month: StatMonth;
   currentMonth: StatMonth;
   onMonthChange: (nextMonth: StatMonth) => void;
@@ -38,6 +40,8 @@ type ScheduleFiltersProps = {
 };
 
 export function ScheduleFilters({
+  range,
+  onRangeChange,
   month,
   currentMonth,
   onMonthChange,
@@ -55,7 +59,9 @@ export function ScheduleFilters({
   onSearchSubmit,
   onResetFilters,
 }: ScheduleFiltersProps) {
-  const isCurrentMonth = isSameStatMonth(month, currentMonth);
+  const full = statMonthRange(month);
+  const wholeMonth = range.from === full.from && range.to === full.to;
+  const isCurrentMonth = wholeMonth && isSameStatMonth(month, currentMonth);
   const officerOptions = [
     { value: '', label: 'Tất cả cán bộ' },
     ...officers.map((officer) => ({
@@ -72,7 +78,24 @@ export function ScheduleFilters({
   return (
     <div className="border-border bg-card shrink-0 space-y-2 rounded-xl border p-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-end gap-2">
+          {(['from', 'to'] as const).map((field) => (
+            <label
+              key={field}
+              className="text-muted-foreground grid gap-1 text-xs font-medium"
+            >
+              {field === 'from' ? 'Từ ngày' : 'Đến ngày'}
+              <input
+                type="date"
+                required
+                value={range[field]}
+                className="border-border bg-background text-foreground h-10 rounded-lg border px-2 text-sm"
+                onChange={(event) =>
+                  onRangeChange({ ...range, [field]: event.target.value })
+                }
+              />
+            </label>
+          ))}
           <div className="border-border bg-background inline-flex h-10 items-center rounded-lg border">
             <button
               type="button"
@@ -84,10 +107,10 @@ export function ScheduleFilters({
             </button>
             <div className="border-border min-w-44 border-x px-3 text-center leading-tight">
               <p className="text-foreground text-sm font-semibold tabular-nums">
-                {formatStatMonth(month)}
+                {wholeMonth ? formatStatMonth(month) : 'Khoảng tùy chọn'}
               </p>
               <p className="text-muted-foreground text-[11px] tabular-nums">
-                {formatStatMonthRange(month)}
+                {wholeMonth ? 'Tháng thống kê' : 'Chọn nhanh theo tháng'}
               </p>
             </div>
             <button
@@ -166,6 +189,13 @@ export function ScheduleFilters({
         </button>
       </form>
 
+      {(!range.from || !range.to || range.from > range.to) && (
+        <p role="alert" className="text-destructive text-sm">
+          {!range.from || !range.to
+            ? 'Vui lòng chọn đủ từ ngày và đến ngày.'
+            : 'Ngày bắt đầu không được sau ngày kết thúc.'}
+        </p>
+      )}
       {isManager && officersError && (
         <p
           role="alert"

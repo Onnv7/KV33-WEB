@@ -41,15 +41,16 @@ export const facilityMapper = {
         id: facility.field.id,
         name: facility.field.name,
       },
-      editedBy: facility.editedBy,
+      lastUpdate: facility.lastUpdate,
       managementOfficer: facility.managementOfficer,
       canDelete: facility.canDelete,
     };
   },
   convertToFacilityViewSchema: (
     facility: GetFacilityResponse,
-  ): FacilityFormSchema => {
+  ): FacilityFormSchema & Pick<GetFacilityResponse, 'lastUpdate'> => {
     return {
+      lastUpdate: facility.lastUpdate,
       name: facility.name ?? '',
       facilityStatus: facility.facilityStatus ?? '',
       ownerType: facility.ownerType,

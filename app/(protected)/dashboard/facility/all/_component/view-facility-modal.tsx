@@ -1,5 +1,7 @@
 'use client';
 
+import { LastUpdateInfo } from '@/components/ui/last-update';
+import { useAuth } from '@/lib/hooks/useContext/auth/use-auth';
 import { Building2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { FacilityHeader, FacilityQuickOverview } from './view-facility-summary';
@@ -7,7 +9,6 @@ import {
   FacilityInformationSection,
   FacilityCommandCenterSection,
   FacilityAddressSection,
-  type FacilityData,
 } from './view-facility-information-sections';
 import {
   FacilityAppendixSection,
@@ -17,6 +18,7 @@ import {
 import LoadingOverlay from '../../../../../../components/ui/loading-overlay';
 import { Modal } from '../../../../../../components/ui/modal';
 import {
+  Role,
   facilityAppendixMap,
   facilityStatusMap,
   facilityRecordStatusMap,
@@ -56,9 +58,13 @@ export function ViewFacilityModal({
   facilityId,
   batchId,
 }: ViewFacilityModalProps) {
+  const { user } = useAuth();
+  const isAdmin = user?.roles.includes(Role.ADMIN);
   const { warning } = useToast();
 
-  const [facility, setFacility] = useState<FacilityData | null>(null);
+  const [facility, setFacility] = useState<
+    Awaited<ReturnType<typeof facilityService.getFacility>> | null
+  >(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const { fieldOptions } = useAppData();
@@ -96,15 +102,8 @@ export function ViewFacilityModal({
         }
 
         setFacility(result);
-      } catch (error) {
-        console.error('Lỗi tải thông tin cơ sở:', error);
-
-        if (isMounted) {
-          warning({
-            title: 'Xem thông tin cơ sở',
-            message: 'Không thể tải thông tin cơ sở.',
-          });
-        }
+      } catch {
+        // axiosAuth đã hiển thị lỗi.
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -117,7 +116,7 @@ export function ViewFacilityModal({
     return () => {
       isMounted = false;
     };
-  }, [open, facilityId, batchId]);
+  }, [open, facilityId, batchId, warning]);
 
   // ======================================================
   // DISPLAY DATA
@@ -195,6 +194,11 @@ export function ViewFacilityModal({
                 industryName={industryName}
               />
               <FacilityScaleSection facility={facility} />
+              {isAdmin && (
+                <p className="text-muted-foreground text-xs">
+                  Cập nhật cuối · <LastUpdateInfo inline value={facility.lastUpdate} />
+                </p>
+              )}
             </>
           )}
 

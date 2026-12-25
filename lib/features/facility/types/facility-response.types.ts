@@ -1,3 +1,4 @@
+import type { LastUpdate } from '@/lib/types/last-update';
 import {
   FacilityAppendix,
   FacilityRecordStatus,
@@ -37,7 +38,7 @@ export type FacilityItemType = {
     id: string;
     name: string;
   };
-  editedBy: string;
+  lastUpdate?: LastUpdate;
   managementOfficer: string;
   managementOfficerId: string | null;
   canDelete: boolean;
@@ -114,7 +115,7 @@ export type GetFacilityResponse = {
     id: string;
     name: string;
   };
-  editedBy: string;
+  lastUpdate?: LastUpdate;
   managementOfficer: string;
   canDelete: boolean;
 };
