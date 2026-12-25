@@ -12,9 +12,10 @@ import { ExcelPreviewTable } from './excel-preview-table';
 import { useExcelCreate } from '../../hooks/use-excel-create';
 type ExcelCreateTabProps = {
   batchId: string;
+  accountId?: string;
   onCreated: () => void;
 };
-export function ExcelCreateTab({ batchId, onCreated }: ExcelCreateTabProps) {
+export function ExcelCreateTab({ batchId, accountId, onCreated }: ExcelCreateTabProps) {
   const {
     fileInputRef,
     fileName,
@@ -29,7 +30,7 @@ export function ExcelCreateTab({ batchId, onCreated }: ExcelCreateTabProps) {
     handleDeleteRow,
     handleClear,
     handleUpload,
-  } = useExcelCreate({ batchId, onCreated });
+  } = useExcelCreate({ batchId, accountId, onCreated });
   return (
     <div className="space-y-5">
       <div className="border-border bg-muted/30 rounded-xl border p-4">

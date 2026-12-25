@@ -116,6 +116,7 @@ export function FacilityListActions({
             </button>
 
             <CreateFacilityModal
+              isAdmin={isAdmin}
               batchId={selectedBatchId ?? ''}
               open={showCreateModal}
               onClose={() => setShowCreateModal(false)}

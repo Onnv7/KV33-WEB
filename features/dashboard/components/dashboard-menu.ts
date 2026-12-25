@@ -29,10 +29,14 @@ export function getDashboardMenu(role: Role | null) {
           label: 'Danh sách tổng',
           href: RouteConstant.dashboard.facility + '/all',
         },
-        {
-          label: 'Danh sách cơ sở của tôi',
-          href: RouteConstant.dashboard.facility + '/my-facility',
-        },
+        ...(role === Role.ADMIN
+          ? []
+          : [
+              {
+                label: 'Danh sách cơ sở của tôi',
+                href: RouteConstant.dashboard.facility + '/my-facility',
+              },
+            ]),
       ],
     },
     {

@@ -28,6 +28,7 @@ export interface CreateFacilityRequest {
   volume: number;
   industryId: string;
   batchId: string;
+  accountId?: string;
 }
 
 export interface CreateFacilityListRequest {
@@ -54,6 +55,7 @@ export interface CreateFacilityListRequest {
     industryId: string;
   }[];
   batchId: string;
+  accountId?: string;
 }
 
 export interface UpdateFacilityRequest {

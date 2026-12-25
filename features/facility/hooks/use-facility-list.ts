@@ -26,7 +26,7 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
   const isMine = scope === 'mine';
   const isAdmin = user?.role === Role.ADMIN;
   const canDelete = isMine || isAdmin;
-  const canCreate = isMine && user?.role === Role.INSPECTION_OFFICER;
+  const canCreate = isMine ? user?.role === Role.INSPECTION_OFFICER : isAdmin;
 
   const [isFilterExpanded, setIsFilterExpanded] = useState(false);
   const [batches, setBatches] = useState<BatchType[]>([]);

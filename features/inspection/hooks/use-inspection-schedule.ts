@@ -3,6 +3,7 @@
 import { formatDate } from '@/shared/format-date';
 import { useRef, useState } from 'react';
 import { Role } from '@/shared/constants/enum.constant';
+import { accountApi } from '@/features/account/account.api';
 import { inspectionService } from '@/features/inspection/inspection.service';
 import type {
   InspectionSchedule,
@@ -67,7 +68,7 @@ export function useInspectionSchedule() {
 
   const officersResource = useResource(
     !isAuthLoading && accountId && isManager ? `officers::${accountId}` : null,
-    () => inspectionService.getOfficers(),
+    accountApi.getOfficers,
   );
 
   const statsKey =

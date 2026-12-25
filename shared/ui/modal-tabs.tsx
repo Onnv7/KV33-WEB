@@ -15,6 +15,7 @@ type ModalTabsProps = {
   onClose: () => void;
   title: string;
   tabs: ModalTab[];
+  header?: ReactNode;
   maxWidth?: string;
   defaultTab?: string;
   resetOnOpen?: boolean;
@@ -25,6 +26,7 @@ export function ModalTabs({
   onClose,
   title,
   tabs,
+  header,
   maxWidth = 'max-w-4xl',
   defaultTab,
   resetOnOpen = true,
@@ -45,6 +47,7 @@ export function ModalTabs({
   return (
     <Modal open={open} onClose={onClose} title={title} maxWidth={maxWidth}>
       <div className="space-y-5">
+        {header}
         {/* Tabs navigation */}
         <div
           className="border-border relative flex gap-6 overflow-x-auto border-b"

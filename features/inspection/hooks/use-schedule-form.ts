@@ -1,5 +1,6 @@
 'use client';
 
+import type { Officer } from '@/features/account/account.api';
 import { type FormEvent, useRef, useState } from 'react';
 import { SUB_ERROR_CODE_MAP } from '@/shared/errors/error-messages.constant';
 import { AppError } from '@/shared/errors/app-error';
@@ -9,7 +10,6 @@ import {
   inspectionService,
 } from '@/features/inspection/inspection.service';
 import type {
-  InspectionOfficer,
   InspectionSchedule,
   InspectionType,
   RegistrationBatch,
@@ -20,7 +20,7 @@ export type RegistrationFormProps = {
   batch: RegistrationBatch | null;
   isAdmin: boolean;
   accountId: string;
-  officers: InspectionOfficer[];
+  officers: Officer[];
   officersError?: boolean;
   onRetryOfficers?: () => void;
   initialSchedule?: InspectionSchedule;

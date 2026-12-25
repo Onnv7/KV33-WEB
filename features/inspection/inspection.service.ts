@@ -33,8 +33,6 @@ export const inspectionService = {
   getStatistics: (params: { from: string; to: string; accountId?: string }) =>
     inspectionApi.getStatistics(params),
 
-  getOfficers: () => inspectionApi.getOfficers(),
-
   register: (payload: RegisterInspectionPayload) =>
     inspectionApi.register(payload),
 

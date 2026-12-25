@@ -11,11 +11,6 @@ export type RegistrationBatch = {
   name: string;
 };
 
-export type InspectionOfficer = {
-  id: string;
-  fullName: string;
-};
-
 export type InspectionFacility = {
   id: string;
   name: string;

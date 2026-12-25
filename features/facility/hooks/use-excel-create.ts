@@ -12,10 +12,11 @@ import { readFacilityWorkbook } from '@/features/facility/import/read-facility-w
 
 type ExcelCreateTabProps = {
   batchId: string;
+  accountId?: string;
   onCreated: () => void;
 };
 
-export function useExcelCreate({ batchId, onCreated }: ExcelCreateTabProps) {
+export function useExcelCreate({ batchId, accountId, onCreated }: ExcelCreateTabProps) {
   const { success, warning } = useToast();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -144,6 +145,13 @@ export function useExcelCreate({ batchId, onCreated }: ExcelCreateTabProps) {
   // ======================================================
 
   const handleUpload = async () => {
+    if (accountId === '') {
+      warning({
+        title: 'Chưa chọn cán bộ',
+        message: 'Vui lòng chọn cán bộ quản lý cơ sở trước khi tạo.',
+      });
+      return;
+    }
     if (rows.length === 0 || invalidCount > 0) {
       return;
     }
@@ -156,7 +164,7 @@ export function useExcelCreate({ batchId, onCreated }: ExcelCreateTabProps) {
 
     try {
       setIsUploading(true);
-      await facilityService.createFacilityList(facilityList, batchId);
+      await facilityService.createFacilityList(facilityList, batchId, accountId);
     } catch (error) {
       // axiosAuth displays the error. Keep the list for retry.
       console.error('Lỗi tạo danh sách cơ sở:', error);

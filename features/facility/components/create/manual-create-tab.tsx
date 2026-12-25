@@ -14,9 +14,10 @@ import {
 } from '../../hooks/use-facility-form';
 type ManualCreateTabProps = {
   batchId: string;
+  accountId?: string;
   onCreated: () => void;
 };
-export function ManualCreateTab({ batchId, onCreated }: ManualCreateTabProps) {
+export function ManualCreateTab({ batchId, accountId, onCreated }: ManualCreateTabProps) {
   const { success, warning } = useToast();
   const model = useFacilityForm('create');
   const {
@@ -28,8 +29,15 @@ export function ManualCreateTab({ batchId, onCreated }: ManualCreateTabProps) {
     setSelectedFieldId,
   } = model;
   const onSubmit = async (data: FacilityFormSchema) => {
+    if (accountId === '') {
+      warning({
+        title: 'Chưa chọn cán bộ',
+        message: 'Vui lòng chọn cán bộ quản lý cơ sở trước khi tạo.',
+      });
+      return;
+    }
     try {
-      await facilityService.createFacility(data, batchId);
+      await facilityService.createFacility(data, batchId, accountId);
     } catch (error) {
       // axiosAuth displays the error. Keep the form data for corrections.
       console.error('Lỗi tạo cơ sở:', error);

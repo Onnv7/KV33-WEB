@@ -76,7 +76,11 @@ export const facilityService = {
     return mapFacilityList(response);
   },
 
-  createFacility: async (data: FacilityFormSchema, batchId: string) => {
+  createFacility: async (
+    data: FacilityFormSchema,
+    batchId: string,
+    accountId?: string,
+  ) => {
     const { fieldId, ...body } = {
       ...data,
       commandCenter: {
@@ -89,6 +93,7 @@ export const facilityService = {
         ? { fireSafetyApprovalStatus: data.fireSafetyApprovalStatus }
         : {}),
       batchId,
+      accountId,
     };
 
     // fieldId only filters industries in the form.
@@ -100,6 +105,7 @@ export const facilityService = {
   createFacilityList: async (
     facilitySchemaList: FacilityFormSchema[],
     batchId: string,
+    accountId?: string,
   ) => {
     const facilityList = facilitySchemaList.map((facility) => ({
       ...facility,
@@ -117,6 +123,7 @@ export const facilityService = {
     const response = await facilityApi.createFacilityList({
       facilityList,
       batchId,
+      accountId,
     });
 
     return response;

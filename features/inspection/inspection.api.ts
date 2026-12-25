@@ -3,7 +3,6 @@ import { ApiPath } from '@/shared/api/api-path.constant';
 import type {
   ImportEntry,
   ImportResult,
-  InspectionOfficer,
   InspectionScheduleList,
   InspectionScheduleQuery,
   InspectionStatistics,
@@ -15,7 +14,6 @@ import type { ApiResponse } from '@/shared/types/api-response.types';
 
 export type {
   InspectionFacility,
-  InspectionOfficer,
   InspectionSchedule,
   InspectionScheduleList,
   InspectionScheduleQuery,
@@ -86,13 +84,6 @@ export const inspectionApi = {
           ...(params.accountId ? { accountId: params.accountId } : {}),
         },
       },
-    );
-    return data.data;
-  },
-
-  async getOfficers() {
-    const { data } = await axiosAuth.get<ApiResponse<InspectionOfficer[]>>(
-      `${ApiPath.INSPECTION}/officers`,
     );
     return data.data;
   },

@@ -1,12 +1,12 @@
 'use client';
 
+import type { Officer } from '@/features/account/account.api';
 import { ChevronLeft, ChevronRight, RotateCcw, Search } from 'lucide-react';
 import type { FormEvent } from 'react';
 import DropList from '@/shared/ui/drop-list';
 import { MultiSelect } from '@/shared/ui/multi-select';
 import TextInput from '@/shared/ui/text-input';
 import type {
-  InspectionOfficer,
   InspectionStatus,
 } from '@/features/inspection/types/inspection.types';
 import {
@@ -25,7 +25,7 @@ type ScheduleFiltersProps = {
   currentMonth: StatMonth;
   onMonthChange: (nextMonth: StatMonth) => void;
   isManager: boolean;
-  officers: InspectionOfficer[];
+  officers: Officer[];
   officersError: boolean;
   onRetryOfficers: () => void;
   officerId: string;
