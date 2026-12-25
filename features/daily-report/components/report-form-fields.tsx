@@ -20,19 +20,13 @@ const selectClass =
 export function ReportFormFields({
   fields,
   update,
-  min,
-  showInspectionDate,
   inAppendix7,
   savedAgencies,
-  max,
 }: {
   fields: ReportDraft;
   update: <K extends keyof ReportDraft>(key: K, value: ReportDraft[K]) => void;
-  min: string;
-  showInspectionDate: boolean;
   inAppendix7: boolean;
   savedAgencies?: ReportAgency[];
-  max: string;
 }) {
   const agencies = useResource('report-agencies', reportService.agencies);
   const options = new Map(savedAgencies?.map(({ id, name }) => [id, name]));
@@ -41,19 +35,6 @@ export function ReportFormFields({
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        {showInspectionDate && (
-          <TextInput
-            id="report-inspected-on"
-            variant="compact"
-            type="date"
-            label="Ngày kiểm tra thực tế"
-            required
-            min={min}
-            max={max}
-            value={fields.inspectedOn}
-            onChange={(event) => update('inspectedOn', event.target.value)}
-          />
-        )}
         <label className="font-medium">
           Trạng thái cơ sở
           <select

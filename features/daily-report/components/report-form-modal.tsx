@@ -1,16 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { todayInVietnam } from '@/features/inspection/schedule-month';
 import {
   FacilityStatus,
   facilityStatusMap,
 } from '@/shared/constants/enum.constant';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { Modal } from '@/shared/ui/modal';
-import {
-  hasDifferentInspectionDay,
-  reportDate,
-  reportDay,
-} from '../date-ranges';
+import { reportDate } from '../date-ranges';
 import { useReportAction } from '../hooks/use-report-action';
 import { reportText } from '../report-values';
 import { reportService } from '../report.service';
@@ -37,18 +32,8 @@ export function ReportFormModal({
   disabled?: boolean;
 }) {
   const report = 'reportedOn' in row ? row : undefined;
-  const today = todayInVietnam();
-  const scheduledDay = reportDay(row.scheduledOn);
-  const showInspectionDate =
-    row.postponed ||
-    hasDifferentInspectionDay(report?.inspectedOn, row.scheduledOn);
   const [postponing, setPostponing] = useState(false);
   const [fields, setFields] = useState<ReportDraft>({
-    inspectedOn: report?.inspectedOn
-      ? reportDay(report.inspectedOn)
-      : row.postponed
-        ? today
-        : scheduledDay,
     facilityStatus: report?.facilityStatus ?? FacilityStatus.ACTIVE,
     insuranceRequired: report
       ? Boolean(report.insuranceRequired)
@@ -84,17 +69,6 @@ export function ReportFormModal({
       return;
     }
     const guidelineCount = Number(fields.guidelineCount);
-    if (
-      showInspectionDate &&
-      (!fields.inspectedOn ||
-        fields.inspectedOn < scheduledDay ||
-        fields.inspectedOn > todayInVietnam())
-    ) {
-      setError(
-        'Ngày kiểm tra thực tế phải từ ngày đăng ký kiểm tra đến hôm nay.',
-      );
-      return;
-    }
     if (!fields.facilityStatus) {
       setError('Vui lòng chọn trạng thái cơ sở.');
       return;
@@ -110,7 +84,6 @@ export function ReportFormModal({
     const values: ReportFields = {
       ...fields,
       facilityStatus: fields.facilityStatus as FacilityStatus,
-      inspectedOn: showInspectionDate ? fields.inspectedOn : row.scheduledOn,
       hasInsurance: fields.insuranceRequired && fields.hasInsurance,
       guidelineCount,
       note: fields.note.trim(),
@@ -204,11 +177,8 @@ export function ReportFormModal({
             <ReportFormFields
               fields={fields}
               update={update}
-              showInspectionDate={showInspectionDate}
               inAppendix7={row.facility.inAppendix7}
               savedAgencies={report?.coordinatingAgencies}
-              min={scheduledDay}
-              max={today}
             />
           )}
         </fieldset>

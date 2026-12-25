@@ -30,7 +30,6 @@ export type PendingReport = Officer & {
 export type ReportAgency = { id: string; name: string };
 
 export type ReportFields = {
-  inspectedOn: string;
   facilityStatus: FacilityStatus;
   insuranceRequired: boolean;
   hasInsurance: boolean;
@@ -40,7 +39,6 @@ export type ReportFields = {
 };
 
 export type Report = PendingReport & {
-  inspectedOn: string | null;
   reportedOn: string;
   late: boolean;
   facilityStatus: FacilityStatus;

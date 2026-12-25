@@ -13,9 +13,9 @@ function excelDate(day?: string | null) {
 export function buildScheduleExport(rows: InspectionSchedule[]) {
   const workbook = new Workbook();
   const sheet = workbook.addWorksheet('Lịch kiểm tra');
-  sheet.columns = [
-    7, 18, 36, 18, 44, 26, 20, 20, 12, 23, 26, 14, 17, 34, 34,
-  ].map((width) => ({ width }));
+  sheet.columns = [7, 18, 36, 18, 44, 26, 20, 20, 12, 26, 14, 17, 34, 34].map(
+    (width) => ({ width }),
+  );
   sheet.addRow([
     'STT',
     'Ngày kiểm tra',
@@ -26,7 +26,6 @@ export function buildScheduleExport(rows: InspectionSchedule[]) {
     'Loại kiểm tra',
     'Trạng thái',
     'Báo bù',
-    'Ngày kiểm tra thực tế',
     'Trạng thái cơ sở',
     'Bảo hiểm',
     'Số hướng dẫn',
@@ -44,7 +43,6 @@ export function buildScheduleExport(rows: InspectionSchedule[]) {
       inspectionTypeLabels[item.type],
       inspectionStatusLabels[item.inspectionStatus],
       item.late ? 'Có' : 'Không',
-      excelDate(result?.inspectedOn),
       result ? facilityStatusMap[result.facilityStatus] : null,
       result ? (result.hasInsurance ? 'Có' : 'Không') : null,
       result?.guidelineCount,
@@ -53,7 +51,7 @@ export function buildScheduleExport(rows: InspectionSchedule[]) {
     ]);
   });
   styleExportSheet(sheet);
-  for (const col of [2, 10]) sheet.getColumn(col).numFmt = 'dd/mm/yyyy';
+  sheet.getColumn(2).numFmt = 'dd/mm/yyyy';
   return workbook;
 }
 

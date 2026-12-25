@@ -67,15 +67,6 @@ export function reportDate(value: string | null) {
   return value ? formatDate(reportDay(value)) : 'Không';
 }
 
-export function hasDifferentInspectionDay(
-  inspectedOn: string | null | undefined,
-  scheduledOn: string,
-) {
-  return Boolean(
-    inspectedOn && reportDay(inspectedOn) !== reportDay(scheduledOn),
-  );
-}
-
 export function vietnamTime(value: Date) {
   return timeFormatter.format(value);
 }

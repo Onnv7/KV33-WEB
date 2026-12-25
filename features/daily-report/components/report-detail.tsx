@@ -18,11 +18,7 @@ import {
 import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Modal } from '@/shared/ui/modal';
-import {
-  hasDifferentInspectionDay,
-  reportDate,
-  vietnamTime,
-} from '../date-ranges';
+import { reportDate, vietnamTime } from '../date-ranges';
 import { agencyNames, reportText, yesNo } from '../report-values';
 import type { Report } from '../types/report.types';
 
@@ -127,12 +123,6 @@ export function ReportDetail({
           <DetailRow label="Ngày đăng ký kiểm tra">
             {reportDate(row.scheduledOn)}
           </DetailRow>
-          {row.postponed &&
-            hasDifferentInspectionDay(row.inspectedOn, row.scheduledOn) && (
-              <DetailRow label="Ngày kiểm tra thực tế">
-                {reportDate(row.inspectedOn)}
-              </DetailRow>
-            )}
           <DetailRow label="Ngày báo cáo">
             {row.reportedOn.length > 10
               ? `${reportedDate} ${vietnamTime(new Date(row.reportedOn))}`
