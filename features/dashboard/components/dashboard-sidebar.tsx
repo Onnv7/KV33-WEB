@@ -1,17 +1,8 @@
-import {
-  Building2,
-  CalendarCheck,
-  ChevronRight,
-  ClipboardList,
-  Layers,
-  LogOut,
-  Users,
-} from 'lucide-react';
-import React, { useState } from 'react';
+import { Building2, ChevronRight, LogOut } from 'lucide-react';
+import { useState } from 'react';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { RouteConstant } from '@/shared/constants/route.constant';
 import { Role } from '@/shared/constants/enum.constant';
 
 interface DashboardSidebarProps {
@@ -22,19 +13,9 @@ interface DashboardSidebarProps {
   setSidebarOpen: (open: boolean) => void;
 }
 
-type MenuItem = {
-  label: string;
-  icon: React.ElementType;
-  href?: string;
-  children?: {
-    label: string;
-    href?: string;
-  }[];
-};
-
+import { getDashboardMenu } from './dashboard-menu';
 export default function DashboardSidebar({
   roles,
-  activeMenu,
   setActiveMenu,
   sidebarOpen,
   setSidebarOpen,
@@ -44,65 +25,7 @@ export default function DashboardSidebar({
   const [expandedMenu, setExpandedMenu] = useState<string | null>(
     'Quản lý cơ sở',
   );
-  const menuItems: MenuItem[] = [
-    {
-      label: 'Quản lý cơ sở',
-      icon: Building2,
-      children: [
-        {
-          label: 'Danh sách tổng',
-          href: RouteConstant.dashboard.facility + '/all',
-        },
-        {
-          label: 'Danh sách cơ sở của tôi',
-          href: RouteConstant.dashboard.facility + '/my-facility',
-        },
-      ],
-    },
-    {
-      label: 'Báo cáo công tác hằng ngày',
-      icon: ClipboardList,
-      children: [
-        {
-          label: 'Danh sách báo cáo',
-          href: RouteConstant.dashboard.dailyReport,
-        },
-        {
-          label: 'Tạo báo cáo',
-          href: '/dashboard/daily-report/new',
-        },
-      ],
-    },
-    {
-      label: 'Đăng ký lịch kiểm tra',
-      icon: CalendarCheck,
-      href: RouteConstant.dashboard.inspection,
-    },
-    ...(roles.includes(Role.ADMIN)
-      ? [
-          {
-            label: 'Quản lý đợt',
-            icon: Layers,
-            href: RouteConstant.dashboard.batch,
-          },
-          {
-            label: 'Quản lý tài khoản',
-            icon: Users,
-            href: '/dashboard/account',
-            children: [
-              {
-                label: 'Danh sách tài khoản',
-                href: '/dashboard/account/list',
-              },
-              {
-                label: 'Thêm tài khoản',
-                href: '/dashboard/account/new',
-              },
-            ],
-          },
-        ]
-      : []),
-  ];
+  const menuItems = getDashboardMenu(roles);
   return (
     <aside
       className={`${
@@ -147,7 +70,6 @@ export default function DashboardSidebar({
 
           return (
             <div key={item.label} className="space-y-1">
-              {/* MENU CẤP 1 */}
               <div
                 className={`relative flex w-full items-center gap-3 rounded-[var(--radius-card)] px-3 py-2 text-sm transition ${
                   isActive
@@ -213,7 +135,6 @@ export default function DashboardSidebar({
                 )}
               </div>
 
-              {/* MENU CẤP 2 */}
               {sidebarOpen && item.children && isExpanded && (
                 <div className="ml-5 space-y-1 border-l-2 border-[var(--color-border)] pl-3">
                   {item.children.map((child) => {

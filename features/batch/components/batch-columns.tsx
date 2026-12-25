@@ -1,14 +1,9 @@
+import { formatDate } from '@/shared/format-date';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Lock, Pencil, Trash2 } from 'lucide-react';
 import type { ColumnDef } from '@/shared/ui/data-table';
 import { BatchStatus } from '@/shared/constants/enum.constant';
 import type { BatchType } from '@/features/batch/types/batch.types';
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('vi-VN');
-}
 
 export function getBatchColumns({
   isSubmitting,
@@ -68,7 +63,7 @@ export function getBatchColumns({
       width: '140px',
       cell: (row) => (
         <span className="whitespace-nowrap tabular-nums">
-          {formatDate(row.createdAt)}
+          {formatDate(row.createdAt, 'local')}
         </span>
       ),
     },

@@ -10,3 +10,16 @@ export type IndustryStatisticType = {
     appendix2Group2Count: number;
   }[];
 };
+
+export interface IndustryFieldType {
+  field: {
+    id: string;
+    name: string;
+    code: string;
+  };
+  industries: {
+    id: string;
+    name: string;
+    code: string;
+  }[];
+}

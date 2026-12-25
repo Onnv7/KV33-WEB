@@ -9,10 +9,11 @@ import {
   Clock,
 } from 'lucide-react';
 import { useState, type ElementType } from 'react';
+import { formatNumber } from '@/shared/format-number';
 import type {
   InspectionCounters,
   InspectionStatistics,
-} from '@/features/inspection/inspection.types';
+} from '@/features/inspection/types/inspection.types';
 
 type StatItem = {
   key: keyof InspectionCounters;
@@ -53,10 +54,6 @@ const STAT_ITEMS: StatItem[] = [
     toneClass: 'bg-amber-500/10 text-amber-700',
   },
 ];
-
-function formatCount(value: number) {
-  return value.toLocaleString('vi-VN');
-}
 
 type MonthStatisticsProps = {
   rangeLabel: string;
@@ -117,7 +114,7 @@ export function MonthStatistics({
             <div className="min-w-0">
               <p className="text-muted-foreground truncate text-xs">{label}</p>
               <p className="text-foreground text-base leading-tight font-semibold tabular-nums">
-                {loading || !data ? '—' : formatCount(data.total[key])}
+                {loading || !data ? '—' : formatNumber(data.total[key])}
               </p>
             </div>
           </div>
@@ -170,7 +167,7 @@ export function MonthStatistics({
                           key={item.key}
                           className="text-foreground px-2 py-1.5 text-right tabular-nums"
                         >
-                          {formatCount(officer[item.key])}
+                          {formatNumber(officer[item.key])}
                         </td>
                       ))}
                     </tr>

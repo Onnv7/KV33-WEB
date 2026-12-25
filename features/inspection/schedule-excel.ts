@@ -3,7 +3,7 @@ import { facilityStatusMap } from '@/shared/constants/enum.constant';
 import { styleExportSheet } from '@/shared/excel/excel-export';
 import type { FacilityItemType } from '@/features/facility/types/facility-response.types';
 import { formatFacilityAddress } from './facility-address';
-import type { InspectionSchedule } from './inspection.types';
+import type { InspectionSchedule } from './types/inspection.types';
 import { inspectionStatusLabels, inspectionTypeLabels } from './labels';
 
 function excelDate(day?: string | null) {

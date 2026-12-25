@@ -9,7 +9,7 @@ import type { FacilityItemType } from '@/features/facility/types/facility-respon
 import type {
   InspectionFacility,
   RegistrationBatch,
-} from '@/features/inspection/inspection.types';
+} from '@/features/inspection/types/inspection.types';
 import { formatFacilityAddress } from '@/features/inspection/facility-address';
 import { FacilitySummary } from './facility-summary';
 

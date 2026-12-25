@@ -1,6 +1,5 @@
 import axios, { AxiosError } from 'axios';
-import { normalizeAxiosError } from '@/shared/errors/normalize-error';
-import { emitApiError, getApiErrorMessage } from '@/shared/errors/api-error';
+import { rejectApiError } from '@/shared/errors/api-error';
 
 export const axiosPublic = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
@@ -16,9 +15,6 @@ axiosPublic.interceptors.response.use(
     return response;
   },
   (error: AxiosError) => {
-    const errorInfo = getApiErrorMessage(error);
-
-    emitApiError(errorInfo);
-    return Promise.reject(normalizeAxiosError(error));
+    return rejectApiError(error);
   },
 );

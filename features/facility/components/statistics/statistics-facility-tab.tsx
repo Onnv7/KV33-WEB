@@ -1,6 +1,7 @@
 'use client';
 
-import { formatNumber, type StatisticGroup } from '@/features/facility/statistics/facility-statistics-data';
+import type { StatisticGroup } from '@/features/facility/statistics/facility-statistics-data';
+import { formatNumber } from '@/shared/format-number';
 
 type StatisticDetailGroupProps = {
   group: StatisticGroup;

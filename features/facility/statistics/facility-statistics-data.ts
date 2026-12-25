@@ -1,6 +1,7 @@
 import { Building2, ShieldCheck, Landmark, Layers, Users } from 'lucide-react';
 import type { ElementType } from 'react';
 import type { FacilityStatisticsType } from '@/features/facility/types/facility.types';
+import { formatNumber } from '@/shared/format-number';
 
 type StatisticItem = {
   label: string;
@@ -12,8 +13,6 @@ export type StatisticGroup = {
   icon: ElementType;
   items: StatisticItem[];
 };
-
-export const formatNumber = (value: number) => value.toLocaleString('vi-VN');
 
 export function getSummaryStatistics(data: FacilityStatisticsType) {
   return [

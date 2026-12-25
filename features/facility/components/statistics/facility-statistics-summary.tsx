@@ -1,8 +1,6 @@
 import { ChartNoAxesCombined, ClipboardList } from 'lucide-react';
-import {
-  formatNumber,
-  type getSummaryStatistics,
-} from '@/features/facility/statistics/facility-statistics-data';
+import type { getSummaryStatistics } from '@/features/facility/statistics/facility-statistics-data';
+import { formatNumber } from '@/shared/format-number';
 
 function StatisticCard({
   title,

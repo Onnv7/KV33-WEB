@@ -30,7 +30,6 @@ export function styleExportSheet(sheet: Worksheet) {
         horizontal: 'left',
       };
 
-      // Căn giữa các cột số liệu
       row.eachCell((cell, colNumber) => {
         if (colNumber > 1) {
           cell.alignment = {

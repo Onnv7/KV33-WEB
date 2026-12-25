@@ -36,7 +36,7 @@ export function FacilityClassificationSection({
         error={errors.facilityAppendixList?.message}
       >
         <div className="space-y-4">
-          {/* PHỤ LỤC II - BẮT BUỘC CHỌN 1 */}
+          {/* Appendix II requires one selection. */}
           <div className="border-border bg-background rounded-lg border p-3">
             <div className="mb-3 flex items-center justify-between">
               <span className="text-foreground text-sm font-semibold">
@@ -96,7 +96,7 @@ export function FacilityClassificationSection({
             </div>
           </div>
 
-          {/* PHỤ LỤC III, IV - KHÔNG BẮT BUỘC */}
+          {/* Optional appendix selections. */}
           <div className="border-border bg-background rounded-lg border p-3">
             <div className="mb-3 flex items-center justify-between">
               <span className="text-foreground text-sm font-semibold">
@@ -137,7 +137,7 @@ export function FacilityClassificationSection({
                             shouldDirty: true,
                           });
 
-                          // Nếu bỏ Phụ lục III thì xóa tình trạng thẩm duyệt
+                          // Clear the approval status when Appendix III is deselected.
                           if (
                             appendix === FacilityAppendix.APPENDIX_3 &&
                             checked

@@ -1,7 +1,7 @@
 import type {
   InspectionStatus,
   InspectionType,
-} from './inspection.types';
+} from './types/inspection.types';
 
 export const inspectionTypeLabels: Record<InspectionType, string> = {
   PERIODIC: 'Định kỳ',

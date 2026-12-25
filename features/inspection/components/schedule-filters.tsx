@@ -8,7 +8,7 @@ import TextInput from '@/shared/ui/text-input';
 import type {
   InspectionOfficer,
   InspectionStatus,
-} from '@/features/inspection/inspection.types';
+} from '@/features/inspection/types/inspection.types';
 import {
   formatStatMonth,
   statMonthRange,

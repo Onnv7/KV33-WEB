@@ -49,7 +49,6 @@ export default function DropList({
   const label =
     selectedLabel ?? options.find((option) => option.value === value)?.label;
 
-  // Lọc danh sách theo nội dung tìm kiếm
   const filteredOptions = useMemo(() => {
     const keyword = search.trim().toLocaleLowerCase('vi');
 
@@ -60,7 +59,6 @@ export default function DropList({
     );
   }, [options, search, remoteSearch]);
 
-  // Đóng dropdown khi click bên ngoài
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -78,7 +76,6 @@ export default function DropList({
     };
   }, []);
 
-  // Focus ô tìm kiếm khi mở dropdown
   useEffect(() => {
     if (!open || !showSearch) return;
     const frame = requestAnimationFrame(() => searchInputRef.current?.focus());

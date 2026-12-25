@@ -94,7 +94,7 @@ export default function useFacilityFilter() {
   };
 
   const getFilters = (): FacilityFilters => {
-    // Chọn lĩnh vực mà chưa chọn ngành nghề nghĩa là lấy mọi ngành nghề của lĩnh vực đó.
+    // A field with no selected industry includes all its industries.
     const available = industryOptionsList.map((option) => option.value);
     const chosen = industryFilters.filter((id) => available.includes(id));
     return {
@@ -118,7 +118,6 @@ export default function useFacilityFilter() {
     fieldOptions,
     industryOptions: industryOptionsList,
 
-    // Giá trị được chọn
     statusFilter,
     setStatusFilter,
     ownerTypeFilter,
@@ -128,7 +127,6 @@ export default function useFacilityFilter() {
     appendixFilters: appendixFilters,
     setAppendixFilters: setAppendixFilters,
 
-    // Field và Industry giữ nguyên
     fieldFilters,
     setFieldFilters,
     industryFilters,

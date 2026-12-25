@@ -1,8 +1,9 @@
+import { formatDate } from '@/shared/format-date';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Pencil, Trash2 } from 'lucide-react';
 import type { ColumnDef } from '@/shared/ui/data-table';
-import type { InspectionSchedule } from '@/features/inspection/inspection.types';
-import { formatIsoDateVi } from '@/features/inspection/schedule-month';
+import type { InspectionSchedule } from '@/features/inspection/types/inspection.types';
+
 import { formatFacilityAddress } from '@/features/inspection/facility-address';
 import {
   inspectionStatusBadgeClasses,
@@ -34,7 +35,7 @@ export function getInspectionColumns({
       width: '125px',
       cell: (item) => (
         <span className="whitespace-nowrap tabular-nums">
-          {formatIsoDateVi(item.inspectionDay)}
+          {formatDate(item.inspectionDay)}
         </span>
       ),
     },

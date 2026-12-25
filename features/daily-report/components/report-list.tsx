@@ -1,7 +1,7 @@
+import { formatDate } from '@/shared/format-date';
 import { Search, ClipboardList } from 'lucide-react';
 import {
   formatCurrency,
-  formatDate,
   type DailyReport,
 } from '@/features/daily-report/daily-report-data';
 
@@ -65,7 +65,7 @@ export function ReportList({
                   </td>
 
                   <td className="px-4 py-4 whitespace-nowrap tabular-nums">
-                    {formatDate(report.reportDate)}
+                    {formatDate(report.reportDate, 'report')}
                   </td>
 
                   <td className="px-4 py-4 font-medium">

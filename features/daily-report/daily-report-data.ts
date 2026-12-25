@@ -25,13 +25,6 @@ export const getToday = () => {
   ].join('-');
 };
 
-export const formatDate = (value: string) => {
-  if (!value) return '-';
-
-  const [year, month, day] = value.split('-');
-  return `${day}/${month}/${year}`;
-};
-
 export const formatCurrency = (value: number) =>
   new Intl.NumberFormat('vi-VN', {
     style: 'currency',
@@ -47,7 +40,7 @@ export const createInitialForm = (): ReportFormData => ({
   reporter: '',
 });
 
-// Mock data - thay bằng API sau
+// Replace mock data with an API response.
 export const initialReports: DailyReport[] = [
   {
     id: '1',

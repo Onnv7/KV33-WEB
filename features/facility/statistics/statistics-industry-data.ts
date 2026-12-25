@@ -54,12 +54,12 @@ export const filterIndustryStatistics = (
         industry.name.toLocaleLowerCase('vi').includes(keyword),
       );
 
-      // Nếu tên lĩnh vực khớp thì giữ toàn bộ ngành nghề
+      // A matching field keeps all its industries.
       if (matchedField) {
         return field;
       }
 
-      // Nếu chỉ ngành nghề khớp thì giữ lại ngành nghề phù hợp
+      // Otherwise, keep only matching industries.
       if (matchedIndustries.length > 0) {
         return {
           ...field,
@@ -75,8 +75,8 @@ export const filterIndustryStatistics = (
 // EXPORT DATA
 // ======================================================
 
-// Lấy số liệu nhóm I, nhóm II của lĩnh vực từ dữ liệu gốc
-export const getOriginalFieldAppendixCounts = (
+// Use the original field totals for groups I and II.
+const getOriginalFieldAppendixCounts = (
   data: IndustryStatisticType[],
   fieldId: string,
 ) => {
@@ -92,7 +92,6 @@ export const getOriginalFieldAppendixCounts = (
   return getFieldAppendixCounts(originalField);
 };
 
-// Dữ liệu tổng quan: mỗi dòng là một lĩnh vực
 export const getOverviewExportData = (
   data: IndustryStatisticType[],
   filteredData: IndustryStatisticType[],
@@ -109,7 +108,6 @@ export const getOverviewExportData = (
   });
 };
 
-// Dữ liệu chi tiết: mỗi dòng là một ngành nghề
 export const getDetailExportData = (filteredData: IndustryStatisticType[]) => {
   return filteredData.flatMap((field) =>
     (field.industryList ?? []).map((industry) => ({

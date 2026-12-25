@@ -80,10 +80,7 @@ export function readText(value: unknown): string {
   return String(value).trim();
 }
 
-/**
- * Chỉ chấp nhận dữ liệu số thực sự.
- * Không tự ý loại bỏ chữ hoặc ký tự lạ để biến thành số hợp lệ.
- */
+/** Parse numbers without stripping letters or other unexpected characters. */
 export function readNumber(value: unknown): number {
   if (value === null || value === undefined || value === '') {
     return Number.NaN;
@@ -122,12 +119,7 @@ export function readBoolean(value: unknown): boolean | undefined {
   return undefined;
 }
 
-/**
- * Tìm enum value từ nội dung hiển thị trong Excel.
- *
- * Ví dụ:
- * "Tổ chức" -> OwnerType.ORGANIZATION
- */
+/** Resolve the enum value from its Excel display label. */
 export function findEnumValue<T extends string>(
   map: Record<T, string>,
   value: unknown,

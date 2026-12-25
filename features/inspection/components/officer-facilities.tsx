@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal } from '@/shared/ui/modal';
 import TextInput from '@/shared/ui/text-input';
 import { inspectionService } from '@/features/inspection/inspection.service';
-import type { RegistrationBatch } from '@/features/inspection/inspection.types';
+import type { RegistrationBatch } from '@/features/inspection/types/inspection.types';
 import { formatFacilityAddress } from '@/features/inspection/facility-address';
 import { useResource } from '@/shared/hooks/use-resource';
 

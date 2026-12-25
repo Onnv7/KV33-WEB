@@ -91,7 +91,7 @@ export const facilityService = {
       batchId,
     };
 
-    // fieldId chỉ dùng để lọc ngành trên biểu mẫu.
+    // fieldId only filters industries in the form.
     void fieldId;
     const response = await facilityApi.createFacility(body);
 

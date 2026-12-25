@@ -9,7 +9,7 @@ import type {
   InspectionType,
   RegisterInspectionPayload,
   UpdateInspectionPayload,
-} from './inspection.types';
+} from './types/inspection.types';
 
 export type ScheduleListOptions = InspectionScheduleQuery & {
   isManager: boolean;

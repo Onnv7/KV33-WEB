@@ -1,8 +1,8 @@
+import { formatDate } from '@/shared/format-date';
 import type { CellValue, Workbook } from 'exceljs';
 import type { FacilityItemType } from '@/features/facility/types/facility-response.types';
-import type { ImportEntry, ImportResult } from './inspection.types';
+import type { ImportEntry, ImportResult } from './types/inspection.types';
 import { inspectionTypeLabels, inspectionTypeOptions } from './labels';
-import { formatIsoDateVi } from './schedule-month';
 
 export class ScheduleFileError extends Error {}
 
@@ -16,7 +16,7 @@ export type PreviewRow = {
   entry?: ImportEntry;
 };
 
-export function parseScheduleDate(value: CellValue) {
+function parseScheduleDate(value: CellValue) {
   if (value instanceof Date) {
     return Number.isFinite(value.getTime())
       ? value.toISOString().slice(0, 10)
@@ -98,7 +98,7 @@ export function parseScheduleWorkbook(
     const preview: PreviewRow = {
       number,
       facility: match?.name || name || code || '—',
-      date: date ? formatIsoDateVi(date) : cell.text,
+      date: date ? formatDate(date) : cell.text,
       type,
     };
     if (!date)

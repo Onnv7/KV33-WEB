@@ -19,7 +19,7 @@ export async function downloadIndustryExcel(
   workbook.created = new Date();
 
   // --------------------------------
-  // SHEET 1: TỔNG QUAN
+  // Sheet 1: Overview
   // --------------------------------
 
   const overviewSheet = workbook.addWorksheet('Tong quan');
@@ -34,7 +34,7 @@ export async function downloadIndustryExcel(
   overviewSheet.addRows(getOverviewExportData(data, filteredData));
 
   // --------------------------------
-  // SHEET 2: CHI TIẾT NGÀNH NGHỀ
+  // Sheet 2: Industry details
   // --------------------------------
 
   const detailSheet = workbook.addWorksheet('Chi tiet nganh nghe');

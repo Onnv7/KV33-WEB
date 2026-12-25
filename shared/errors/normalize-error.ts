@@ -5,7 +5,6 @@ import { AxiosError } from 'axios';
 import { ApiErrorResponse, AppError } from './app-error';
 
 export function normalizeAxiosError(error: AxiosError): AppError {
-  // Request không nhận được response từ server
   if (!error.response) {
     return new AppError(0, {
       errorCode: 0,
@@ -19,12 +18,12 @@ export function normalizeAxiosError(error: AxiosError): AppError {
 
   const data = error.response.data as Partial<ApiErrorResponse>;
 
-  // Backend trả đúng format lỗi của hệ thống
+  // Handle the standard API error format.
   if (data.error) {
     return new AppError(statusCode, data.error, data.devError, data.timestamp);
   }
 
-  // Backend trả lỗi nhưng không đúng format chuẩn
+  // Fall back for unexpected API error formats.
   return new AppError(
     statusCode,
     {

@@ -10,7 +10,7 @@ import type {
   RegisterInspectionPayload,
   RegistrationBatch,
   UpdateInspectionPayload,
-} from './inspection.types';
+} from './types/inspection.types';
 import type { ApiResponse } from '@/shared/types/api-response.types';
 
 export type {
@@ -25,7 +25,7 @@ export type {
   RegisterInspectionPayload,
   RegistrationBatch,
   UpdateInspectionPayload,
-} from './inspection.types';
+} from './types/inspection.types';
 
 function cleanListParams(params: InspectionScheduleQuery) {
   const key = params.key?.trim();

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Modal } from './modal';
 
-export type ModalTab = {
+type ModalTab = {
   key: string;
   label: string;
   icon?: ReactNode;
@@ -35,10 +35,11 @@ export function ModalTabs({
 
   useEffect(() => {
     if (open && resetOnOpen) {
+      // Preserve the post-render reset when the modal opens.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActiveTab(initialTab);
     }
   }, [open, resetOnOpen, initialTab]);
-
   const currentTab = tabs.find((tab) => tab.key === activeTab && !tab.disabled);
 
   return (

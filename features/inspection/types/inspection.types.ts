@@ -72,7 +72,7 @@ export type InspectionCounters = {
   late: number;
 };
 
-export type InspectionOfficerStatistics = InspectionCounters & {
+type InspectionOfficerStatistics = InspectionCounters & {
   accountId: string;
   officerName: string;
 };
@@ -82,7 +82,7 @@ export type InspectionStatistics = {
   officers: InspectionOfficerStatistics[];
 };
 
-export type RegisterInspectionItem = {
+type RegisterInspectionItem = {
   facilityId: string;
   date: string;
   note: string;

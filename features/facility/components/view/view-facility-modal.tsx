@@ -103,7 +103,7 @@ export function ViewFacilityModal({
 
         setFacility(result);
       } catch {
-        // axiosAuth đã hiển thị lỗi.
+        // axiosAuth already displays the error.
       } finally {
         if (isMounted) {
           setIsLoading(false);

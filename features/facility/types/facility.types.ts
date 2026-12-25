@@ -71,16 +71,3 @@ export type FacilityStatisticsType = {
     organization: number;
   };
 };
-
-export interface IndustryFieldType {
-  field: {
-    id: string;
-    name: string;
-    code: string;
-  };
-  industries: {
-    id: string;
-    name: string;
-    code: string;
-  }[];
-}

@@ -1,5 +1,5 @@
 import { industryApi } from './industry.api';
-import { IndustryFieldType } from '@/features/facility/types/facility.types';
+import { IndustryFieldType } from '@/features/industry/types/industry.types';
 import { IndustryStatisticType } from './types/industry.types';
 
 export const industryService = {

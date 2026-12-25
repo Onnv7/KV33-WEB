@@ -12,21 +12,17 @@ import {
 
 import { MultiSelectOption } from '@/shared/ui/multi-select';
 import { industryService } from '@/features/industry/industry.service';
-import { IndustryFieldType } from '@/features/facility/types/facility.types';
+import { IndustryFieldType } from '@/features/industry/types/industry.types';
 
 type AppDataContextValue = {
   industryData: IndustryFieldType[];
 
-  // Danh sách lĩnh vực
   fieldOptions: MultiSelectOption<string>[];
 
-  // Danh sách tất cả ngành nghề
   industryOptions: MultiSelectOption<string>[];
 
   industryLoading: boolean;
   industryError: string | null;
-
-  refreshIndustryList: () => Promise<void>;
 };
 
 const AppDataContext = createContext<AppDataContextValue | undefined>(
@@ -40,31 +36,25 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [industryLoading, setIndustryLoading] = useState(true);
   const [industryError, setIndustryError] = useState<string | null>(null);
 
-  // Load danh sách ngành nghề
-  const refreshIndustryList = useCallback(async () => {
-    try {
-      setIndustryLoading(true);
-      setIndustryError(null);
+  const loadIndustryList = useCallback(
+    () =>
+      industryService
+        .getIndustryList()
+        .then(setIndustryFieldData)
+        .catch((error: unknown) => {
+          console.error('Lỗi khi tải danh sách ngành nghề:', error);
 
-      const industryList = await industryService.getIndustryList();
-      console.log('🚀 ~ AppDataProvider ~ industryList:', industryList);
+          setIndustryError('Không thể tải danh sách ngành nghề.');
+        })
+        .finally(() => setIndustryLoading(false)),
+    [],
+  );
 
-      setIndustryFieldData(industryList);
-    } catch (error) {
-      console.error('Lỗi khi tải danh sách ngành nghề:', error);
-
-      setIndustryError('Không thể tải danh sách ngành nghề.');
-    } finally {
-      setIndustryLoading(false);
-    }
-  }, []);
-
-  // Chỉ gọi API khi Provider được khởi tạo
+  // Fetch the industry list on mount.
   useEffect(() => {
-    void refreshIndustryList();
-  }, [refreshIndustryList]);
+    void loadIndustryList();
+  }, [loadIndustryList]);
 
-  // Tạo danh sách lĩnh vực
   const fieldOptions = useMemo<MultiSelectOption<string>[]>(() => {
     const fieldMap = new Map<string, MultiSelectOption<string>>();
 
@@ -80,7 +70,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     return Array.from(fieldMap.values());
   }, [industryFieldData]);
 
-  // Tạo danh sách tất cả ngành nghề
   const industryOptions = useMemo<MultiSelectOption<string>[]>(() => {
     const industryMap = new Map<string, MultiSelectOption<string>>();
 
@@ -103,7 +92,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       industryOptions,
       industryLoading,
       industryError,
-      refreshIndustryList,
     }),
     [
       industryFieldData,
@@ -111,7 +99,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       industryOptions,
       industryLoading,
       industryError,
-      refreshIndustryList,
     ],
   );
 
@@ -122,7 +109,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   );
 }
 
-// Hook lấy toàn bộ AppData
 export function useAppData() {
   const context = useContext(AppDataContext);
 
@@ -133,14 +119,6 @@ export function useAppData() {
   return context;
 }
 
-// Hook lấy danh sách lĩnh vực
-export function useFieldOptions(): MultiSelectOption<string>[] {
-  const { fieldOptions } = useAppData();
-
-  return fieldOptions;
-}
-
-// Hook lấy danh sách ngành nghề theo lĩnh vực được chọn
 export function useIndustryOptions(
   fieldFilters: string[] = [],
 ): MultiSelectOption<string>[] {

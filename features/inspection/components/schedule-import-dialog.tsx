@@ -1,28 +1,10 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Upload } from 'lucide-react';
 import { Modal } from '@/shared/ui/modal';
-import { inspectionService } from '@/features/inspection/inspection.service';
-import {
-  IncompleteListError,
-  loadBatchFacilities,
-} from '@/features/inspection/schedule-pages';
-import {
-  applyImportErrors,
-  parseScheduleWorkbook,
-  ScheduleFileError,
-  validEntries,
-  type PreviewRow,
-} from '@/features/inspection/schedule-import';
-import type { ImportEntry } from '@/features/inspection/inspection.types';
+import { type PreviewRow } from '@/features/inspection/schedule-import';
 
-type Props = {
-  batchId?: string;
-  /** Whose facilities the template lists; every facility when omitted. */
-  templateOfficerId?: string;
-  /** Whose facilities a file may refer to; every facility when omitted. */
-  scopeOfficerId?: string;
-  onSaved: (count: number, entries: ImportEntry[]) => void;
-};
+import { useScheduleImport } from '../hooks/use-schedule-import';
+import type { Props } from '../hooks/use-schedule-import';
 
 const button =
   'border-border hover:bg-muted inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium disabled:opacity-50';
@@ -58,114 +40,26 @@ function ImportDialog({
   onSaved,
   onClose,
 }: Props & { batchId: string; onClose: () => void }) {
-  const version = useRef(0);
-  const submitting = useRef(false);
-  const [saving, setSaving] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const [downloading, setDownloading] = useState(false);
-  const [filename, setFilename] = useState('');
-  const [message, setMessage] = useState('');
-  const [templateError, setTemplateError] = useState('');
-  const [preview, setPreview] =
-    useState<ReturnType<typeof parseScheduleWorkbook>>();
-  const entries = validEntries(preview?.rows ?? []);
-
-  async function download() {
-    setDownloading(true);
-    setTemplateError('');
-    try {
-      const facilities = await loadBatchFacilities(
-        batchId,
-        templateOfficerId,
-      );
-      const { buildScheduleTemplate } =
-        await import('@/features/inspection/schedule-excel');
-      const { downloadExcelWorkbook } =
-        await import('@/shared/excel/excel-export');
-      await downloadExcelWorkbook(
-        buildScheduleTemplate(facilities),
-        'mau-lich-kiem-tra.xlsx',
-      );
-    } catch (error) {
-      setTemplateError(
-        error instanceof IncompleteListError
-          ? error.message
-          : 'Không thể tải file mẫu. Vui lòng thử lại.',
-      );
-    } finally {
-      setDownloading(false);
-    }
-  }
-
-  async function check(file: File) {
-    if (submitting.current) return;
-    const request = ++version.current;
-    setFilename(file.name);
-    setChecking(true);
-    setMessage('');
-    setPreview(undefined);
-    try {
-      if (
-        !file.name.toLowerCase().endsWith('.xlsx') ||
-        file.size > 5 * 1024 * 1024
-      )
-        throw new ScheduleFileError('Vui lòng chọn tệp .xlsx không quá 5 MB.');
-      const { Workbook } = await import('exceljs');
-      const workbook = new Workbook();
-      await workbook.xlsx.load(await file.arrayBuffer());
-      if (version.current !== request) return;
-      const facilities = await loadBatchFacilities(batchId, scopeOfficerId);
-      if (version.current !== request) return;
-      const { rows, skipped } = parseScheduleWorkbook(workbook, facilities);
-      const candidates = validEntries(rows);
-      const errors = candidates.length
-        ? (await inspectionService.importSchedules(candidates, true)).errors
-        : [];
-      if (version.current === request)
-        setPreview({ rows: applyImportErrors(rows, errors), skipped });
-    } catch (error) {
-      if (version.current === request)
-        setMessage(
-          error instanceof ScheduleFileError ||
-            error instanceof IncompleteListError
-            ? error.message
-            : 'Không thể kiểm tra tệp. Vui lòng kiểm tra định dạng và thử lại.',
-        );
-    } finally {
-      if (version.current === request) setChecking(false);
-    }
-  }
-
-  async function save() {
-    if (submitting.current || !preview || !entries.length) return;
-    submitting.current = true;
-    setSaving(true);
-    setMessage('');
-    try {
-      const { created, errors } = await inspectionService.importSchedules(
-        entries,
-        false,
-      );
-      if (errors.length) {
-        setPreview({
-          ...preview,
-          rows: applyImportErrors(preview.rows, errors),
-        });
-        setMessage('Chưa lưu lịch nào. Vui lòng xem các dòng lỗi bên dưới.');
-        return;
-      }
-      onSaved(created, entries);
-      onClose();
-    } catch {
-      setMessage(
-        'Không thể xác nhận kết quả nhập. Vui lòng kiểm tra danh sách trước khi thử lại.',
-      );
-    } finally {
-      submitting.current = false;
-      setSaving(false);
-    }
-  }
-
+  const {
+    close,
+    saving,
+    checking,
+    downloading,
+    filename,
+    message,
+    templateError,
+    preview,
+    entries,
+    download,
+    check,
+    save,
+  } = useScheduleImport({
+    batchId,
+    templateOfficerId,
+    scopeOfficerId,
+    onSaved,
+    onClose,
+  });
   return (
     <Modal
       open
@@ -173,12 +67,7 @@ function ImportDialog({
       maxWidth="max-w-5xl"
       fitContent
       showCloseButton={!saving}
-      onClose={() => {
-        if (!submitting.current) {
-          version.current++;
-          onClose();
-        }
-      }}
+      onClose={close}
     >
       <div className="space-y-4 text-sm">
         <p className="text-muted-foreground">

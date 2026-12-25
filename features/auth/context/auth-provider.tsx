@@ -1,4 +1,5 @@
 'use client';
+import { useEffectEvent } from 'react';
 
 import { createContext, ReactNode, useEffect, useState } from 'react';
 import { authService } from '@/features/auth/auth.service';
@@ -8,7 +9,6 @@ import { AuthContextValue, UserAuthData } from './auth-provider.type';
 import { useRouter } from 'next/navigation';
 import { profileService } from '@/features/profile/profile.service';
 import { RouteConstant } from '@/shared/constants/route.constant';
-
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -59,31 +59,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     logout,
   };
-  useEffect(() => {
-    const checkAuth = async () => {
-      const accessToken = tokenStore.get();
-      const accountId = localStore.get('account-id');
-      if (accessToken && accountId) {
-        setAccessToken(accessToken);
-        const profile = await profileService.getProfile(String(accountId));
-        if (!profile) {
-          localStore.clear();
-          tokenStore.clear();
-          router.replace(RouteConstant.login.route);
-        }
-        setUser({
-          accountId: accountId,
-          firstName: profile.firstName,
-          lastName: profile.lastName,
-          roles: profile.roles,
-        });
-        setIsAuthenticated(true);
-        setIsLoading(false);
-      } else {
-        logout();
+  const restoreSession = useEffectEvent(async () => {
+    const accessToken = tokenStore.get();
+    const accountId = localStore.get('account-id');
+    if (accessToken && accountId) {
+      setAccessToken(accessToken);
+      const profile = await profileService.getProfile(String(accountId));
+      if (!profile) {
+        localStore.clear();
+        tokenStore.clear();
+        router.replace(RouteConstant.login.route);
       }
-    };
-    checkAuth();
+      setUser({
+        accountId: accountId,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        roles: profile.roles,
+      });
+      setIsAuthenticated(true);
+      setIsLoading(false);
+    } else {
+      logout();
+    }
+  });
+  useEffect(() => {
+    void Promise.resolve().then(() => restoreSession());
   }, []);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

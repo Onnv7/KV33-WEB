@@ -108,7 +108,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return () => {
       window.removeEventListener(API_ERROR_EVENT, handleApiError);
     };
-  }, []);
+  }, [error]);
   return (
     <ToastContext.Provider value={value}>
       {children}

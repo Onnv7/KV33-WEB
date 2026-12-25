@@ -22,7 +22,6 @@ export function StatisticsIndustryField({
       key={field.id}
       className="border-border overflow-hidden rounded-lg border"
     >
-      {/* Thông tin lĩnh vực */}
       <div
         className={`flex items-center justify-between gap-3 px-4 py-3 ${
           viewMode === 'detail'
@@ -87,7 +86,6 @@ export function StatisticsIndustryField({
         })()}
       </div>
 
-      {/* Danh sách ngành nghề */}
       {viewMode === 'detail' && isExpanded && (
         <div className="border-border divide-y border-t">
           {!field.industryList || field.industryList.length === 0 ? (

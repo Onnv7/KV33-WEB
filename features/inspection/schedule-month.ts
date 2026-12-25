@@ -52,18 +52,6 @@ export function isSameStatMonth(a: StatMonth, b: StatMonth): boolean {
   return a.year === b.year && a.month === b.month;
 }
 
-export function formatIsoDateVi(date: string | null): string {
-  if (!date) return '—';
-  const [year, month, day] = date.split('-');
-  if (!year || !month || !day) return '—';
-  return `${day}/${month}/${year}`;
-}
-
 export function formatStatMonth(m: StatMonth): string {
   return `Tháng ${pad2(m.month)}/${m.year}`;
-}
-
-export function formatStatMonthRange(m: StatMonth): string {
-  const { from, to } = statMonthRange(m);
-  return `${formatIsoDateVi(from)} – ${formatIsoDateVi(to)}`;
 }

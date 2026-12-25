@@ -28,7 +28,7 @@ export function validateExcelHeaders(headerRow: unknown[]) {
   }
 
   for (let index = 0; index < EXPECTED_HEADERS.length; index++) {
-    // File mẫu cũ dùng tên cột "Trạng thái hoạt động".
+    // Older templates use a different status column header.
     const actual = readText(headerRow[index]).replace(
       'Trạng thái hoạt động',
       'Trạng thái cơ sở',
@@ -141,10 +141,8 @@ export function validateExcelRow(
       }),
     );
   }
-  // Kiểm tra mã trung tâm chỉ huy
   messages.push(...validateCommandCenterCode(raw.commandCenterCode));
 
-  // Kiểm tra 3 trạng thái Trung tâm chỉ huy
   messages.push(
     ...validateOptionalBoolean(raw.isDbDeclared, 'isDbDeclared'),
     ...validateOptionalBoolean(
@@ -156,7 +154,6 @@ export function validateExcelRow(
       'hasInstalledTransmission',
     ),
   );
-  // Kiểm tra dữ liệu số
   messages.push(...validateNumericFields(raw));
 
   messages.push(
@@ -171,14 +168,12 @@ export function validateExcelRow(
     ),
   );
 
-  // Kiểm tra chủ sở hữu
   if (!findEnumValue(ownerTypeMap, raw.ownerType)) {
     messages.push(
       'Loại chủ sở hữu không hợp lệ. Vui lòng chọn trong danh sách.',
     );
   }
 
-  // Kiểm tra Phụ lục II
   const appendixII = findEnumValue(facilityAppendixMap, raw.appendixII);
 
   if (
@@ -188,17 +183,14 @@ export function validateExcelRow(
     messages.push('Phụ lục II không hợp lệ. Vui lòng chọn một trong hai nhóm.');
   }
 
-  // Kiểm tra Phụ lục III
   if (readBoolean(raw.appendixIII) === undefined) {
     messages.push('Phụ lục III phải chọn Có hoặc Không.');
   }
 
-  // Kiểm tra Phụ lục VII
   if (readBoolean(raw.appendixVII) === undefined) {
     messages.push('Phụ lục VII phải chọn Có hoặc Không.');
   }
 
-  // Kiểm tra tình trạng thẩm duyệt
   const belongsToAppendixIII = readBoolean(raw.appendixIII) === true;
 
   const rawApprovalStatus = readText(raw.fireSafetyApprovalStatus);
@@ -209,7 +201,6 @@ export function validateExcelRow(
   );
 
   if (belongsToAppendixIII) {
-    // Thuộc Phụ lục III thì bắt buộc chọn tình trạng
     if (!rawApprovalStatus) {
       messages.push(
         'Cơ sở thuộc Phụ lục III nên phải chọn tình trạng thẩm duyệt, nghiệm thu.',
@@ -220,7 +211,6 @@ export function validateExcelRow(
       );
     }
   } else {
-    // Không thuộc Phụ lục III thì không được có tình trạng thẩm duyệt
     if (rawApprovalStatus) {
       messages.push(
         'Cơ sở không thuộc Phụ lục III nên không được chọn tình trạng thẩm duyệt, nghiệm thu.',
@@ -228,7 +218,6 @@ export function validateExcelRow(
     }
   }
 
-  // Kiểm tra trạng thái cơ sở
   if (!findEnumValue(facilityStatusMap, raw.facilityStatus)) {
     messages.push(
       'Trạng thái cơ sở không hợp lệ. Vui lòng chọn trong danh sách.',

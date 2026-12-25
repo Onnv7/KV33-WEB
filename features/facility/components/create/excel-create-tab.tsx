@@ -1,8 +1,5 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent } from 'react';
-import * as XLSX from 'xlsx';
-
 import {
   Download,
   FileSpreadsheet,
@@ -10,270 +7,31 @@ import {
   AlertCircle,
   X,
 } from 'lucide-react';
-import { industryApi } from '@/features/industry/industry.api';
-import { excelService } from '@/features/facility/export/facility-excel.service';
-import { useToast } from '@/shared/toast/use-toast';
-import { facilityService } from '@/features/facility/facility.service';
-import {
-  mapExcelRowToObject,
-  parseExcelRow,
-  type ExcelRow,
-} from '@/features/facility/import/excel-row';
-import {
-  isValidFacilityDraft,
-  validateExcelHeaders,
-  validateExcelRow,
-} from '@/features/facility/import/excel-validation';
 import { ExcelPreviewTable } from './excel-preview-table';
 
+import { useExcelCreate } from '../../hooks/use-excel-create';
 type ExcelCreateTabProps = {
   batchId: string;
   onCreated: () => void;
 };
 export function ExcelCreateTab({ batchId, onCreated }: ExcelCreateTabProps) {
-  const { success, warning } = useToast();
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const [fileName, setFileName] = useState('');
-  const [rows, setRows] = useState<ExcelRow[]>([]);
-  const [isReading, setIsReading] = useState(false);
-
-  const [isUploading, setIsUploading] = useState(false);
-
-  const [fileError, setFileError] = useState('');
-
-  const validCount = rows.filter((row) => row.errors.length === 0).length;
-
-  const invalidCount = rows.length - validCount;
-
-  // ======================================================
-  // DOWNLOAD TEMPLATE
-  // ======================================================
-
-  const handleDownloadTemplate = async () => {
-    try {
-      const industryGroups = await industryApi.getIndustryList();
-
-      await excelService.downloadFacilityTemplate(industryGroups);
-
-      success({
-        title: 'Tải biểu mẫu thành công',
-        message: 'Đã tạo file Excel mẫu.',
-      });
-    } catch (err) {
-      console.error('Download template error:', err);
-
-      warning({
-        title: 'Không thể tải biểu mẫu',
-        message: 'Vui lòng thử lại.',
-      });
-    }
-  };
-
-  // ======================================================
-  // HANDLE FILE
-  // ======================================================
-
-  const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    setFileError('');
-    setRows([]);
-    setFileName('');
-
-    const extension = file.name.split('.').pop()?.toLowerCase();
-
-    if (!['xlsx', 'xls'].includes(extension ?? '')) {
-      setFileError('Vui lòng chọn file Excel có định dạng .xlsx hoặc .xls.');
-
-      event.target.value = '';
-      return;
-    }
-
-    try {
-      setIsReading(true);
-
-      // Lấy danh sách lĩnh vực, ngành nghề để ánh xạ ID
-      const industryGroups = await industryApi.getIndustryList();
-
-      // Đọc file Excel
-      const buffer = await file.arrayBuffer();
-
-      const workbook = XLSX.read(buffer, {
-        type: 'array',
-        cellDates: false,
-      });
-
-      // Tìm đúng sheet danh sách cơ sở
-      const sheetName = workbook.SheetNames.find(
-        (name) => name === 'Danh sách cơ sở',
-      );
-
-      if (!sheetName) {
-        throw new Error(
-          'Không tìm thấy sheet "Danh sách cơ sở" trong file Excel.',
-        );
-      }
-
-      const worksheet = workbook.Sheets[sheetName];
-
-      if (!worksheet) {
-        throw new Error('Không thể đọc dữ liệu trong sheet danh sách cơ sở.');
-      }
-
-      /**
-       * Quan trọng:
-       * header: 1 -> đọc theo mảng vị trí cột A-R.
-       * raw: true -> giữ nguyên giá trị số để kiểm tra dữ liệu.
-       */
-      const excelRows = XLSX.utils.sheet_to_json(worksheet, {
-        header: 1,
-        defval: '',
-        raw: true,
-        blankrows: false,
-      }) as unknown[][];
-
-      if (excelRows.length <= 1) {
-        throw new Error('Sheet danh sách cơ sở chưa có dữ liệu.');
-      }
-
-      // Kiểm tra cấu trúc tiêu đề
-      validateExcelHeaders(excelRows[0] ?? []);
-
-      // Bỏ dòng tiêu đề
-      const dataRows = excelRows.slice(1);
-
-      const parsedRows: ExcelRow[] = [];
-
-      dataRows.forEach((cells, index) => {
-        // Bỏ qua dòng hoàn toàn trống
-        const isEmptyRow = cells.every(
-          (value) =>
-            value === null ||
-            value === undefined ||
-            String(value).trim() === '',
-        );
-
-        if (isEmptyRow) return;
-
-        // Ánh xạ A-R thành thuộc tính hệ thống
-        const raw = mapExcelRowToObject(cells);
-
-        // Chuyển đổi dữ liệu
-        const data = parseExcelRow(raw, industryGroups);
-
-        // Kiểm tra dữ liệu
-        const errors = validateExcelRow(raw, data);
-
-        parsedRows.push({
-          id: index + 1,
-          excelRow: index + 2,
-          data,
-          errors,
-        });
-      });
-
-      if (parsedRows.length === 0) {
-        throw new Error('Không tìm thấy dòng dữ liệu cơ sở trong file Excel.');
-      }
-
-      setRows(parsedRows);
-      setFileName(file.name);
-
-      const invalid = parsedRows.filter((row) => row.errors.length > 0).length;
-
-      if (invalid > 0) {
-        warning({
-          title: 'Đã đọc file Excel',
-          message: `Đọc được ${parsedRows.length} dòng, có ${invalid} dòng cần kiểm tra.`,
-        });
-      } else {
-        success({
-          title: 'Đọc file thành công',
-          message: `Đã đọc ${parsedRows.length} dòng dữ liệu hợp lệ.`,
-        });
-      }
-    } catch (err) {
-      console.error('Read Excel error:', err);
-
-      setFileError(
-        err instanceof Error ? err.message : 'Không thể đọc file Excel.',
-      );
-    } finally {
-      setIsReading(false);
-
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-    }
-  };
-
-  // ======================================================
-  // DELETE ROW
-  // ======================================================
-
-  const handleDeleteRow = (id: number) => {
-    setRows((prev) => prev.filter((row) => row.id !== id));
-  };
-
-  // ======================================================
-  // CLEAR
-  // ======================================================
-
-  const handleClear = () => {
-    setRows([]);
-    setFileName('');
-    setFileError('');
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
-  // ======================================================
-  // UPLOAD
-  // ======================================================
-
-  const handleUpload = async () => {
-    if (rows.length === 0 || invalidCount > 0) {
-      return;
-    }
-
-    // Keep the original Excel values after validation to preserve the payload.
-    const facilityList = rows.map((row) => row.data);
-    if (!facilityList.every(isValidFacilityDraft)) {
-      return;
-    }
-
-    try {
-      setIsUploading(true);
-      await facilityService.createFacilityList(facilityList, batchId);
-    } catch (error) {
-      // axiosAuth đã hiện thông báo lỗi; giữ nguyên danh sách để thử lại.
-      console.error('Lỗi tạo danh sách cơ sở:', error);
-      return;
-    } finally {
-      setIsUploading(false);
-    }
-
-    success({
-      title: 'Tạo cơ sở bằng Excel',
-      message: `Đã tạo ${facilityList.length} cơ sở.`,
-    });
-    handleClear();
-    onCreated();
-  };
-
-  // ======================================================
-  // RENDER
-  // ======================================================
-
+  const {
+    fileInputRef,
+    fileName,
+    rows,
+    isReading,
+    isUploading,
+    fileError,
+    validCount,
+    invalidCount,
+    handleDownloadTemplate,
+    handleFile,
+    handleDeleteRow,
+    handleClear,
+    handleUpload,
+  } = useExcelCreate({ batchId, onCreated });
   return (
     <div className="space-y-5">
-      {/* Hướng dẫn */}
       <div className="border-border bg-muted/30 rounded-xl border p-4">
         <div className="flex items-start gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">

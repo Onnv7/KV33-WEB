@@ -1,6 +1,7 @@
-import { AxiosError } from "axios";
-import type { ApiErrorInfo } from "@/shared/types/api-error.types";
-import { ERROR_CODE_MAP, SUB_ERROR_CODE_MAP } from "./error-messages.constant";
+import { normalizeAxiosError } from './normalize-error';
+import { AxiosError } from 'axios';
+import type { ApiErrorInfo } from '@/shared/types/api-error.types';
+import { ERROR_CODE_MAP, SUB_ERROR_CODE_MAP } from './error-messages.constant';
 
 interface ApiErrorResponse {
   error?: {
@@ -10,11 +11,11 @@ interface ApiErrorResponse {
 }
 
 const DEFAULT_ERROR: ApiErrorInfo = {
-  title: "Lỗi hệ thống",
-  message: "Đã xảy ra lỗi không mong muốn. Vui lòng thử lại sau.",
+  title: 'Lỗi hệ thống',
+  message: 'Đã xảy ra lỗi không mong muốn. Vui lòng thử lại sau.',
 };
 
-export function getApiErrorMessage(error: unknown): ApiErrorInfo {
+function getApiErrorMessage(error: unknown): ApiErrorInfo {
   if (!(error instanceof AxiosError)) {
     return DEFAULT_ERROR;
   }
@@ -43,14 +44,19 @@ export function getApiErrorMessage(error: unknown): ApiErrorInfo {
   };
 }
 
-export const API_ERROR_EVENT = "api-error";
+export const API_ERROR_EVENT = 'api-error';
 
-export function emitApiError(errorInfo: ApiErrorInfo) {
-  if (typeof window === "undefined") return;
+function emitApiError(errorInfo: ApiErrorInfo) {
+  if (typeof window === 'undefined') return;
 
   window.dispatchEvent(
     new CustomEvent<ApiErrorInfo>(API_ERROR_EVENT, {
       detail: errorInfo,
     }),
   );
+}
+
+export function rejectApiError(error: AxiosError): Promise<never> {
+  emitApiError(getApiErrorMessage(error));
+  return Promise.reject(normalizeAxiosError(error));
 }

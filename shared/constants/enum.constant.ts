@@ -6,12 +6,6 @@ export enum Role {
   FIREFIGHTING_OFFICER = 'FIREFIGHTING_OFFICER_ROLE',
 }
 
-export enum AccountStatus {
-  ACTIVE = 'ACTIVE',
-  INACTIVE = 'INACTIVE',
-  SUSPENDED = 'SUSPENDED',
-}
-
 export enum OwnerType {
   INDIVIDUAL = 'INDIVIDUAL',
   ORGANIZATION = 'ORGANIZATION',
@@ -46,11 +40,6 @@ export enum FacilityStatus {
   TEMPORARILY_SUSPENDED = 'TEMPORARILY_SUSPENDED',
   INACTIVE = 'INACTIVE',
   DISSOLVED = 'DISSOLVED',
-}
-
-export enum DatabaseDeclarationStatus {
-  DECLARED = 'DECLARED',
-  NOT_DECLARED = 'NOT_DECLARED',
 }
 
 export const facilityAppendixMap: Record<FacilityAppendix, string> = {

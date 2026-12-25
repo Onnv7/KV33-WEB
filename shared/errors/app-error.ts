@@ -13,7 +13,7 @@ export interface ApiErrorResponse {
   timestamp: string;
 }
 
-export interface ApiError {
+interface ApiError {
   errorCode: number;
   errorMessage: string;
   subErrorCode: number;
@@ -29,7 +29,7 @@ export class AppError extends Error {
   ) {
     super(apiError.subErrorMessage || apiError.errorMessage);
 
-    this.name = "AppError";
+    this.name = 'AppError';
   }
 
   get errorCode() {

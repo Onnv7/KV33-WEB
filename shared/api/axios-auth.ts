@@ -2,8 +2,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 import { axiosPublic } from './axios-public';
 import { tokenStore } from '@/shared/storage/token';
-import { normalizeAxiosError } from '@/shared/errors/normalize-error';
-import { emitApiError, getApiErrorMessage } from '@/shared/errors/api-error';
+import { rejectApiError } from '@/shared/errors/api-error';
 import { RouteConstant } from '@/shared/constants/route.constant';
 
 let refreshPromise: Promise<string> | null = null;
@@ -36,15 +35,10 @@ axiosAuth.interceptors.response.use(
       _retry?: boolean;
     };
 
-    // Không phải 401
     if (error.response?.status !== 401) {
-      const errorInfo = getApiErrorMessage(error);
-
-      emitApiError(errorInfo);
-      return Promise.reject(normalizeAxiosError(error));
+      return rejectApiError(error);
     }
 
-    // Request này đã retry rồi
     if (originalRequest._retry) {
       tokenStore.clear();
       window.location.href = RouteConstant.login.route;
@@ -54,8 +48,7 @@ axiosAuth.interceptors.response.use(
     originalRequest._retry = true;
 
     try {
-      // Nếu nhiều request cùng lúc bị 401,
-      // tất cả dùng chung 1 refresh request
+      // Concurrent 401 responses share one token refresh.
       if (!refreshPromise) {
         refreshPromise = refreshAccessToken();
       }
@@ -64,10 +57,8 @@ axiosAuth.interceptors.response.use(
 
       tokenStore.set(newAccessToken);
 
-      // Gắn token mới vào request cũ
       originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
 
-      // Gọi lại request ban đầu
       return axiosAuth(originalRequest);
     } catch (refreshError) {
       tokenStore.clear();
