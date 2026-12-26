@@ -103,7 +103,9 @@ export const facilityService = {
     return response;
   },
   createFacilityList: async (
-    facilitySchemaList: FacilityFormSchema[],
+    facilitySchemaList: (FacilityFormSchema & {
+      customValues?: CustomValueChanges;
+    })[],
     batchId: string,
     accountId?: string,
   ) => {

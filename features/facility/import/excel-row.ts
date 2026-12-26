@@ -1,3 +1,4 @@
+import type { CustomValueChanges } from '@/features/table-column/types/table-column.types';
 import {
   FacilityAppendix,
   ownerTypeMap,
@@ -18,6 +19,9 @@ export type ExcelRow = {
   excelRow: number;
   data: ExcelFacilityDraft;
   errors: string[];
+  duplicateErrors: string[];
+  customValues: CustomValueChanges;
+  customDisplay: Record<string, string>;
 };
 
 export const FIELD_LABELS: Record<string, string> = {

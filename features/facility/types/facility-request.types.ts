@@ -35,6 +35,7 @@ export interface CreateFacilityRequest {
 
 export interface CreateFacilityListRequest {
   facilityList: {
+    customValues?: CustomValueChanges;
     name: string;
     facilityStatus: FacilityStatus;
     ownerType: OwnerType;

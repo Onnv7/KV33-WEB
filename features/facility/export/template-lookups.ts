@@ -1,3 +1,4 @@
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import ExcelJS from 'exceljs';
 
 import {
@@ -33,6 +34,7 @@ export function createLookupData(
   industryGroups: GetIndustryListResponse[],
   fields: GetIndustryListResponse['field'][],
   industries: ExcelIndustryWithField[],
+  columns: TableColumn[],
 ): void {
   addLookupList(
     workbook,
@@ -142,6 +144,27 @@ export function createLookupData(
 
   // V onward: Industry lists by field
   createIndustryNamedRanges(workbook, sheet, industryGroups);
+  columns.forEach((column, index) => {
+    if (column.type !== 'SELECT' && column.type !== 'ENUM') return;
+    const options = column.options.filter((option) => !option.hidden);
+    addLookupList(
+      workbook,
+      sheet,
+      22 + industryGroups.length + index * 2,
+      `Custom${index}`,
+      options.map((option) => ({ label: option.label, value: option.id })),
+      `CustomLabels${index}`,
+    );
+    if (options.length === 0) {
+      sheet.getCell(2, 22 + industryGroups.length + index * 2).value = '';
+      addNamedRange(
+        workbook,
+        `CustomLabels${index}`,
+        sheet.getColumn(22 + industryGroups.length + index * 2).letter,
+        1,
+      );
+    }
+  });
 }
 
 function addLookupList(

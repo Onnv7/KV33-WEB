@@ -1,3 +1,4 @@
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import ExcelJS from 'exceljs';
 
 import { GetIndustryListResponse } from '@/features/industry/types/industry-response.types';
@@ -33,6 +34,7 @@ export function addCommandCenterCodeValidation(
 export function createDropdowns(
   worksheet: ExcelJS.Worksheet,
   industryGroups: GetIndustryListResponse[],
+  columns: TableColumn[],
 ): void {
   addDropdown(worksheet, 'B', 'OwnerTypeLabels');
   addDropdown(worksheet, 'J', 'WardLabels');
@@ -52,6 +54,13 @@ export function createDropdowns(
   addDropdown(worksheet, 'U', 'FacilityStatusLabels');
 
   addDependentIndustryDropdown(worksheet, industryGroups);
+  columns.forEach((column, index) => {
+    const letter = worksheet.getColumn(22 + index).letter;
+    if (column.type === 'SELECT' || column.type === 'ENUM')
+      addDropdown(worksheet, letter, `CustomLabels${index}`, !column.required);
+    if (column.type === 'BOOLEAN')
+      addDropdown(worksheet, letter, 'YesNoLabels', true);
+  });
 }
 
 function addApprovalStatusDropdown(worksheet: ExcelJS.Worksheet): void {

@@ -1,3 +1,9 @@
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
+import {
+  matchCustomHeaders,
+  parseCustomCells,
+  recomputeCustomDuplicates,
+} from './custom-columns';
 import * as XLSX from 'xlsx';
 
 import { industryApi } from '@/features/industry/industry.api';
@@ -13,6 +19,7 @@ import {
 export function readFacilityWorkbook(
   buffer: ArrayBuffer,
   industryGroups: Awaited<ReturnType<typeof industryApi.getIndustryList>>,
+  columns: TableColumn[] = [],
 ) {
   const workbook = XLSX.read(buffer, {
     type: 'array',
@@ -47,6 +54,7 @@ export function readFacilityWorkbook(
 
   validateExcelHeaders(excelRows[0] ?? []);
 
+  const customHeaders = matchCustomHeaders(excelRows[0] ?? [], columns);
   const dataRows = excelRows.slice(1);
 
   const parsedRows: ExcelRow[] = [];
@@ -63,18 +71,27 @@ export function readFacilityWorkbook(
 
     const data = parseExcelRow(raw, industryGroups);
 
-    const errors = validateExcelRow(raw, data);
+    const custom = parseCustomCells(
+      cells,
+      columns,
+      customHeaders,
+      Boolean(workbook.Workbook?.WBProps?.date1904),
+    );
+    const errors = [...validateExcelRow(raw, data), ...custom.errors];
 
     parsedRows.push({
       id: index + 1,
       excelRow: index + 2,
       data,
       errors,
+      duplicateErrors: [],
+      customValues: custom.values,
+      customDisplay: custom.display,
     });
   });
 
   if (parsedRows.length === 0) {
     throw new Error('Không tìm thấy dòng dữ liệu cơ sở trong file Excel.');
   }
-  return parsedRows;
+  return recomputeCustomDuplicates(parsedRows, columns);
 }

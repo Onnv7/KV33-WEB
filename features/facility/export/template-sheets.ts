@@ -1,3 +1,5 @@
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
+import { isMultiple } from '@/features/table-column/column-types';
 import ExcelJS from 'exceljs';
 
 import {
@@ -70,12 +72,41 @@ export function createMainWorksheet(
   worksheet: ExcelJS.Worksheet,
   fields: GetIndustryListResponse['field'][],
   industries: ExcelIndustryWithField[],
+  columns: TableColumn[],
 ): void {
   worksheet.columns = headers.map((item) => ({
     header: item.header,
     key: item.key,
     width: item.width,
   }));
+
+  columns.forEach((column, index) => {
+    const excelColumn = worksheet.getColumn(22 + index);
+    excelColumn.header = `${column.label}${column.required ? ' *' : ''}`;
+    excelColumn.width = 25;
+    if (
+      [
+        'TEXT',
+        'LONG_TEXT',
+        'PHONE',
+        'EMAIL',
+        'URL',
+        'DATE',
+        'TIME',
+        'DATETIME',
+      ].includes(column.type ?? '')
+    ) {
+      excelColumn.numFmt = '@';
+    }
+    const formats: Record<string, string> = {
+      DATE: 'dd/MM/yyyy',
+      TIME: 'HH:mm',
+      DATETIME: 'dd/MM/yyyy HH:mm',
+    };
+    if (column.type && formats[column.type])
+      worksheet.getCell(1, 22 + index).note =
+        `Định dạng: ${formats[column.type]}`;
+  });
 
   const sampleField = fields[0];
 
@@ -170,11 +201,14 @@ export function createMainWorksheet(
 
   worksheet.autoFilter = {
     from: 'A1',
-    to: 'W501',
+    to: `${worksheet.getColumn(21 + columns.length).letter}501`,
   };
 }
 
-export function createInstructionsSheet(workbook: ExcelJS.Workbook): void {
+export function createInstructionsSheet(
+  workbook: ExcelJS.Workbook,
+  columns: TableColumn[],
+): void {
   const sheet = workbook.addWorksheet(INSTRUCTION_SHEET_NAME);
 
   const instructions = [
@@ -199,6 +233,12 @@ export function createInstructionsSheet(workbook: ExcelJS.Workbook): void {
     ],
     ['11. Không sửa tên cột, thứ tự cột hoặc xóa các sheet trong file Excel.'],
   ];
+
+  if (columns.some((column) => isMultiple(column.type))) {
+    instructions.push([
+      '12. Với cột chọn nhiều mục, nhập các lựa chọn cách nhau bằng dấu chấm phẩy (;).',
+    ]);
+  }
 
   instructions.forEach((item) => {
     sheet.addRow(item);

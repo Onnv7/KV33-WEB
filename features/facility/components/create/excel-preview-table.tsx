@@ -1,3 +1,4 @@
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import { RowAction } from '@/shared/ui/row-action';
 import { AlertCircle, Trash2 } from 'lucide-react';
 
@@ -14,6 +15,7 @@ import type { ExcelRow } from '@/features/facility/import/excel-row';
 
 type ExcelPreviewTableProps = {
   rows: ExcelRow[];
+  columns: TableColumn[];
   invalidCount: number;
   onClear: () => void;
   onDeleteRow: (id: number) => void;
@@ -21,6 +23,7 @@ type ExcelPreviewTableProps = {
 
 export function ExcelPreviewTable({
   rows,
+  columns,
   invalidCount,
   onClear,
   onDeleteRow,
@@ -84,6 +87,14 @@ export function ExcelPreviewTable({
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Trạng thái cơ sở
               </th>
+              {columns.map((column) => (
+                <th
+                  key={column.id}
+                  className="border-border border-b px-3 py-3 font-semibold"
+                >
+                  {column.label}
+                </th>
+              ))}
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Kiểm tra dữ liệu
               </th>
@@ -168,6 +179,11 @@ export function ExcelPreviewTable({
                     </Badge>
                   )}
                 </td>
+                {columns.map((column) => (
+                  <td key={column.id} className="text-foreground px-3 py-3">
+                    {row.customDisplay[column.id] || '—'}
+                  </td>
+                ))}
                 <td className="px-3 py-3">
                   {row.errors.length === 0 ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700">

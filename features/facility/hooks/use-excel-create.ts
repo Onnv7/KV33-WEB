@@ -2,6 +2,10 @@
 
 import { useRef, useState, type ChangeEvent } from 'react';
 
+import { tableColumnApi } from '@/features/table-column/table-column.api';
+import { editableColumns } from '@/features/table-column/custom-values';
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
+import { recomputeCustomDuplicates } from '@/features/facility/import/custom-columns';
 import { industryApi } from '@/features/industry/industry.api';
 import { excelService } from '@/features/facility/export/facility-excel.service';
 import { useToast } from '@/shared/toast/use-toast';
@@ -16,13 +20,18 @@ type ExcelCreateTabProps = {
   onCreated: () => void;
 };
 
-export function useExcelCreate({ batchId, accountId, onCreated }: ExcelCreateTabProps) {
+export function useExcelCreate({
+  batchId,
+  accountId,
+  onCreated,
+}: ExcelCreateTabProps) {
   const { success, warning } = useToast();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [fileName, setFileName] = useState('');
   const [rows, setRows] = useState<ExcelRow[]>([]);
+  const [columns, setColumns] = useState<TableColumn[]>([]);
   const [isReading, setIsReading] = useState(false);
 
   const [isUploading, setIsUploading] = useState(false);
@@ -41,7 +50,8 @@ export function useExcelCreate({ batchId, accountId, onCreated }: ExcelCreateTab
     try {
       const industryGroups = await industryApi.getIndustryList();
 
-      await excelService.downloadFacilityTemplate(industryGroups);
+      const columns = await tableColumnApi.list('facility');
+      await excelService.downloadFacilityTemplate(industryGroups, columns);
 
       success({
         title: 'Tải biểu mẫu thành công',
@@ -84,9 +94,17 @@ export function useExcelCreate({ batchId, accountId, onCreated }: ExcelCreateTab
 
       const industryGroups = await industryApi.getIndustryList();
 
+      const visibleColumns = editableColumns(
+        await tableColumnApi.list('facility'),
+      );
       const buffer = await file.arrayBuffer();
 
-      const parsedRows = readFacilityWorkbook(buffer, industryGroups);
+      const parsedRows = readFacilityWorkbook(
+        buffer,
+        industryGroups,
+        visibleColumns,
+      );
+      setColumns(visibleColumns);
       setRows(parsedRows);
       setFileName(file.name);
 
@@ -123,7 +141,12 @@ export function useExcelCreate({ batchId, accountId, onCreated }: ExcelCreateTab
   // ======================================================
 
   const handleDeleteRow = (id: number) => {
-    setRows((prev) => prev.filter((row) => row.id !== id));
+    setRows((prev) =>
+      recomputeCustomDuplicates(
+        prev.filter((row) => row.id !== id),
+        columns,
+      ),
+    );
   };
 
   // ======================================================
@@ -157,14 +180,21 @@ export function useExcelCreate({ batchId, accountId, onCreated }: ExcelCreateTab
     }
 
     // Keep the original Excel values after validation to preserve the payload.
-    const facilityList = rows.map((row) => row.data);
+    const facilityList = rows.map((row) => ({
+      ...row.data,
+      ...(columns.length ? { customValues: row.customValues } : {}),
+    }));
     if (!facilityList.every(isValidFacilityDraft)) {
       return;
     }
 
     try {
       setIsUploading(true);
-      await facilityService.createFacilityList(facilityList, batchId, accountId);
+      await facilityService.createFacilityList(
+        facilityList,
+        batchId,
+        accountId,
+      );
     } catch (error) {
       // axiosAuth displays the error. Keep the list for retry.
       console.error('Lỗi tạo danh sách cơ sở:', error);
@@ -189,6 +219,7 @@ export function useExcelCreate({ batchId, accountId, onCreated }: ExcelCreateTab
     fileInputRef,
     fileName,
     rows,
+    columns,
     isReading,
     isUploading,
     fileError,

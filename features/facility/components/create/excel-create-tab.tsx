@@ -15,11 +15,16 @@ type ExcelCreateTabProps = {
   accountId?: string;
   onCreated: () => void;
 };
-export function ExcelCreateTab({ batchId, accountId, onCreated }: ExcelCreateTabProps) {
+export function ExcelCreateTab({
+  batchId,
+  accountId,
+  onCreated,
+}: ExcelCreateTabProps) {
   const {
     fileInputRef,
     fileName,
     rows,
+    columns,
     isReading,
     isUploading,
     fileError,
@@ -158,6 +163,7 @@ export function ExcelCreateTab({ batchId, accountId, onCreated }: ExcelCreateTab
           {/* Preview */}
           <ExcelPreviewTable
             rows={rows}
+            columns={columns}
             invalidCount={invalidCount}
             onClear={handleClear}
             onDeleteRow={handleDeleteRow}

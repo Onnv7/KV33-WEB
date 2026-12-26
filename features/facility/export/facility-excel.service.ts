@@ -1,3 +1,5 @@
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
+import { editableColumns } from '@/features/table-column/custom-values';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 
@@ -22,7 +24,9 @@ const EXCEL_FILE_NAME = 'Mau_tao_co_so.xlsx';
 class ExcelService {
   async downloadFacilityTemplate(
     industryGroups: GetIndustryListResponse[],
+    allColumns: TableColumn[] = [],
   ): Promise<void> {
+    const columns = editableColumns(allColumns);
     const workbook = new ExcelJS.Workbook();
 
     workbook.creator = 'PCCC';
@@ -44,11 +48,18 @@ class ExcelService {
         })),
     );
 
-    createLookupData(workbook, lookupSheet, industryGroups, fields, industries);
+    createLookupData(
+      workbook,
+      lookupSheet,
+      industryGroups,
+      fields,
+      industries,
+      columns,
+    );
 
-    createMainWorksheet(worksheet, fields, industries);
-    createDropdowns(worksheet, industryGroups);
-    createInstructionsSheet(workbook);
+    createMainWorksheet(worksheet, fields, industries, columns);
+    createDropdowns(worksheet, industryGroups, columns);
+    createInstructionsSheet(workbook, columns);
 
     addCommandCenterCodeValidation(worksheet, 2, MAX_ROWS);
     addNumberValidations(worksheet);
