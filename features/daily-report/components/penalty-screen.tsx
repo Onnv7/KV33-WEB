@@ -78,6 +78,7 @@ export default function PenaltyScreen() {
       >
         <PenaltyList
           list={list}
+          resourceKey={context.resourceKey}
           officers={context.officers}
           isAdmin={context.isAdmin}
           canWrite={context.canWrite}

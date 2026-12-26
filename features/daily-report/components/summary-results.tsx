@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Building2,
   CalendarClock,
   ClipboardCheck,
   Hourglass,
@@ -7,7 +8,9 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
-import { groupLabels, penaltyNumber } from '../penalty-breakdowns';
+import { facetName, formatCount, type Headline, type Metric } from '../facets';
+import type { useReportSummary } from '../hooks/use-report-summary';
+import type { ChartPointSelect } from '../types/chart.types';
 import { compositionBars } from '../summary-charts';
 import {
   officerCountKeys,
@@ -15,10 +18,21 @@ import {
   summaryBreakdowns,
   totalLabels,
 } from '../summary-labels';
-import type { DateRange, ReportSummary } from '../types/report.types';
+import type {
+  InspectionTotals,
+  ReportSummary,
+  SummaryFilter,
+} from '../types/report.types';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
 import { inspectionDatasets } from '../chart-datasets';
 import { ChartGrid } from './chart-grid';
+import { FacetBreakdown } from './facet-breakdown';
+import {
+  FacetHeadlines,
+  facetHeadlineCards,
+  type HeadlineCard,
+} from './facet-headlines';
+import { ReportSummaryDetail } from './report-summary-detail';
 import { SummaryPanel } from './summary-chart';
 
 const officerColumns: ColumnDef<ReportSummary['officers'][number]>[] = [
@@ -38,100 +52,96 @@ const views = {
 } as const;
 type View = keyof typeof views;
 
-function headlines() {
-  return [
-    {
-      key: 'visits',
-      icon: ClipboardCheck,
-      tone: 'bg-sky-500/10 text-sky-800',
-      note: 'Tất cả loại kiểm tra',
-    },
-    {
-      key: 'pending',
-      icon: Hourglass,
-      tone: 'bg-red-500/10 text-red-800',
-      note: 'Lịch tới hạn chưa có kết quả',
-    },
-    {
-      key: 'postponed',
-      icon: CalendarClock,
-      tone: 'bg-violet-500/10 text-violet-800',
-      note: 'Tính theo ngày đăng ký',
-    },
-    {
-      key: 'guidelines',
-      icon: Lightbulb,
-      tone: 'bg-emerald-500/10 text-emerald-800',
-      note: 'Đã đưa ra cho cơ sở',
-    },
-  ] as const;
-}
+const metrics: [Metric<InspectionTotals>, ...Metric<InspectionTotals>[]] = [
+  { key: 'visits', label: 'Lượt kiểm tra', value: (row) => row.visits },
+  { key: 'facilities', label: 'Cơ sở', value: (row) => row.facilities },
+  {
+    key: 'guidelineCount',
+    label: 'Số hướng dẫn',
+    value: (row) => row.guidelineCount,
+  },
+];
 
-function headlineBreakdown(
-  data: ReportSummary,
-  key: ReturnType<typeof headlines>[number]['key'],
-) {
-  if (key === 'visits') {
-    const ungrouped = data.visits - data.group1 - data.group2;
-    return [
-      { id: '1', label: groupLabels['1'], value: data.group1 },
-      { id: '2', label: groupLabels['2'], value: data.group2 },
-      ...(ungrouped > 0
-        ? [{ id: 'none', label: groupLabels.none, value: ungrouped }]
-        : []),
-    ];
-  }
+const headlines: Headline<InspectionTotals>[] = [
+  { ...metrics[0], icon: ClipboardCheck, tone: 'bg-sky-50 text-sky-900' },
+  {
+    ...metrics[1],
+    label: 'Cơ sở đã kiểm tra',
+    icon: Building2,
+    tone: 'bg-blue-50 text-blue-900',
+  },
+  { ...metrics[2], icon: Lightbulb, tone: 'bg-emerald-50 text-emerald-900' },
+];
 
-  const ranked = data.officers
-    .filter((row) => row[key] > 0)
-    .sort((left, right) => right[key] - left[key]);
-  const top = ranked.slice(0, 3).map((row) => ({
-    id: row.officerId,
-    label: row.officerName,
-    value: row[key],
+function scheduleCards(data: ReportSummary): HeadlineCard[] {
+  const styles = {
+    pending: { icon: Hourglass, tone: 'bg-red-50 text-red-900' },
+    postponed: { icon: CalendarClock, tone: 'bg-violet-50 text-violet-900' },
+  };
+  return (['pending', 'postponed'] as const).map((key) => ({
+    ...styles[key],
+    id: key,
+    label: totalLabels[key],
+    value: formatCount(data[key]),
+    lines: data.officers
+      .filter((officer) => officer[key] > 0)
+      .sort((a, b) => b[key] - a[key])
+      .map((officer) => ({
+        id: officer.officerId,
+        name: officer.officerName,
+        value: formatCount(officer[key]),
+      })),
   }));
-  const rest = ranked.slice(3).reduce((total, row) => total + row[key], 0);
-  return rest > 0
-    ? [...top, { id: 'other', label: 'Cán bộ khác', value: rest }]
-    : top;
 }
 
 export function SummaryResults({
   data,
-  range,
+  summary,
 }: {
   data: ReportSummary;
-  range: DateRange;
+  summary: ReturnType<typeof useReportSummary<ReportSummary>>;
 }) {
   const [view, setView] = useState<View>('chart');
+  const [detail, setDetail] = useState<{
+    title: string;
+    filters: SummaryFilter;
+  } | null>(null);
+  const { facet, filters } = summary;
+  const rows = data.facets[facet];
+  const totals = {
+    visits: data.visits,
+    facilities: data.facets.ward.reduce((sum, row) => sum + row.facilities, 0),
+    guidelineCount: data.guidelines,
+  };
+
+  function openDetail(title: string, patch: Partial<SummaryFilter>) {
+    setDetail({ title, filters: { ...filters, ...patch } });
+  }
+
+  const selectPoint: ChartPointSelect = (dataset, point) => {
+    const patch = dataset.facet
+      ? { [dataset.facet]: point.id }
+      : { from: point.from, to: point.to };
+    openDetail(`${dataset.title} · ${point.fullLabel}`, patch);
+  };
+
   return (
     <div className="space-y-3">
-      <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:grid-cols-4">
-        {headlines().map(({ key, icon: Icon, tone, note }) => (
-          <div key={key} className={`rounded-xl p-3 ${tone}`}>
-            <dt className="flex items-center gap-2 text-sm font-medium">
-              <Icon size={18} className="shrink-0" aria-hidden />
-              {totalLabels[key]}
-            </dt>
-            <dd className="text-foreground mt-1 text-2xl font-bold">
-              {penaltyNumber(data[key])}
-            </dd>
-            <dd className="text-foreground/70 text-xs">{note}</dd>
-            <dd className="mt-2 text-xs">
-              <ul className="space-y-1 [&:not(:empty)]:border-t [&:not(:empty)]:border-current/20 [&:not(:empty)]:pt-2">
-                {headlineBreakdown(data, key).map(({ id, label, value }) => (
-                  <li key={id} className="flex justify-between gap-2">
-                    <span className="min-w-0 wrap-anywhere">{label}</span>
-                    <span className="font-semibold tabular-nums">
-                      {penaltyNumber(value)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <FacetHeadlines
+        cards={[
+          ...facetHeadlineCards(headlines, totals, rows, facet),
+          ...scheduleCards(data),
+        ]}
+      />
+      <FacetBreakdown
+        facet={facet}
+        rows={rows}
+        totals={totals}
+        metrics={metrics}
+        activeId={filters[facet]}
+        onOpen={(row) => openDetail(facetName(facet, row), { [facet]: row.id })}
+        onFilter={summary.applyItem}
+      />
       <div
         role="group"
         aria-label="Cách hiển thị"
@@ -151,11 +161,23 @@ export function SummaryResults({
       </div>
       {view === 'chart' ? (
         <ChartGrid
-          range={range}
-          datasets={inspectionDatasets(data, range, todayInVietnam())}
+          range={filters}
+          datasets={inspectionDatasets(
+            data,
+            filters,
+            todayInVietnam(),
+            facet,
+            rows,
+            totals,
+            headlines.slice(0, 2),
+          )}
+          onPointSelect={selectPoint}
         />
       ) : (
         <SummaryTables data={data} />
+      )}
+      {detail && (
+        <ReportSummaryDetail {...detail} onClose={() => setDetail(null)} />
       )}
     </div>
   );
@@ -223,6 +245,16 @@ function SummaryTables({ data }: { data: ReportSummary }) {
           )}
         </div>
       </SummaryPanel>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <p>
+          {totalLabels.pending}:{' '}
+          <strong>{data.pending.toLocaleString('vi-VN')}</strong>
+        </p>
+        <p>
+          {totalLabels.postponed}:{' '}
+          <strong>{data.postponed.toLocaleString('vi-VN')}</strong>
+        </p>
+      </div>
       <h2 className="text-sm font-semibold">Kết quả theo cán bộ</h2>
       <div className="h-72">
         <DataTable

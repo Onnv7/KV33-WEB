@@ -6,22 +6,11 @@ import {
 import { Badge } from '@/shared/ui/badge';
 import type { ColumnDef } from '@/shared/ui/data-table';
 import { reportDate } from '../date-ranges';
-import {
-  groupKey,
-  groupLabels,
-  penaltyDescription,
-} from '../penalty-breakdowns';
+import { penaltyDescription } from '../penalty-breakdowns';
 import { fineText } from '../penalty-values';
 import { reportText } from '../report-values';
-import type { FacilityGroup, Penalty } from '../types/penalty.types';
-
-function GroupBadge({ group }: { group: FacilityGroup }) {
-  return (
-    <Badge tone={group === 1 ? 'sky' : group === 2 ? 'amber' : 'neutral'}>
-      {groupLabels[groupKey(group)]}
-    </Badge>
-  );
-}
+import type { Penalty } from '../types/penalty.types';
+import { AppendixBadges } from './appendix-badges';
 
 function OwnerBadge({ ownerType }: { ownerType: OwnerType | null }) {
   return ownerType ? (
@@ -31,11 +20,11 @@ function OwnerBadge({ ownerType }: { ownerType: OwnerType | null }) {
   );
 }
 
-const group: ColumnDef<Penalty> = {
-  id: 'group',
-  header: 'Nhóm',
+const appendix: ColumnDef<Penalty> = {
+  id: 'appendix',
+  header: 'Phụ lục',
   hidden: true,
-  cell: ({ facility }) => <GroupBadge group={facility.group} />,
+  cell: ({ facility }) => <AppendixBadges appendices={facility.appendices} />,
 };
 
 export function penaltyColumns(): ColumnDef<Penalty>[] {
@@ -58,7 +47,7 @@ export function penaltyColumns(): ColumnDef<Penalty>[] {
       header: 'Tổ chức/Cá nhân',
       cell: ({ facility }) => <OwnerBadge ownerType={facility.ownerType} />,
     },
-    group,
+    appendix,
     {
       id: 'officer',
       header: 'Cán bộ',
@@ -129,7 +118,7 @@ export const penaltyDetailColumns: ColumnDef<Penalty>[] = [
         <p className="font-medium">{reportText(facility.name)}</p>
         <p className="text-muted-foreground">{reportText(facility.address)}</p>
         <div className="flex flex-wrap gap-1">
-          <GroupBadge group={facility.group} />
+          <AppendixBadges appendices={facility.appendices} />
           <OwnerBadge ownerType={facility.ownerType} />
         </div>
       </div>

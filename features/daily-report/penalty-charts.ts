@@ -1,26 +1,19 @@
 import { todayInVietnam } from '@/features/inspection/schedule-month';
 import { defaultGrouping, timePoints } from './chart-datasets';
+import { facetChart } from './facet-charts';
 import {
+  penaltyHeadlines,
+  penaltyMetrics,
   penaltyTotalLines,
-  type PenaltyBreakdowns,
-  type PenaltyDimension,
 } from './penalty-breakdowns';
 import { fineText } from './penalty-values';
-import type {
-  ChartDataset,
-  ChartGrouping,
-  ChartPoint,
-} from './types/chart.types';
-import type {
-  PenaltyFilter,
-  PenaltySummary,
-  PenaltyTotals,
-} from './types/penalty.types';
+import type { ChartDataset, ChartGrouping } from './types/chart.types';
+import type { Facet, FacetRow } from './types/facet.types';
+import type { PenaltySummary, PenaltyTotals } from './types/penalty.types';
 import type { DateRange } from './types/report.types';
 
 const penaltyColor = '#257de0';
 const fineColor = '#0f8a5f';
-const pointColors = [penaltyColor, '#c45d24', '#64748b'];
 const fineOf = (row: PenaltyTotals) => Math.round(row.fineMillions * 1_000_000);
 
 function trend(
@@ -81,116 +74,27 @@ function trend(
   };
 }
 
-type CategoryChart = Pick<
-  ChartDataset,
-  'id' | 'title' | 'kinds' | 'money' | 'unit'
-> & {
-  dimension: PenaltyDimension;
-  metric: keyof PenaltyTotals;
-  label: string;
-};
-
-const categoryCharts: CategoryChart[] = [
-  {
-    id: 'fine-groups',
-    title: 'Tiền phạt theo nhóm cơ sở',
-    dimension: 'group',
-    metric: 'fineMillions',
-    kinds: ['bar', 'donut'],
-    money: true,
-    unit: 'đồng',
-    label: 'Tiền phạt (đồng)',
-  },
-  {
-    id: 'facility-groups',
-    title: 'Cơ sở bị xử phạt theo nhóm',
-    dimension: 'group',
-    metric: 'facilities',
-    kinds: ['donut', 'bar'],
-    unit: 'cơ sở',
-    label: 'Cơ sở',
-  },
-  {
-    id: 'fine-types',
-    title: 'Tiền phạt theo loại kiểm tra',
-    dimension: 'typeId',
-    metric: 'fineMillions',
-    kinds: ['bar', 'column'],
-    money: true,
-    label: 'Tiền phạt (đồng)',
-  },
-  {
-    id: 'fine-officers',
-    title: 'Tiền phạt theo cán bộ',
-    dimension: 'officerId',
-    metric: 'fineMillions',
-    kinds: ['bar', 'column'],
-    money: true,
-    label: 'Tiền phạt (đồng)',
-  },
-  {
-    id: 'violation-officers',
-    title: 'Hành vi VPHC theo cán bộ',
-    dimension: 'officerId',
-    metric: 'violationCount',
-    kinds: ['bar', 'column'],
-    label: 'Hành vi VPHC',
-  },
-  {
-    id: 'penalty-owners',
-    title: 'Xử phạt theo tổ chức/cá nhân',
-    dimension: 'ownerType',
-    metric: 'penalties',
-    kinds: ['donut', 'bar', 'column'],
-    label: 'Lượt xử phạt',
-  },
-];
-
 export function penaltyDatasets(
   data: PenaltySummary,
   range: DateRange,
-  breakdowns: PenaltyBreakdowns,
+  facet: Facet,
+  rows: FacetRow<PenaltyTotals>[],
 ): ChartDataset[] {
   const today = todayInVietnam();
   const grouping = defaultGrouping(range.from, range.to, today);
   return [
     trend(data, range, today, false, grouping),
     trend(data, range, today, true, grouping),
-    ...categoryCharts.map(({ dimension, metric, label, ...chart }) => {
-      const rows = breakdowns[dimension];
-      return {
-        ...chart,
-        headline:
-          dimension === 'officerId' && rows.length
-            ? `${rows.length} cán bộ`
-            : undefined,
-        series: [
-          { id: 'total', label, color: chart.money ? fineColor : penaltyColor },
-        ],
-        points: rows.map(({ id, name, totals }, index) => ({
-          id,
-          label: name,
-          fullLabel: name,
-          values: [chart.money ? fineOf(totals) : totals[metric]],
-          color: chart.kinds.includes('donut')
-            ? pointColors[index % pointColors.length]
-            : undefined,
-          details: penaltyTotalLines(totals),
-        })),
-      };
+    ...[3, 0, 2, 1].map((index) => {
+      const metric = penaltyHeadlines[index];
+      return facetChart({
+        facet,
+        rows,
+        totals: data,
+        metric,
+        metrics: penaltyMetrics,
+        money: metric.key === 'fineMillions',
+      });
     }),
   ];
-}
-
-export function penaltyPointFilter(
-  dataset: ChartDataset,
-  point: ChartPoint,
-  breakdowns: PenaltyBreakdowns,
-): Partial<PenaltyFilter> {
-  if (point.from && point.to) return { from: point.from, to: point.to };
-  const chart = categoryCharts.find(({ id }) => id === dataset.id);
-  return chart
-    ? (breakdowns[chart.dimension].find(({ id }) => id === point.id)?.filter ??
-        {})
-    : {};
 }

@@ -57,7 +57,7 @@ export function buildReportWorkbook(
       style: { numFmt: 'dd/mm/yyyy hh:mm' },
     },
     { header: 'Đã dời lịch', width: 15 },
-    { header: 'Báo bù', width: 12 },
+    { header: 'Báo cáo trễ hạn', width: 12 },
     { header: 'Trạng thái cơ sở', width: 26 },
     { header: 'Thuộc diện mua bảo hiểm', width: 24 },
     { header: 'Đã mua bảo hiểm', width: 20 },
@@ -122,7 +122,10 @@ export function buildReportWorkbook(
   if (filters.keyword || filters.onlyLate) {
     totals.addRow(['Phạm vi tổng hợp', 'Theo khoảng ngày và cán bộ']);
     totals.addRow(['Từ khóa trong danh sách', reportText(filters.keyword)]);
-    totals.addRow(['Danh sách chỉ báo bù', yesNo(Boolean(filters.onlyLate))]);
+    totals.addRow([
+      'Danh sách chỉ báo cáo trễ hạn',
+      yesNo(Boolean(filters.onlyLate)),
+    ]);
   }
   for (const key of totalKeys) totals.addRow([totalLabels[key], summary[key]]);
   for (const { title, rows } of summaryBreakdowns(summary)) {

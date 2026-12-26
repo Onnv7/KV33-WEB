@@ -1,3 +1,4 @@
+import type { FacetFilters, FacetRows } from './facet.types';
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
 import type {
   FacilityStatus,
@@ -15,6 +16,7 @@ type ReportFacility = {
   ownerType: OwnerType | null;
   group: 1 | 2 | null;
   inAppendix7: boolean;
+  appendices?: string[];
 };
 
 type Officer = { officerId: string; officerName: string };
@@ -65,7 +67,14 @@ export type OfficerCounts = {
   pending: number;
 };
 
+export type InspectionTotals = {
+  visits: number;
+  facilities: number;
+  guidelineCount: number;
+};
+
 export type ReportSummary = OfficerCounts & {
+  facets: FacetRows<InspectionTotals>;
   byDay: { day: string; visits: number; late: number }[];
   byType: (CatalogItem & { visits: number })[];
   group1: number;
@@ -79,7 +88,7 @@ export type ReportSummary = OfficerCounts & {
 };
 
 export type DateRange = { from: string; to: string };
-export type SummaryFilter = DateRange & { officerId?: string };
+export type SummaryFilter = DateRange & FacetFilters & { officerId?: string };
 export type PendingFilter = { officerId?: string; keyword?: string };
 export type ReportFilter = SummaryFilter &
   PendingFilter & { onlyLate?: boolean; withoutPenalty?: boolean };

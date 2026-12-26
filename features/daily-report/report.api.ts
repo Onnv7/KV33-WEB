@@ -1,6 +1,7 @@
 import { ApiPath } from '@/shared/api/api-path.constant';
 import { axiosAuth } from '@/shared/api/axios-auth';
 import type { ApiResponse } from '@/shared/types/api-response.types';
+import { facets } from './facets';
 import type {
   Pagination,
   PendingFilter,
@@ -31,8 +32,13 @@ export const reportApi = {
     get<ReportPage<PendingReport>>('/pending', query),
   list: (query: ReportFilter & Pagination) =>
     get<ReportPage<Report>>('', query),
-  summary: ({ from, to, officerId }: SummaryFilter) =>
-    get<ReportSummary>('/summary', { from, to, officerId }),
+  summary: (filters: SummaryFilter) =>
+    get<ReportSummary>('/summary', {
+      from: filters.from,
+      to: filters.to,
+      officerId: filters.officerId,
+      ...Object.fromEntries(facets.map((facet) => [facet, filters[facet]])),
+    }),
   window: () => get<ReportWindow>('/window'),
   async save(id: string, fields: ReportFields) {
     await axiosAuth.put<ApiResponse>(reportPath(id), fields);

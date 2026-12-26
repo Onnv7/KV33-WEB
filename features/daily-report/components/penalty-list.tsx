@@ -1,11 +1,8 @@
 import { RowAction } from '@/shared/ui/row-action';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useId } from 'react';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
-import DropList from '@/shared/ui/drop-list';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import type { useReportPage } from '../hooks/use-report-page';
-import { groupLabels } from '../penalty-breakdowns';
 import type { Penalty, PenaltyFilter } from '../types/penalty.types';
 import { penaltyColumns } from './penalty-columns';
 import {
@@ -19,9 +16,11 @@ import {
   validRange,
 } from './report-controls';
 import { PenaltyExport } from './penalty-export';
+import { PenaltyFacetFilter } from './penalty-facet-filter';
 
 export function PenaltyList({
   list,
+  resourceKey,
   officers,
   isAdmin,
   canWrite,
@@ -31,6 +30,7 @@ export function PenaltyList({
   onDelete,
 }: {
   list: ReturnType<typeof useReportPage<Penalty, PenaltyFilter>>;
+  resourceKey: string;
   officers?: OfficerResource;
   isAdmin: boolean;
   canWrite: boolean;
@@ -40,7 +40,6 @@ export function PenaltyList({
   onDelete: (row: Penalty) => void;
 }) {
   const { filters, changeFilters } = list;
-  const groupId = useId();
   const columns: ColumnDef<Penalty>[] = [
     ...penaltyColumns(),
     ...(isAdmin
@@ -104,34 +103,11 @@ export function PenaltyList({
               changeFilters({ officerId: officerId || undefined })
             }
           />
-          <div className="w-full sm:w-48">
-            <label
-              htmlFor={groupId}
-              className="mb-1.5 block text-sm font-medium"
-            >
-              Nhóm cơ sở
-            </label>
-            <DropList
-              id={groupId}
-              showSearch={false}
-              value={filters.group ?? ''}
-              options={[
-                { value: '', label: 'Tất cả nhóm' },
-                ...(['1', '2', 'none'] as const).map((value) => ({
-                  value,
-                  label: groupLabels[value],
-                })),
-              ]}
-              onChange={(value) =>
-                changeFilters({
-                  group:
-                    value === '1' || value === '2' || value === 'none'
-                      ? value
-                      : undefined,
-                })
-              }
-            />
-          </div>
+          <PenaltyFacetFilter
+            filters={filters}
+            changeFilters={changeFilters}
+            resourceKey={resourceKey}
+          />
           <PenaltyExport filters={filters} disabled={!validRange(filters)} />
           {canWrite && (
             <button

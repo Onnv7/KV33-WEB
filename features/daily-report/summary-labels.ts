@@ -7,7 +7,7 @@ import { type OfficerCounts, type ReportSummary } from './types/report.types';
 
 export const officerCountLabels = {
   visits: 'Lượt kiểm tra',
-  late: 'Báo bù',
+  late: 'Báo cáo trễ hạn',
   guidelines: 'Số hướng dẫn',
   postponed: 'Đã dời lịch',
   pending: 'Chưa báo cáo',
@@ -27,7 +27,7 @@ export const totalLabels = {
 } satisfies Record<
   Exclude<
     keyof ReportSummary,
-    'byFacilityStatus' | 'byAgency' | 'byType' | 'byDay' | 'officers'
+    'facets' | 'byFacilityStatus' | 'byAgency' | 'byType' | 'byDay' | 'officers'
   >,
   string
 >;

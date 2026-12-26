@@ -135,7 +135,7 @@ export function ReportDetail({
               tone={inspectionStatusTones.RESCHEDULED}
             />
           </DetailRow>
-          <DetailRow label="Báo bù">
+          <DetailRow label="Báo cáo trễ hạn">
             <BooleanBadge value={row.late} tone={lateBadgeTone} />
           </DetailRow>
         </DetailSection>

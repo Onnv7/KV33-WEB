@@ -216,7 +216,7 @@ export function ReportList({
                 changeFilters({ onlyLate: event.target.checked || undefined })
               }
             />
-            Chỉ báo bù
+            Chỉ báo cáo trễ hạn
           </label>
           <ReportExport filters={filters} disabled={!valid} />
         </div>

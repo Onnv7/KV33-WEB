@@ -151,7 +151,7 @@ export function ChartDialog({
                 }}
                 className={`${button} border-border border ${split ? 'bg-muted' : ''}`}
               >
-                Tách báo bù
+                Tách báo cáo trễ hạn
               </button>
             )}
             <button
@@ -234,7 +234,7 @@ export function ChartDialog({
                     </td>
                     {!agencies && (
                       <td className="p-2 text-right">
-                        {percent(total(point), whole)}%
+                        {percent(total(point), dataset.shareTotal ?? whole)}%
                       </td>
                     )}
                   </tr>
@@ -259,7 +259,9 @@ export function ChartDialog({
                     <td className="p-2 text-right">
                       {whole.toLocaleString('vi-VN')}
                     </td>
-                    <td className="p-2 text-right">{whole ? 100 : 0}%</td>
+                    <td className="p-2 text-right">
+                      {percent(whole, dataset.shareTotal ?? whole)}%
+                    </td>
                   </tr>
                 )}
               </tbody>

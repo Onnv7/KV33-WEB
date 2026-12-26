@@ -1,6 +1,7 @@
 import { ApiPath } from '@/shared/api/api-path.constant';
 import { axiosAuth } from '@/shared/api/axios-auth';
 import type { ApiResponse } from '@/shared/types/api-response.types';
+import { facets } from './facets';
 import type {
   Penalty,
   PenaltyFields,
@@ -21,10 +22,17 @@ export const penaltyApi = {
     );
     return data.data;
   },
-  async summary({ from, to, officerId }: PenaltySummaryFilter) {
+  async summary(filters: PenaltySummaryFilter) {
     const { data } = await axiosAuth.get<ApiResponse<PenaltySummary>>(
       `${ApiPath.PENALTY}/summary`,
-      { params: { from, to, officerId } },
+      {
+        params: {
+          from: filters.from,
+          to: filters.to,
+          officerId: filters.officerId,
+          ...Object.fromEntries(facets.map((facet) => [facet, filters[facet]])),
+        },
+      },
     );
     return data.data;
   },

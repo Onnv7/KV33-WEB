@@ -93,7 +93,7 @@ export function ChartCanvas({
   );
   const short = dataset.money ? millions : number;
   const left =
-    kind === 'bar' ? Math.min(180, width * 0.34) : dataset.money ? 50 : 35;
+    kind === 'bar' ? Math.min(180, width * 0.36) : dataset.money ? 50 : 35;
   const right = kind === 'bar' ? (dataset.money ? 88 : 48) : 12;
   const top = compact ? 12 : 28;
   const bottom = kind === 'bar' ? 10 : 32;
@@ -104,7 +104,7 @@ export function ChartCanvas({
     setTip({ point, x: box.left + box.width / 2, y: box.top });
   };
   const mark = (point: ChartPoint) =>
-    compact
+    compact && !onPointSelect
       ? {}
       : {
           tabIndex: 0,
@@ -147,11 +147,12 @@ export function ChartCanvas({
   const legendX = stacked ? 24 : cx + outer + 40;
   const legendY = stacked ? cy + outer + 20 : cy - points.length * 13;
   const shareBase = (point: ChartPoint) =>
-    dataset.series.length > 1
+    dataset.shareTotal ??
+    (dataset.series.length > 1
       ? total(point)
       : dataset.kinds.includes('donut')
         ? donutTotal
-        : 0;
+        : 0);
   const slices = points.map((point, index) => {
     const value = total(point);
     const start =
@@ -191,7 +192,9 @@ export function ChartCanvas({
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         className={smallDonut && max > 0 ? 'shrink-0' : undefined}
-        aria-hidden={compact || undefined}
+        aria-hidden={(compact && !onPointSelect) || undefined}
+        role={onPointSelect ? 'group' : undefined}
+        aria-label={onPointSelect ? dataset.title : undefined}
         fontFamily="sans-serif"
         style={{ overflow: 'visible' }}
       >

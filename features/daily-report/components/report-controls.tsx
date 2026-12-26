@@ -88,7 +88,7 @@ export function ReportSearch({
   const id = useId();
   return (
     <form
-      className="flex min-w-0 flex-1 items-end gap-2"
+      className="flex min-w-72 flex-1 items-end gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(keyword.trim());

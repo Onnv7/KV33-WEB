@@ -1,25 +1,25 @@
 import { useState } from 'react';
-import { useResource } from '@/shared/hooks/use-resource';
-import { dateRange } from '../date-ranges';
+import { useReportSummary } from '../hooks/use-report-summary';
+import { facetName } from '../facets';
 import { penaltyApi } from '../penalty.api';
-import { penaltyBreakdowns, penaltyTotalLines } from '../penalty-breakdowns';
-import { penaltyDatasets, penaltyPointFilter } from '../penalty-charts';
+import {
+  penaltyHeadlines,
+  penaltyMetrics,
+  penaltyTotalLines,
+} from '../penalty-breakdowns';
+import { penaltyDatasets } from '../penalty-charts';
 import type { ChartPoint } from '../types/chart.types';
-import type {
-  PenaltyFilter,
-  PenaltySummaryFilter,
-} from '../types/penalty.types';
+import type { PenaltyFilter } from '../types/penalty.types';
 import { ChartGrid } from './chart-grid';
-import { PenaltyBreakdownCards } from './penalty-breakdown-cards';
+import { FacetBreakdown } from './facet-breakdown';
+import { FacetControls } from './facet-controls';
+import { FacetHeadlines, facetHeadlineCards } from './facet-headlines';
 import { PenaltyDetailModal } from './penalty-detail-modal';
-import { PenaltySummaryCards } from './penalty-summary-cards';
 import {
   DateRangeFilter,
   filterPanel,
-  LoadError,
   OfficerFilter,
   type OfficerResource,
-  validRange,
 } from './report-controls';
 
 export function PenaltySummary({
@@ -29,21 +29,14 @@ export function PenaltySummary({
   resourceKey: string;
   officers?: OfficerResource;
 }) {
-  const [filters, setFilters] = useState<PenaltySummaryFilter>(() =>
-    dateRange('today'),
-  );
+  const summary = useReportSummary(resourceKey, penaltyApi.summary);
+  const { data, filters, facet } = summary;
+  const rows = data?.facets[facet] ?? [];
   const [detail, setDetail] = useState<{
     title: string;
     filters: PenaltyFilter;
     totals?: ChartPoint['details'];
   } | null>(null);
-  const summary = useResource(
-    validRange(filters) ? JSON.stringify([resourceKey, filters]) : null,
-    () => penaltyApi.summary(filters),
-  );
-  const data = summary.data;
-  const breakdowns = data && penaltyBreakdowns(data);
-
   function openDetail(
     title: string,
     patch: Partial<PenaltyFilter>,
@@ -59,52 +52,57 @@ export function PenaltySummary({
           <p className="mb-1 text-sm font-medium">Ngày báo cáo xử phạt</p>
           <DateRangeFilter
             range={filters}
-            onChange={(range) => setFilters({ ...filters, ...range })}
+            onChange={(range) => summary.changeRange(range)}
           />
         </div>
         <OfficerFilter
           resource={officers}
           value={filters.officerId}
           onChange={(officerId) =>
-            setFilters({ ...filters, officerId: officerId || undefined })
+            summary.changeRange({ officerId: officerId || undefined })
           }
         />
       </div>
-      {summary.error && (
-        <LoadError retry={summary.retry}>
-          Không tải được số liệu tổng hợp.
-        </LoadError>
-      )}
-      {summary.loading && (
-        <p role="status" className="text-muted-foreground text-sm">
-          Đang tải số liệu tổng hợp…
-        </p>
-      )}
-      {data && breakdowns && (
-        <>
-          <PenaltySummaryCards
-            data={data}
+      <FacetControls summary={summary} />
+      {data && (
+        <div
+          className="space-y-3 aria-busy:opacity-70"
+          aria-busy={summary.loading}
+          inert={summary.loading}
+        >
+          <FacetHeadlines
+            cards={facetHeadlineCards(penaltyHeadlines, data, rows, facet)}
             onSelect={(title) => openDetail(title, {}, penaltyTotalLines(data))}
           />
-          <PenaltyBreakdownCards
-            breakdowns={breakdowns}
-            totalFine={data.fineMillions}
-            onSelect={(title, patch, totals) =>
-              openDetail(title, patch, penaltyTotalLines(totals))
+          <FacetBreakdown
+            facet={facet}
+            rows={rows}
+            totals={data}
+            metrics={penaltyMetrics}
+            activeId={filters[facet]}
+            onOpen={(row) =>
+              openDetail(
+                facetName(facet, row),
+                { [facet]: row.id },
+                penaltyTotalLines(row),
+              )
             }
+            onFilter={summary.applyItem}
           />
           <ChartGrid
             range={filters}
-            datasets={penaltyDatasets(data, filters, breakdowns)}
+            datasets={penaltyDatasets(data, filters, facet, rows)}
             onPointSelect={(dataset, point) =>
               openDetail(
                 `${dataset.title} · ${point.fullLabel}`,
-                penaltyPointFilter(dataset, point, breakdowns),
+                dataset.facet
+                  ? { [dataset.facet]: point.id }
+                  : { from: point.from, to: point.to },
                 point.details,
               )
             }
           />
-        </>
+        </div>
       )}
       {detail && (
         <PenaltyDetailModal {...detail} onClose={() => setDetail(null)} />

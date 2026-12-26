@@ -1,24 +1,26 @@
 import { Workbook } from 'exceljs';
-import { ownerTypeMap } from '@/shared/constants/enum.constant';
+import {
+  facilityStatusMap,
+  ownerTypeMap,
+} from '@/shared/constants/enum.constant';
 import {
   downloadExcelWorkbook,
   styleExportSheet,
 } from '@/shared/excel/excel-export';
 import { dateOnly } from './date-ranges';
 import {
-  dimensions,
-  groupKey,
-  groupLabels,
-  penaltyBreakdowns,
-  penaltyDescription,
-  type PenaltyDimension,
-} from './penalty-breakdowns';
+  appendixName,
+  appendixNote,
+  facetLabels,
+  facetName,
+  facets,
+} from './facets';
+import { penaltyDescription } from './penalty-breakdowns';
 import { reportText } from './report-values';
 import type {
   Penalty,
   PenaltyFilter,
   PenaltySummary,
-  PenaltyTotals,
 } from './types/penalty.types';
 
 function dateCell(value: string | null | undefined) {
@@ -28,68 +30,19 @@ function dateCell(value: string | null | undefined) {
     : new Date(Date.parse(value) + 7 * 3_600_000);
 }
 
-function summarize(rows: Penalty[]): PenaltyTotals {
-  const facilities = new Set<string>();
+function summarizeList(rows: Penalty[]) {
   let shortcomingCount = 0;
   let violationCount = 0;
   let fine = 0;
   for (const row of rows) {
-    facilities.add(row.facility.id);
     shortcomingCount += row.shortcomingCount;
     violationCount += row.violationCount;
     fine += Math.round(row.fineMillions * 1_000_000);
   }
   return {
-    facilities: facilities.size,
-    penalties: rows.length,
     shortcomingCount,
     violationCount,
     fineMillions: fine / 1_000_000,
-  };
-}
-
-function summarizeBy<T extends object, K>(
-  rows: Penalty[],
-  key: (row: Penalty) => K,
-  category: (row: Penalty) => T,
-) {
-  const groups = new Map<K, Penalty[]>();
-  for (const row of rows) {
-    const id = key(row);
-    const group = groups.get(id);
-    if (group) group.push(row);
-    else groups.set(id, [row]);
-  }
-  return Array.from(groups.values(), (group) => ({
-    ...category(group[0]),
-    ...summarize(group),
-  }));
-}
-
-export function summarizePenaltyRows(rows: Penalty[]): PenaltySummary {
-  return {
-    ...summarize(rows),
-    byDay: [],
-    byGroup: summarizeBy(
-      rows,
-      (row) => row.facility.group,
-      (row) => ({ group: row.facility.group }),
-    ),
-    byType: summarizeBy(
-      rows,
-      (row) => row.inspectionType.id,
-      (row) => row.inspectionType,
-    ),
-    byOwnerType: summarizeBy(
-      rows,
-      (row) => row.facility.ownerType,
-      (row) => ({ ownerType: row.facility.ownerType }),
-    ),
-    officers: summarizeBy(
-      rows,
-      (row) => row.officerId,
-      ({ officerId, officerName }) => ({ officerId, officerName }),
-    ),
   };
 }
 
@@ -107,7 +60,10 @@ export function buildPenaltyWorkbook(
     { header: 'Địa chỉ', width: 40 },
     { header: 'Phường', width: 22 },
     { header: 'Tổ chức/Cá nhân', width: 20 },
-    { header: 'Nhóm cơ sở', width: 20 },
+    { header: 'Phụ lục', width: 36, style: { alignment: { wrapText: true } } },
+    { header: 'Lĩnh vực', width: 26 },
+    { header: 'Ngành nghề', width: 26 },
+    { header: 'Trạng thái cơ sở', width: 26 },
     { header: 'Loại kiểm tra', width: 26 },
     { header: 'Cán bộ', width: 26 },
     {
@@ -139,7 +95,10 @@ export function buildPenaltyWorkbook(
       reportText(facility.address),
       reportText(facility.ward),
       facility.ownerType ? ownerTypeMap[facility.ownerType] : 'Không',
-      groupLabels[groupKey(facility.group)],
+      facility.appendices.map(appendixName).join(', '),
+      reportText(facility.field),
+      reportText(facility.industry),
+      facility.status ? facilityStatusMap[facility.status] : 'Chưa phân loại',
       reportText(row.inspectionType?.name),
       reportText(row.officerName),
       dateCell(row.inspectionReportedOn),
@@ -150,21 +109,13 @@ export function buildPenaltyWorkbook(
       penaltyDescription(row.violationDescription),
     ]);
   });
+  const listTotals = summarizeList(penalties);
   const totalRow = list.addRow([
     'Tổng cộng',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    summary.shortcomingCount,
-    summary.violationCount,
-    Math.round(summary.fineMillions * 1_000_000),
+    ...Array.from({ length: 13 }, () => ''),
+    listTotals.shortcomingCount,
+    listTotals.violationCount,
+    Math.round(listTotals.fineMillions * 1_000_000),
   ]);
   totalRow.font = { bold: true };
 
@@ -178,9 +129,22 @@ export function buildPenaltyWorkbook(
     'dd/mm/yyyy';
   totals.addRow(['Đến ngày', dateCell(filters.to)]).getCell(2).numFmt =
     'dd/mm/yyyy';
-  if (filters.group) totals.addRow(['Nhóm cơ sở', groupLabels[filters.group]]);
-  if (filters.keyword)
+  for (const facet of facets) {
+    const id = filters[facet];
+    if (!id) continue;
+    const item = summary.facets[facet].find((row) => row.id === id);
+    totals.addRow([
+      facetLabels[facet],
+      facetName(facet, item ?? { id, name: id }),
+    ]);
+  }
+  if (filters.keyword) {
     totals.addRow(['Từ khóa trong danh sách', reportText(filters.keyword)]);
+    const note = totals.addRow([
+      'Tổng hợp theo ngày, cán bộ và các mục phân loại đã chọn.',
+    ]);
+    totals.mergeCells(note.number, 1, note.number, 6);
+  }
   totals.addRow(['Số lượt xử phạt', summary.penalties]);
   totals.addRow(['Số cơ sở', summary.facilities]);
   totals.addRow(['Số tồn tại thiếu sót', summary.shortcomingCount]);
@@ -188,20 +152,23 @@ export function buildPenaltyWorkbook(
   totals
     .addRow(['Tiền phạt (đồng)', Math.round(summary.fineMillions * 1_000_000)])
     .getCell(2).numFmt = '#,##0';
-  const breakdowns = penaltyBreakdowns(summary);
-  for (const dimension of Object.keys(dimensions) as PenaltyDimension[]) {
+  for (const facet of facets) {
     totals.addRow([]);
+    if (facet === 'appendix') {
+      const note = totals.addRow([appendixNote]);
+      totals.mergeCells(note.number, 1, note.number, 6);
+    }
     totals.addRow([
-      dimensions[dimension],
+      facetLabels[facet],
       'Cơ sở',
       'Lượt',
       'Tồn tại',
       'Hành vi',
       'Tiền phạt (đồng)',
     ]).font = { bold: true };
-    for (const { name, totals: figures } of breakdowns[dimension]) {
+    for (const figures of summary.facets[facet]) {
       const row = totals.addRow([
-        reportText(name),
+        reportText(facetName(facet, figures)),
         figures.facilities,
         figures.penalties,
         figures.shortcomingCount,

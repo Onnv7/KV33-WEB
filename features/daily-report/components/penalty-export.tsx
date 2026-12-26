@@ -7,7 +7,6 @@ import { AppError } from '@/shared/errors/app-error';
 import { useToast } from '@/shared/toast/use-toast';
 import { penaltyApi } from '../penalty.api';
 import type { Penalty, PenaltyFilter } from '../types/penalty.types';
-import type { Pagination } from '../types/report.types';
 import { secondaryButton } from './report-controls';
 
 export class IncompletePenaltyListError extends Error {
@@ -28,7 +27,7 @@ async function allPenalties(filters: PenaltyFilter) {
       ...filters,
       page,
       pageSize,
-    } as PenaltyFilter & Pagination);
+    });
     if (page === 1) {
       totalItems = data.totalItems;
       totalPages = data.totalPages;
@@ -77,14 +76,8 @@ export function PenaltyExport({
     setBusy(true);
     try {
       const rows = await allPenalties(filters);
-      const { downloadPenaltyWorkbook, summarizePenaltyRows } =
-        await import('../penalty-excel');
-      const scopedList = Boolean(
-        filters.group || filters.ownerType || filters.typeId,
-      );
-      const summary = scopedList
-        ? summarizePenaltyRows(rows)
-        : await penaltyApi.summary(filters);
+      const { downloadPenaltyWorkbook } = await import('../penalty-excel');
+      const summary = await penaltyApi.summary(filters);
       if (!filters.keyword && summary.penalties !== rows.length) {
         throw new IncompletePenaltyListError();
       }
