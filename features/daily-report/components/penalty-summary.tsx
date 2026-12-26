@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useReportSummary } from '../hooks/use-report-summary';
-import { facetName } from '../facets';
+import { facetRows, facetName } from '../facets';
 import { penaltyApi } from '../penalty.api';
 import {
   penaltyHeadlines,
@@ -31,7 +31,7 @@ export function PenaltySummary({
 }) {
   const summary = useReportSummary(resourceKey, penaltyApi.summary);
   const { data, filters, facet } = summary;
-  const rows = data?.facets[facet] ?? [];
+  const rows = data ? facetRows(data, facet) : [];
   const [detail, setDetail] = useState<{
     title: string;
     filters: PenaltyFilter;
@@ -76,6 +76,10 @@ export function PenaltySummary({
           />
           <FacetBreakdown
             facet={facet}
+            label={
+              summary.dimensions.find(({ key }) => key === facet)?.label ?? ''
+            }
+            note={summary.dimensions.find(({ key }) => key === facet)?.note}
             rows={rows}
             totals={data}
             metrics={penaltyMetrics}

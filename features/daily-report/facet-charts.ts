@@ -1,6 +1,5 @@
 import {
-  appendixNote,
-  facetLabels,
+  facetDimensions,
   facetName,
   facetShortName,
   formatMetric,
@@ -8,7 +7,7 @@ import {
 } from './facets';
 import { percent } from './summary-charts';
 import type { ChartDataset } from './types/chart.types';
-import type { Facet, FacetRow } from './types/facet.types';
+import type { ColumnFacet, Facet, FacetRow } from './types/facet.types';
 
 const colors = ['#257de0', '#c45d24', '#087f62', '#7c4dcc', '#a26909'];
 
@@ -19,6 +18,7 @@ export function facetChart<T>({
   metric,
   metrics,
   money = false,
+  columnFacets,
 }: {
   facet: Facet;
   rows: FacetRow<T>[];
@@ -26,20 +26,24 @@ export function facetChart<T>({
   metric: Metric<T>;
   metrics: readonly Metric<T>[];
   money?: boolean;
+  columnFacets?: ColumnFacet<T>[];
 }): ChartDataset {
+  const dimension = facetDimensions({ columnFacets }).find(
+    ({ key }) => key === facet,
+  );
   const scale = (value: number) =>
     money ? Math.round(value * 1_000_000) : value;
   const total = metric.value(totals);
   const donut =
-    facet !== 'appendix' &&
+    !dimension?.note &&
     rows.length > 0 &&
     rows.length <= 5 &&
     rows.reduce((sum, row) => sum + scale(metric.value(row)), 0) ===
       scale(total);
   return {
     id: `${facet}-${String(metric.key)}`,
-    title: `${metric.label} theo ${facetLabels[facet]}`,
-    note: facet === 'appendix' ? appendixNote : undefined,
+    title: `${metric.label} theo ${dimension?.label ?? ''}`,
+    note: dimension?.note,
     facet,
     shareTotal: scale(total),
     kinds: donut ? ['donut', 'bar'] : ['bar'],

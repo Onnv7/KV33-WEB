@@ -1,7 +1,7 @@
 import { ApiPath } from '@/shared/api/api-path.constant';
 import { axiosAuth } from '@/shared/api/axios-auth';
 import type { ApiResponse } from '@/shared/types/api-response.types';
-import { facets } from './facets';
+import { facetParams } from './facets';
 import type {
   Pagination,
   PendingFilter,
@@ -18,7 +18,7 @@ import type {
 
 async function get<T>(path: string, params?: object) {
   const { data } = await axiosAuth.get<ApiResponse<T>>(ApiPath.REPORT + path, {
-    params,
+    params: params && facetParams(params),
   });
   return data.data;
 }
@@ -34,10 +34,7 @@ export const reportApi = {
     get<ReportPage<Report>>('', query),
   summary: (filters: SummaryFilter) =>
     get<ReportSummary>('/summary', {
-      from: filters.from,
-      to: filters.to,
-      officerId: filters.officerId,
-      ...Object.fromEntries(facets.map((facet) => [facet, filters[facet]])),
+      ...filters,
     }),
   window: () => get<ReportWindow>('/window'),
   async save(id: string, fields: ReportFields) {

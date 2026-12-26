@@ -27,7 +27,13 @@ export const totalLabels = {
 } satisfies Record<
   Exclude<
     keyof ReportSummary,
-    'facets' | 'byFacilityStatus' | 'byAgency' | 'byType' | 'byDay' | 'officers'
+    | 'facets'
+    | 'columnFacets'
+    | 'byFacilityStatus'
+    | 'byAgency'
+    | 'byType'
+    | 'byDay'
+    | 'officers'
   >,
   string
 >;

@@ -1,4 +1,4 @@
-import type { FacetFilters, FacetRows } from './facet.types';
+import type { ColumnFacet, FacetFilters, FacetRows } from './facet.types';
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
 import type {
   FacilityStatus,
@@ -81,6 +81,7 @@ export type InspectionTotals = {
 
 export type ReportSummary = OfficerCounts & {
   facets: FacetRows<InspectionTotals>;
+  columnFacets?: ColumnFacet<InspectionTotals>[];
   byDay: { day: string; visits: number; late: number }[];
   byType: (CatalogItem & { visits: number })[];
   group1: number;

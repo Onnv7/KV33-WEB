@@ -1,7 +1,7 @@
 import { ApiPath } from '@/shared/api/api-path.constant';
 import { axiosAuth } from '@/shared/api/axios-auth';
 import type { ApiResponse } from '@/shared/types/api-response.types';
-import { facets } from './facets';
+import { facetParams } from './facets';
 import type {
   Penalty,
   PenaltyFilter,
@@ -18,7 +18,9 @@ export const penaltyApi = {
   async list(query: PenaltyFilter & Pagination) {
     const { data } = await axiosAuth.get<ApiResponse<ReportPage<Penalty>>>(
       ApiPath.PENALTY,
-      { params: { ...query, keyword: query.keyword || undefined } },
+      {
+        params: facetParams({ ...query, keyword: query.keyword || undefined }),
+      },
     );
     return data.data;
   },
@@ -26,12 +28,7 @@ export const penaltyApi = {
     const { data } = await axiosAuth.get<ApiResponse<PenaltySummary>>(
       `${ApiPath.PENALTY}/summary`,
       {
-        params: {
-          from: filters.from,
-          to: filters.to,
-          officerId: filters.officerId,
-          ...Object.fromEntries(facets.map((facet) => [facet, filters[facet]])),
-        },
+        params: facetParams(filters),
       },
     );
     return data.data;

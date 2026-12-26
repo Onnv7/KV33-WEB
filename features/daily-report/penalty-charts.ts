@@ -89,6 +89,7 @@ export function penaltyDatasets(
       const metric = penaltyHeadlines[index];
       return facetChart({
         facet,
+        columnFacets: data.columnFacets,
         rows,
         totals: data,
         metric,

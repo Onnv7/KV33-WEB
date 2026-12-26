@@ -8,7 +8,13 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
-import { facetName, formatCount, type Headline, type Metric } from '../facets';
+import {
+  facetRows,
+  facetName,
+  formatCount,
+  type Headline,
+  type Metric,
+} from '../facets';
 import type { useReportSummary } from '../hooks/use-report-summary';
 import type { ChartPointSelect } from '../types/chart.types';
 import { compositionBars } from '../summary-charts';
@@ -107,7 +113,7 @@ export function SummaryResults({
     filters: SummaryFilter;
   } | null>(null);
   const { facet, filters } = summary;
-  const rows = data.facets[facet];
+  const rows = facetRows(data, facet);
   const totals = {
     visits: data.visits,
     facilities: data.facets.ward.reduce((sum, row) => sum + row.facilities, 0),
@@ -135,6 +141,8 @@ export function SummaryResults({
       />
       <FacetBreakdown
         facet={facet}
+        label={summary.dimensions.find(({ key }) => key === facet)?.label ?? ''}
+        note={summary.dimensions.find(({ key }) => key === facet)?.note}
         rows={rows}
         totals={totals}
         metrics={metrics}

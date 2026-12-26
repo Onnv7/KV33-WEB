@@ -13,13 +13,7 @@ import {
   styleExportSheet,
 } from '@/shared/excel/excel-export';
 import { dateOnly } from './date-ranges';
-import {
-  appendixName,
-  appendixNote,
-  facetLabels,
-  facetName,
-  facets,
-} from './facets';
+import { appendixName, facetDimensions, facetRows, facetName } from './facets';
 import { penaltyDescription } from './penalty-breakdowns';
 import { reportText } from './report-values';
 import type {
@@ -142,14 +136,11 @@ export function buildPenaltyWorkbook(
     'dd/mm/yyyy';
   totals.addRow(['Đến ngày', dateCell(filters.to)]).getCell(2).numFmt =
     'dd/mm/yyyy';
-  for (const facet of facets) {
+  for (const { key: facet, label } of facetDimensions(summary)) {
     const id = filters[facet];
     if (!id) continue;
-    const item = summary.facets[facet].find((row) => row.id === id);
-    totals.addRow([
-      facetLabels[facet],
-      facetName(facet, item ?? { id, name: id }),
-    ]);
+    const item = facetRows(summary, facet).find((row) => row.id === id);
+    totals.addRow([label, facetName(facet, item ?? { id, name: id })]);
   }
   if (filters.keyword) {
     totals.addRow(['Từ khóa trong danh sách', reportText(filters.keyword)]);
@@ -165,21 +156,21 @@ export function buildPenaltyWorkbook(
   totals
     .addRow(['Tiền phạt (đồng)', Math.round(summary.fineMillions * 1_000_000)])
     .getCell(2).numFmt = '#,##0';
-  for (const facet of facets) {
+  for (const { key: facet, label, note } of facetDimensions(summary)) {
     totals.addRow([]);
-    if (facet === 'appendix') {
-      const note = totals.addRow([appendixNote]);
-      totals.mergeCells(note.number, 1, note.number, 6);
+    if (note) {
+      const noteRow = totals.addRow([note]);
+      totals.mergeCells(noteRow.number, 1, noteRow.number, 6);
     }
     totals.addRow([
-      facetLabels[facet],
+      label,
       'Cơ sở',
       'Lượt',
       'Tồn tại',
       'Hành vi',
       'Tiền phạt (đồng)',
     ]).font = { bold: true };
-    for (const figures of summary.facets[facet]) {
+    for (const figures of facetRows(summary, facet)) {
       const row = totals.addRow([
         reportText(facetName(facet, figures)),
         figures.facilities,

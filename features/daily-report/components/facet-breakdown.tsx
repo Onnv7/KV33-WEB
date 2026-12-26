@@ -1,13 +1,7 @@
 import { useState } from 'react';
 import { RowAction } from '@/shared/ui/row-action';
 import { ArrowDown, ArrowUp, Eye, ListFilter } from 'lucide-react';
-import {
-  appendixNote,
-  facetLabels,
-  facetName,
-  formatMetric,
-  type Metric,
-} from '../facets';
+import { facetName, formatMetric, type Metric } from '../facets';
 import { percent } from '../summary-charts';
 import type { Facet, FacetItem, FacetRow } from '../types/facet.types';
 import { segmentClass } from './facet-controls';
@@ -16,6 +10,8 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
 
 export function FacetBreakdown<T>({
   facet,
+  label,
+  note,
   rows,
   totals,
   metrics,
@@ -24,6 +20,8 @@ export function FacetBreakdown<T>({
   onFilter,
 }: {
   facet: Facet;
+  label: string;
+  note?: string;
   rows: FacetRow<T>[];
   totals: T;
   metrics: [Metric<T>, ...Metric<T>[]];
@@ -96,7 +94,7 @@ export function FacetBreakdown<T>({
     <section className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">
-          Chi tiết theo {facetLabels[facet].toLocaleLowerCase('vi')}
+          Chi tiết theo {label.toLocaleLowerCase('vi')}
         </h2>
         <div
           role="group"
@@ -121,9 +119,7 @@ export function FacetBreakdown<T>({
           </button>
         </div>
       </div>
-      {facet === 'appendix' && (
-        <p className="text-muted-foreground text-xs">{appendixNote}</p>
-      )}
+      {note && <p className="text-muted-foreground text-xs">{note}</p>}
       {rows.length === 0 ? (
         <p className="text-muted-foreground text-sm">Chưa có số liệu.</p>
       ) : view === 'table' ? (
@@ -131,7 +127,7 @@ export function FacetBreakdown<T>({
           <table className="w-full text-sm">
             <thead className="bg-muted sticky top-0 whitespace-nowrap">
               <tr>
-                {heading('name', facetLabels[facet])}
+                {heading('name', label)}
                 {heading(String(main.key), main.label, true)}
                 {heading('share', 'Tỷ lệ', true)}
                 {others.map(({ key, label }) =>

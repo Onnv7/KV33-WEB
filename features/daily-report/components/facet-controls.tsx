@@ -1,5 +1,4 @@
 import { X } from 'lucide-react';
-import { facetLabels, facets } from '../facets';
 import type { useReportSummary } from '../hooks/use-report-summary';
 import { LoadError } from './report-controls';
 
@@ -20,7 +19,7 @@ export function FacetControls({
           aria-label="Xem theo"
           className="bg-muted flex flex-wrap gap-1 rounded-xl p-1"
         >
-          {facets.map((facet) => (
+          {summary.dimensions.map(({ key: facet, label }) => (
             <button
               key={facet}
               type="button"
@@ -28,7 +27,7 @@ export function FacetControls({
               className={segmentClass(facet === summary.facet)}
               onClick={() => summary.selectFacet(facet)}
             >
-              {facetLabels[facet]}
+              {label}
             </button>
           ))}
         </div>
@@ -42,12 +41,13 @@ export function FacetControls({
             <button
               key={facet}
               type="button"
-              aria-label={`Bỏ lọc ${facetLabels[facet]}: ${name}`}
+              aria-label={`Bỏ lọc ${summary.dimensions.find(({ key }) => key === facet)?.label}: ${name}`}
               className="bg-primary/10 text-primary inline-flex max-w-full items-center gap-1 rounded-full px-3 py-1 text-xs font-medium hover:underline"
               onClick={() => summary.removeItem(facet)}
             >
               <span className="wrap-anywhere">
-                {facetLabels[facet]}: {name}
+                {summary.dimensions.find(({ key }) => key === facet)?.label}:{' '}
+                {name}
               </span>
               <X size={14} className="shrink-0" aria-hidden />
             </button>

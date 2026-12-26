@@ -1,4 +1,4 @@
-import type { FacetFilters, FacetRows } from './facet.types';
+import type { ColumnFacet, FacetFilters, FacetRows } from './facet.types';
 import type { LastUpdate } from '@/shared/types/last-update';
 import type {
   FacilityStatus,
@@ -60,6 +60,7 @@ export type PenaltyTotals = PenaltyFigures & {
 export type PenaltySummary = PenaltyTotals & {
   byDay: (PenaltyTotals & { day: string })[];
   facets: FacetRows<PenaltyTotals>;
+  columnFacets?: ColumnFacet<PenaltyTotals>[];
 };
 
 export type PenaltySummaryFilter = DateRange &

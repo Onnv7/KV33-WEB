@@ -188,7 +188,14 @@ export function inspectionDatasets(
   return [
     trendDataset(data, range, today, grouping),
     ...metrics.map((metric) =>
-      facetChart({ facet, rows, totals, metric, metrics }),
+      facetChart({
+        facet,
+        rows,
+        totals,
+        metric,
+        metrics,
+        columnFacets: data.columnFacets,
+      }),
     ),
     ...categoryDatasets(data),
   ];

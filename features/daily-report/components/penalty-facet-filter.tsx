@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useResource } from '@/shared/hooks/use-resource';
 import DropList from '@/shared/ui/drop-list';
-import { facetLabels, facetName, facets } from '../facets';
+import { facetDimensions, facetRows, facetName, facets } from '../facets';
 import { penaltyApi } from '../penalty.api';
 import type { Facet } from '../types/facet.types';
 import type { PenaltyFilter } from '../types/penalty.types';
@@ -19,18 +19,41 @@ export function PenaltyFacetFilter({
   const facetId = useId();
   const itemId = useId();
   const [facet, setFacet] = useState<Facet | undefined>(() =>
-    facets.find((key) => filters[key] !== undefined),
+    (Object.keys(filters) as Facet[]).find(
+      (key) =>
+        (facets.includes(key as (typeof facets)[number]) ||
+          key.startsWith('column:')) &&
+        filters[key] !== undefined,
+    ),
   );
   const [selectedLabel, setSelectedLabel] = useState<string>();
   const { from, to, officerId } = filters;
   const range = { from, to, officerId };
   const options = useResource(
-    facet && validRange(range) ? JSON.stringify([resourceKey, range]) : null,
+    validRange(range) ? JSON.stringify([resourceKey, range]) : null,
     () => penaltyApi.summary(range),
+    {
+      onSuccess: (data) => {
+        const available = facetDimensions(data).map(({ key }) => key);
+        const hidden = Object.keys(filters).filter(
+          (key) =>
+            key.startsWith('column:') && !available.includes(key as Facet),
+        );
+        if (hidden.length) {
+          changeFilters(
+            Object.fromEntries(hidden.map((key) => [key, undefined])),
+          );
+        }
+        if (facet && !available.includes(facet)) {
+          setFacet('appendix');
+          setSelectedLabel(undefined);
+        }
+      },
+    },
   );
   const items =
     facet && options.data
-      ? options.data.facets[facet].map((row) => ({
+      ? facetRows(options.data, facet).map((row) => ({
           value: row.id,
           label: facetName(facet, row),
         }))
@@ -48,12 +71,18 @@ export function PenaltyFacetFilter({
           showSearch={false}
           options={[
             { value: '', label: 'Tất cả phân loại' },
-            ...facets.map((key) => ({ value: key, label: facetLabels[key] })),
+            ...facetDimensions(options.data).map(({ key, label }) => ({
+              value: key,
+              label,
+            })),
           ]}
           onChange={(value) => {
             if (value === (facet ?? '')) return;
             if (facet) changeFilters({ [facet]: undefined });
-            setFacet(facets.find((key) => key === value));
+            setFacet(
+              facetDimensions(options.data).find(({ key }) => key === value)
+                ?.key,
+            );
             setSelectedLabel(undefined);
           }}
         />
