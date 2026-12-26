@@ -8,13 +8,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
-import {
-  breakdownBars,
-  chartColors,
-  compositionBars,
-  officerBars,
-  percent,
-} from '../summary-charts';
+import { compositionBars, percent } from '../summary-charts';
 import {
   officerCountKeys,
   officerCountLabels,
@@ -22,14 +16,8 @@ import {
   totalLabels,
 } from '../summary-labels';
 import type { DateRange, ReportSummary } from '../types/report.types';
-import { DailyChart } from './daily-chart';
-import { primaryButton, secondaryButton } from './report-controls';
-import {
-  BarList,
-  ChartLegend,
-  CompositionChart,
-  SummaryPanel,
-} from './summary-chart';
+import { ChartGrid } from './chart-grid';
+import { SummaryPanel } from './summary-chart';
 
 const officerColumns: ColumnDef<ReportSummary['officers'][number]>[] = [
   { id: 'officer', header: 'Cán bộ', accessorKey: 'officerName' },
@@ -41,8 +29,7 @@ const officerColumns: ColumnDef<ReportSummary['officers'][number]>[] = [
 ];
 
 const views = {
-  day: 'Theo ngày',
-  chart: 'Tỉ lệ',
+  chart: 'Biểu đồ',
   table: 'Bảng số liệu',
 } as const;
 type View = keyof typeof views;
@@ -89,7 +76,7 @@ export function SummaryResults({
   data: ReportSummary;
   range: DateRange;
 }) {
-  const [view, setView] = useState<View>('day');
+  const [view, setView] = useState<View>('chart');
   return (
     <div className="space-y-3">
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
@@ -106,58 +93,28 @@ export function SummaryResults({
           </div>
         ))}
       </dl>
-      <div role="group" aria-label="Cách hiển thị" className="flex gap-2">
+      <div
+        role="group"
+        aria-label="Cách hiển thị"
+        className="bg-muted inline-flex gap-1 rounded-xl p-1"
+      >
         {(Object.keys(views) as View[]).map((key) => (
           <button
             key={key}
             type="button"
             aria-pressed={view === key}
-            className={view === key ? primaryButton : secondaryButton}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${view === key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
             onClick={() => setView(key)}
           >
             {views[key]}
           </button>
         ))}
       </div>
-      {view === 'day' ? (
-        <DailyChart data={data} range={range} />
-      ) : view === 'chart' ? (
-        <SummaryCharts data={data} />
+      {view === 'chart' ? (
+        <ChartGrid data={data} range={range} />
       ) : (
         <SummaryTables data={data} />
       )}
-    </div>
-  );
-}
-
-function SummaryCharts({ data }: { data: ReportSummary }) {
-  if (data.visits === 0)
-    return (
-      <p className="border-border bg-card text-muted-foreground rounded-xl border p-8 text-center text-sm">
-        Chưa có lượt kiểm tra nào trong khoảng ngày này để vẽ biểu đồ.
-      </p>
-    );
-  return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <SummaryPanel title="Cơ cấu lượt kiểm tra">
-        <CompositionChart bars={compositionBars(data)} />
-      </SummaryPanel>
-      <SummaryPanel title="Lượt kiểm tra theo cán bộ">
-        <div className="mb-2">
-          <ChartLegend
-            parts={[
-              { label: 'Đúng hạn', value: 0, color: chartColors.blue },
-              { label: totalLabels.late, value: 0, color: chartColors.orange },
-            ]}
-          />
-        </div>
-        <BarList bars={officerBars(data)} />
-      </SummaryPanel>
-      {breakdownBars(data).map(({ title, bars }) => (
-        <SummaryPanel key={title} title={title}>
-          <BarList bars={bars} />
-        </SummaryPanel>
-      ))}
     </div>
   );
 }
