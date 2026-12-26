@@ -114,7 +114,12 @@ export function PenaltyList({
           <PenaltyExport
             filters={filters}
             layout={layout.data}
-            disabled={!validRange(filters)}
+            disabled={
+              !validRange(filters) ||
+              layout.loading ||
+              !layout.data ||
+              Boolean(layout.error)
+            }
           />
           {canWrite && (
             <button

@@ -71,8 +71,15 @@ export function PenaltySummary({
           inert={summary.loading}
         >
           <FacetHeadlines
-            cards={facetHeadlineCards(penaltyHeadlines, data, rows, facet)}
-            onSelect={(title) => openDetail(title, {}, penaltyTotalLines(data))}
+            cards={facetHeadlineCards(
+              penaltyHeadlines(data.sumColumns),
+              data,
+              rows,
+              facet,
+            )}
+            onSelect={(title) =>
+              openDetail(title, {}, penaltyTotalLines(data, data.sumColumns))
+            }
           />
           <FacetBreakdown
             facet={facet}
@@ -82,13 +89,13 @@ export function PenaltySummary({
             note={summary.dimensions.find(({ key }) => key === facet)?.note}
             rows={rows}
             totals={data}
-            metrics={penaltyMetrics}
+            metrics={penaltyMetrics(data.sumColumns)}
             activeId={filters[facet]}
             onOpen={(row) =>
               openDetail(
                 facetName(facet, row),
                 { [facet]: row.id },
-                penaltyTotalLines(row),
+                penaltyTotalLines(row, data.sumColumns),
               )
             }
             onFilter={summary.applyItem}

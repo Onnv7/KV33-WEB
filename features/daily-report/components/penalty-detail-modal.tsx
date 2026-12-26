@@ -1,3 +1,5 @@
+import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { useReportPage } from '../hooks/use-report-page';
 import { penaltyApi } from '../penalty.api';
 import type { PenaltyFilter } from '../types/penalty.types';
@@ -16,13 +18,14 @@ export function PenaltyDetailModal({
   onClose: () => void;
 }) {
   const list = useReportPage('penalty-detail', () => filters, penaltyApi.list);
+  const layout = useTableLayout('penalty');
 
   return (
     <SummaryDetail
       title={title}
       totals={totals}
       onClose={onClose}
-      columns={penaltyDetailColumns}
+      columns={arrangeColumns(penaltyDetailColumns, layout.data)}
       list={list}
       tableId="penalty-detail"
       getRowId={(row) => row.inspectionId}

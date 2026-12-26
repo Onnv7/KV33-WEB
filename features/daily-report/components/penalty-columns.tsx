@@ -6,8 +6,6 @@ import {
 import { Badge } from '@/shared/ui/badge';
 import type { ColumnDef } from '@/shared/ui/data-table';
 import { reportDate } from '../date-ranges';
-import { penaltyDescription } from '../penalty-breakdowns';
-import { fineText } from '../penalty-values';
 import { reportText } from '../report-values';
 import type { Penalty } from '../types/penalty.types';
 import { AppendixBadges } from './appendix-badges';
@@ -67,44 +65,6 @@ export function penaltyColumns(): ColumnDef<Penalty>[] {
         </div>
       ),
     },
-    {
-      id: 'shortcomings',
-      header: 'Tồn tại thiếu sót',
-      align: 'right',
-      cell: (row) => row.shortcomingCount.toLocaleString('vi-VN'),
-    },
-    {
-      id: 'violations',
-      header: 'Hành vi VPHC',
-      align: 'right',
-      cell: (row) => row.violationCount.toLocaleString('vi-VN'),
-    },
-    {
-      id: 'fine',
-      header: 'Tiền phạt',
-      align: 'right',
-      cell: (row) => (
-        <span className="whitespace-nowrap tabular-nums">
-          {fineText(row.fineMillions)}
-        </span>
-      ),
-    },
-    {
-      id: 'description',
-      header: 'Mô tả lỗi',
-      width: '16rem',
-      cell: ({ violationDescription }) => {
-        const description = penaltyDescription(violationDescription);
-        return (
-          <span
-            title={description}
-            className="line-clamp-2 w-64 max-w-[65vw] wrap-anywhere whitespace-pre-wrap"
-          >
-            {description}
-          </span>
-        );
-      },
-    },
   ];
 }
 
@@ -134,38 +94,6 @@ export const penaltyDetailColumns: ColumnDef<Penalty>[] = [
           {reportDate(row.penaltyReportedOn)}
         </p>
       </>
-    ),
-  },
-  {
-    id: 'shortcomings',
-    header: 'Tồn tại',
-    align: 'right',
-    cell: (row) => row.shortcomingCount.toLocaleString('vi-VN'),
-  },
-  {
-    id: 'violations',
-    header: 'Hành vi',
-    align: 'right',
-    cell: (row) => row.violationCount.toLocaleString('vi-VN'),
-  },
-  {
-    id: 'fine',
-    header: 'Tiền phạt',
-    align: 'right',
-    cell: (row) => (
-      <span className="font-semibold whitespace-nowrap tabular-nums">
-        {fineText(row.fineMillions)}
-      </span>
-    ),
-  },
-  {
-    id: 'description',
-    header: 'Mô tả lỗi',
-    width: '15rem',
-    cell: ({ violationDescription }) => (
-      <span className="block w-56 max-w-[65vw] wrap-anywhere whitespace-pre-wrap">
-        {penaltyDescription(violationDescription)}
-      </span>
     ),
   },
 ];

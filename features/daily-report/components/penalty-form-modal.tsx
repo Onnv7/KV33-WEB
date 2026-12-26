@@ -16,10 +16,9 @@ import { reportDate } from '../date-ranges';
 import { useReportAction } from '../hooks/use-report-action';
 import { useReportPage } from '../hooks/use-report-page';
 import { penaltyApi } from '../penalty.api';
-import { parsePenalty, penaltyDraft } from '../penalty-values';
 import { reportService } from '../report.service';
 import { reportText } from '../report-values';
-import type { PenaltyFields } from '../types/penalty.types';
+import type { ReportPenalty } from '../types/penalty.types';
 import type { Report, ReportFilter } from '../types/report.types';
 import {
   DateRangeFilter,
@@ -29,7 +28,6 @@ import {
   secondaryButton,
   validRange,
 } from './report-controls';
-import { PenaltyFormFields } from './penalty-fields';
 
 export type PenaltyTarget = {
   inspectionId: string;
@@ -38,7 +36,7 @@ export type PenaltyTarget = {
   ownerType: OwnerType | null;
   officerName: string;
   inspectionReportedOn: string;
-  penalty: PenaltyFields | null;
+  penalty: Pick<ReportPenalty, 'customValues'> | null;
   customValues?: CustomValues | null;
 };
 
@@ -54,14 +52,16 @@ export function PenaltyFormModal({
   disabled?: boolean;
 }) {
   const [selected, setSelected] = useState(target);
-  const [draft, setDraft] = useState(() => penaltyDraft(target?.penalty));
   const [customEdits, setCustomEdits] = useState<CustomDraft>({});
   const [error, setError] = useState('');
   const layout = useTableLayout('penalty');
   const { busy, run } = useReportAction(onSaved);
   const customColumns = layout.data ? editableColumns(layout.data) : [];
   const customValuesDraft: CustomDraft = {
-    ...customDraft(layout.data ?? [], selected?.customValues),
+    ...customDraft(
+      layout.data ?? [],
+      selected?.customValues ?? selected?.penalty?.customValues,
+    ),
     ...customEdits,
   };
   const close = () => {
@@ -70,20 +70,13 @@ export function PenaltyFormModal({
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selected || disabled || layout.loading) return;
-    const result = parsePenalty(draft);
-    if ('error' in result) {
-      setError(result.error);
+    if (!layout.data || layout.error) return;
+    const parsed = parseCustomDraft(layout.data, customValuesDraft);
+    if (parsed.error) {
+      setError(parsed.error);
       return;
     }
-    let body: Parameters<typeof penaltyApi.save>[1] = result.fields;
-    if (layout.data && customColumns.length > 0) {
-      const parsed = parseCustomDraft(layout.data, customValuesDraft);
-      if (parsed.error) {
-        setError(parsed.error);
-        return;
-      }
-      body = { ...result.fields, customValues: parsed.values };
-    }
+    const body = { customValues: parsed.values };
     setError('');
     void run(
       () => penaltyApi.save(selected.inspectionId, body),
@@ -111,7 +104,6 @@ export function PenaltyFormModal({
               penalty: row.penalty,
               customValues: row.penalty?.customValues,
             });
-            setDraft(penaltyDraft(row.penalty));
             setCustomEdits({});
           }}
         />
@@ -130,12 +122,13 @@ export function PenaltyFormModal({
               {reportDate(selected.inspectionReportedOn)}
             </p>
           </div>
-          <fieldset disabled={busy || disabled}>
-            <PenaltyFormFields draft={draft} onChange={setDraft} />
-          </fieldset>
-          {layout.error ? (
+          {layout.loading ? (
+            <p role="status">
+              Đang tải các cột xử phạt. Vui lòng chờ trước khi lưu.
+            </p>
+          ) : layout.error || !layout.data ? (
             <p className="text-destructive flex items-center gap-2 text-sm">
-              Không tải được các cột tự thêm.
+              Không tải được các cột xử phạt. Vui lòng thử lại trước khi lưu.
               <button
                 type="button"
                 className="underline"
@@ -144,16 +137,15 @@ export function PenaltyFormModal({
                 Thử lại
               </button>
             </p>
+          ) : customColumns.length === 0 ? (
+            <p className="text-muted-foreground">Chưa có cột nào để nhập.</p>
           ) : (
-            layout.data &&
-            customColumns.length > 0 && (
-              <CustomValueFields
-                columns={layout.data}
-                draft={customValuesDraft}
-                onChange={setCustomEdits}
-                disabled={busy || disabled}
-              />
-            )
+            <CustomValueFields
+              columns={layout.data}
+              draft={customValuesDraft}
+              onChange={setCustomEdits}
+              disabled={busy || disabled}
+            />
           )}
           {disabled && (
             <p role="alert" className="text-destructive">
@@ -177,7 +169,13 @@ export function PenaltyFormModal({
             <button
               type="submit"
               className={primaryButton}
-              disabled={busy || disabled || layout.loading}
+              disabled={
+                busy ||
+                disabled ||
+                layout.loading ||
+                !layout.data ||
+                Boolean(layout.error)
+              }
             >
               {busy ? 'Đang lưu…' : 'Lưu xử phạt'}
             </button>

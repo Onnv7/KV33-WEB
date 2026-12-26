@@ -1,26 +1,26 @@
 import { todayInVietnam } from '@/features/inspection/schedule-month';
 import { defaultGrouping, timePoints } from './chart-datasets';
 import { facetChart } from './facet-charts';
+import { formatMetric } from './facets';
 import {
-  penaltyHeadlines,
+  penaltyFacilities,
   penaltyMetrics,
+  penaltySumMetric,
   penaltyTotalLines,
+  penaltyVisits,
+  primaryPenaltyMetric,
+  type PenaltyMetric,
 } from './penalty-breakdowns';
-import { fineText } from './penalty-values';
 import type { ChartDataset, ChartGrouping } from './types/chart.types';
 import type { Facet, FacetRow } from './types/facet.types';
 import type { PenaltySummary, PenaltyTotals } from './types/penalty.types';
 import type { DateRange } from './types/report.types';
 
-const penaltyColor = '#257de0';
-const fineColor = '#0f8a5f';
-const fineOf = (row: PenaltyTotals) => Math.round(row.fineMillions * 1_000_000);
-
 function trend(
   data: PenaltySummary,
   range: DateRange,
   today: string,
-  money: boolean,
+  metric: PenaltyMetric,
   grouping: ChartGrouping,
 ): ChartDataset {
   const periods = timePoints(
@@ -30,47 +30,47 @@ function trend(
     grouping,
     (row) => [
       row.penalties,
-      row.shortcomingCount,
-      row.violationCount,
-      fineOf(row),
       grouping === 'day' ? row.facilities : 0,
+      ...data.sumColumns.map(({ id }) => row.sums[id] ?? 0),
     ],
-    5,
+    2 + data.sumColumns.length,
   );
-
   return {
-    id: money ? 'fine-trend' : 'penalty-trend',
-    title: money ? 'Tiền phạt theo thời gian' : 'Xử phạt theo thời gian',
+    id: `penalty-trend-${String(metric.key)}`,
+    title: `${metric.label} theo thời gian`,
     note: 'Tính theo ngày báo cáo xử phạt.',
     kinds: ['column', 'area'],
     grouping,
-    money,
-    headline: money
-      ? `Tổng ${fineText(data.fineMillions)}`
-      : `${data.penalties.toLocaleString('vi-VN')} lượt xử phạt`,
+    money: metric.money,
+    headline: `Tổng ${formatMetric(metric, data)}`,
     series: [
       {
-        id: 'total',
-        label: money ? 'Tiền phạt (đồng)' : 'Lượt xử phạt',
-        color: money ? fineColor : penaltyColor,
+        id: String(metric.key),
+        label: metric.label,
+        color: metric.money ? '#0f8a5f' : '#257de0',
       },
     ],
     points: periods.map((point) => {
-      const [penalties, shortcomingCount, violationCount, fine, facilities] =
-        point.values;
+      const totals = {
+        penalties: point.values[0],
+        facilities: point.values[1],
+        sums: Object.fromEntries(
+          data.sumColumns.map(({ id }, index) => [id, point.values[index + 2]]),
+        ),
+      };
       return {
         ...point,
-        values: [money ? fine : penalties],
-        details: penaltyTotalLines({
-          penalties,
-          shortcomingCount,
-          violationCount,
-          fineMillions: fine / 1_000_000,
-          facilities: grouping === 'day' ? facilities : undefined,
-        }),
+        values: [metric.value(totals)],
+        details: penaltyTotalLines(
+          {
+            ...totals,
+            facilities: grouping === 'day' ? totals.facilities : undefined,
+          },
+          data.sumColumns,
+        ),
       };
     }),
-    regroup: (next) => trend(data, range, today, money, next),
+    regroup: (next) => trend(data, range, today, metric, next),
   };
 }
 
@@ -82,20 +82,33 @@ export function penaltyDatasets(
 ): ChartDataset[] {
   const today = todayInVietnam();
   const grouping = defaultGrouping(range.from, range.to, today);
-  return [
-    trend(data, range, today, false, grouping),
-    trend(data, range, today, true, grouping),
-    ...[3, 0, 2, 1].map((index) => {
-      const metric = penaltyHeadlines[index];
-      return facetChart({
-        facet,
-        columnFacets: data.columnFacets,
-        rows,
-        totals: data,
-        metric,
-        metrics: penaltyMetrics,
-        money: metric.key === 'fineMillions',
-      });
-    }),
+  const primary = primaryPenaltyMetric(data.sumColumns);
+  const metrics = penaltyMetrics(data.sumColumns);
+  const facetMetrics = [
+    primary,
+    penaltyFacilities,
+    ...data.sumColumns
+      .map(penaltySumMetric)
+      .filter(({ key }) => key !== primary.key)
+      .slice(0, 2),
   ];
+  return [
+    trend(data, range, today, penaltyVisits, grouping),
+    ...(primary.key === 'penalties'
+      ? []
+      : [trend(data, range, today, primary, grouping)]),
+    ...(rows.length === 0
+      ? []
+      : facetMetrics.map((metric) =>
+          facetChart({
+            facet,
+            columnFacets: data.columnFacets,
+            rows,
+            totals: data,
+            metric,
+            metrics,
+            money: metric.money,
+          }),
+        )),
+  ].filter((dataset) => dataset.points.length > 0);
 }

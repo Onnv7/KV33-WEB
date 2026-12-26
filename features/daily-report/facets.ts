@@ -100,7 +100,7 @@ export function appendixName(id: string) {
 export const formatCount = (value: number) => value.toLocaleString('vi-VN');
 
 export type Metric<T> = {
-  key: keyof T;
+  key: keyof T | `sum:${string}`;
   label: string;
   value: (totals: T) => number;
   format?: (value: number) => string;

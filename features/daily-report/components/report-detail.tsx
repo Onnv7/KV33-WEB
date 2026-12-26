@@ -1,4 +1,5 @@
 import { editableColumns } from '@/features/table-column/custom-values';
+import { isNumeric } from '@/features/table-column/column-types';
 import { CustomValueView } from '@/features/table-column/components/custom-value';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
@@ -21,8 +22,6 @@ import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Modal } from '@/shared/ui/modal';
 import { reportDate, vietnamTime } from '../date-ranges';
-import { penaltyDescription } from '../penalty-breakdowns';
-import { fineText } from '../penalty-values';
 import { agencyNames, reportText, yesNo } from '../report-values';
 import type { Report } from '../types/report.types';
 
@@ -44,14 +43,18 @@ function DetailSection({
 function DetailRow({
   label,
   children,
+  numeric = false,
 }: {
   label: string;
   children: ReactNode;
+  numeric?: boolean;
 }) {
   return (
     <div className="grid gap-1 px-3 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 font-medium wrap-anywhere whitespace-pre-wrap">
+      <dd
+        className={`min-w-0 font-medium wrap-anywhere whitespace-pre-wrap ${numeric ? 'text-right tabular-nums' : ''}`}
+      >
         {children}
       </dd>
     </div>
@@ -77,7 +80,11 @@ function PenaltyCustomRows({
   const columns = layout.data ? editableColumns(layout.data) : [];
   if (columns.length === 0) return null;
   return columns.map((column) => (
-    <DetailRow key={column.id} label={column.label}>
+    <DetailRow
+      key={column.id}
+      label={column.label}
+      numeric={isNumeric(column.type)}
+    >
       <CustomValueView
         column={column}
         value={penalty.customValues?.[column.id]}
@@ -197,22 +204,8 @@ export function ReportDetail({
         </DetailSection>
         {row.penalty && (
           <DetailSection title="Xử phạt">
-            <DetailRow label="Số tồn tại, thiếu sót được kiến nghị khắc phục">
-              {row.penalty.shortcomingCount}
-            </DetailRow>
-            <DetailRow label="Số hành vi vi phạm">
-              {row.penalty.violationCount}
-            </DetailRow>
-            <DetailRow label="Số tiền phạt">
-              {fineText(row.penalty.fineMillions)}
-            </DetailRow>
             <DetailRow label="Ngày báo cáo xử phạt">
               {reportDate(row.penalty.reportedOn)}
-            </DetailRow>
-            <DetailRow label="Mô tả lỗi">
-              <span className="wrap-anywhere whitespace-pre-wrap">
-                {penaltyDescription(row.penalty.violationDescription)}
-              </span>
             </DetailRow>
             <PenaltyCustomRows penalty={row.penalty} />
           </DetailSection>

@@ -14,7 +14,6 @@ import {
 } from '@/shared/excel/excel-export';
 import { dateOnly } from './date-ranges';
 import { appendixName, facetDimensions, facetRows, facetName } from './facets';
-import { penaltyDescription } from './penalty-breakdowns';
 import { reportText } from './report-values';
 import type {
   Penalty,
@@ -27,22 +26,6 @@ function dateCell(value: string | null | undefined) {
   return value.length === 10
     ? dateOnly(value)
     : new Date(Date.parse(value) + 7 * 3_600_000);
-}
-
-function summarizeList(rows: Penalty[]) {
-  let shortcomingCount = 0;
-  let violationCount = 0;
-  let fine = 0;
-  for (const row of rows) {
-    shortcomingCount += row.shortcomingCount;
-    violationCount += row.violationCount;
-    fine += Math.round(row.fineMillions * 1_000_000);
-  }
-  return {
-    shortcomingCount,
-    violationCount,
-    fineMillions: fine / 1_000_000,
-  };
 }
 
 export function buildPenaltyWorkbook(
@@ -77,15 +60,11 @@ export function buildPenaltyWorkbook(
       width: 24,
       style: { numFmt: 'dd/mm/yyyy hh:mm' },
     },
-    { header: 'Số tồn tại thiếu sót', width: 20 },
-    { header: 'Số hành vi VPHC', width: 18 },
-    { header: 'Tiền phạt (đồng)', width: 22, style: { numFmt: '#,##0' } },
-    {
-      header: 'Mô tả lỗi',
-      width: 42,
-      style: { alignment: { wrapText: true, vertical: 'top' } },
-    },
-    ...customColumns.map((column) => ({ header: column.label, width: 24 })),
+    ...customColumns.map((column) => ({
+      header: column.label,
+      width: 24,
+      style: column.type === 'MONEY' ? { numFmt: '#,##0' } : {},
+    })),
   ];
 
   penalties.forEach((row, index) => {
@@ -105,10 +84,6 @@ export function buildPenaltyWorkbook(
       reportText(row.officerName),
       dateCell(row.inspectionReportedOn),
       dateCell(row.penaltyReportedOn),
-      row.shortcomingCount,
-      row.violationCount,
-      Math.round(row.fineMillions * 1_000_000),
-      penaltyDescription(row.violationDescription),
       ...customColumns.map((column) => {
         const value = row.customValues?.[column.id];
         if (typeof value === 'number') return value;
@@ -116,20 +91,30 @@ export function buildPenaltyWorkbook(
       }),
     ]);
   });
-  const listTotals = summarizeList(penalties);
   const totalRow = list.addRow([
     'Tổng cộng',
     ...Array.from({ length: 13 }, () => ''),
-    listTotals.shortcomingCount,
-    listTotals.violationCount,
-    Math.round(listTotals.fineMillions * 1_000_000),
+    ...customColumns.map((column) =>
+      summary.sumColumns.some(({ id }) => id === column.id)
+        ? penalties.reduce((sum, row) => {
+            const value = row.customValues?.[column.id];
+            return sum + (typeof value === 'number' ? value : 0);
+          }, 0)
+        : '',
+    ),
   ]);
   totalRow.font = { bold: true };
+  customColumns.forEach((column, index) => {
+    if (column.type === 'MONEY') totalRow.getCell(index + 15).numFmt = '#,##0';
+  });
 
   const totals = workbook.addWorksheet('Tổng hợp');
   totals.columns = [
     { width: 37 },
-    ...Array.from({ length: 5 }, () => ({ width: 22 })),
+    ...Array.from(
+      { length: Math.max(1, summary.sumColumns.length + 2) },
+      () => ({ width: 22 }),
+    ),
   ];
   totals.addRow(['Chỉ tiêu', 'Giá trị']).font = { bold: true };
   totals.addRow(['Từ ngày', dateCell(filters.from)]).getCell(2).numFmt =
@@ -147,39 +132,46 @@ export function buildPenaltyWorkbook(
     const note = totals.addRow([
       'Tổng hợp theo ngày, cán bộ và các mục phân loại đã chọn.',
     ]);
-    totals.mergeCells(note.number, 1, note.number, 6);
+    totals.mergeCells(
+      note.number,
+      1,
+      note.number,
+      Math.max(2, summary.sumColumns.length + 3),
+    );
   }
   totals.addRow(['Số lượt xử phạt', summary.penalties]);
   totals.addRow(['Số cơ sở', summary.facilities]);
-  totals.addRow(['Số tồn tại thiếu sót', summary.shortcomingCount]);
-  totals.addRow(['Số hành vi VPHC', summary.violationCount]);
-  totals
-    .addRow(['Tiền phạt (đồng)', Math.round(summary.fineMillions * 1_000_000)])
-    .getCell(2).numFmt = '#,##0';
+  for (const column of summary.sumColumns) {
+    const row = totals.addRow([column.label, summary.sums[column.id] ?? 0]);
+    if (column.type === 'MONEY') row.getCell(2).numFmt = '#,##0';
+  }
   for (const { key: facet, label, note } of facetDimensions(summary)) {
     totals.addRow([]);
     if (note) {
       const noteRow = totals.addRow([note]);
-      totals.mergeCells(noteRow.number, 1, noteRow.number, 6);
+      totals.mergeCells(
+        noteRow.number,
+        1,
+        noteRow.number,
+        Math.max(2, summary.sumColumns.length + 3),
+      );
     }
     totals.addRow([
       label,
       'Cơ sở',
       'Lượt',
-      'Tồn tại',
-      'Hành vi',
-      'Tiền phạt (đồng)',
+      ...summary.sumColumns.map(({ label }) => label),
     ]).font = { bold: true };
     for (const figures of facetRows(summary, facet)) {
       const row = totals.addRow([
         reportText(facetName(facet, figures)),
         figures.facilities,
         figures.penalties,
-        figures.shortcomingCount,
-        figures.violationCount,
-        Math.round(figures.fineMillions * 1_000_000),
+        ...summary.sumColumns.map(({ id }) => figures.sums[id] ?? 0),
       ]);
-      row.getCell(6).numFmt = '#,##0';
+      summary.sumColumns.forEach((column, index) => {
+        if (column.type === 'MONEY') row.getCell(index + 4).numFmt = '#,##0';
+      });
     }
   }
 

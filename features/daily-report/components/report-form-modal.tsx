@@ -16,7 +16,6 @@ import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { Modal } from '@/shared/ui/modal';
 import { reportDate } from '../date-ranges';
 import { useReportAction } from '../hooks/use-report-action';
-import { parsePenalty, penaltyDraft } from '../penalty-values';
 import { reportText } from '../report-values';
 import { reportService } from '../report.service';
 import {
@@ -26,7 +25,6 @@ import {
 } from '../types/report.types';
 import { primaryButton, secondaryButton } from './report-controls';
 import { ReportFormFields, type ReportDraft } from './report-form-fields';
-import { PenaltyFormFields } from './penalty-fields';
 
 type Confirmation =
   { kind: 'postpone' } | { kind: 'status'; fields: ReportFields };
@@ -47,7 +45,6 @@ export function ReportFormModal({
   const [penaltyExpanded, setPenaltyExpanded] = useState(
     Boolean(report?.penalty),
   );
-  const [penalty, setPenalty] = useState(() => penaltyDraft(report?.penalty));
   const [reportCustomEdits, setReportCustomEdits] = useState<CustomDraft>({});
   const [penaltyCustomEdits, setPenaltyCustomEdits] = useState<CustomDraft>({});
   const [fields, setFields] = useState<ReportDraft>({
@@ -85,6 +82,10 @@ export function ReportFormModal({
   const layoutLoading =
     !postponing &&
     (reportLayout.loading || (penaltyEditable && penaltyLayout.loading));
+  const penaltyLayoutUnavailable =
+    !postponing &&
+    penaltyEditable &&
+    (!penaltyLayout.data || Boolean(penaltyLayout.error));
 
   function update<K extends keyof typeof fields>(
     key: K,
@@ -101,7 +102,7 @@ export function ReportFormModal({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || disabled || layoutLoading) return;
+    if (busy || disabled || layoutLoading || penaltyLayoutUnavailable) return;
     if (postponing) {
       setConfirmation({ kind: 'postpone' });
       return;
@@ -138,27 +139,13 @@ export function ReportFormModal({
       values.customValues = parsedCustom.values;
     }
     if (penaltyEditable) {
-      const parsed = parsePenalty(penalty);
-      if ('error' in parsed) {
+      if (!penaltyLayout.data || penaltyLayout.error) return;
+      const parsed = parseCustomDraft(penaltyLayout.data, penaltyCustomDraft);
+      if (parsed.error) {
         setError(parsed.error);
         return;
       }
-      if (penaltyLayout.data && penaltyCustomColumns.length > 0) {
-        const parsedPenaltyCustom = parseCustomDraft(
-          penaltyLayout.data,
-          penaltyCustomDraft,
-        );
-        if (parsedPenaltyCustom.error) {
-          setError(parsedPenaltyCustom.error);
-          return;
-        }
-        values.penalty = {
-          ...parsed.fields,
-          customValues: parsedPenaltyCustom.values,
-        };
-      } else {
-        values.penalty = parsed.fields;
-      }
+      values.penalty = { customValues: parsed.values };
     }
     if (values.facilityStatus === FacilityStatus.ACTIVE) save(values);
     else setConfirmation({ kind: 'status', fields: values });
@@ -290,14 +277,14 @@ export function ReportFormModal({
               </button>
               {penaltyExpanded && (
                 <div className="border-border space-y-3 rounded-lg border p-3">
-                  <fieldset
-                    disabled={Boolean(report?.penalty && !report.canPenalize)}
-                  >
-                    <PenaltyFormFields draft={penalty} onChange={setPenalty} />
-                  </fieldset>
-                  {penaltyLayout.error ? (
-                    <p className="text-destructive flex items-center gap-2 text-sm">
-                      Không tải được các cột tự thêm.
+                  {penaltyLayout.loading ? (
+                    <p role="status">
+                      Đang tải các cột xử phạt. Vui lòng chờ trước khi lưu.
+                    </p>
+                  ) : penaltyLayout.error || !penaltyLayout.data ? (
+                    <p role="alert" className="text-destructive">
+                      Không tải được các cột xử phạt. Vui lòng thử lại trước khi
+                      lưu.{' '}
                       <button
                         type="button"
                         className="underline"
@@ -306,20 +293,21 @@ export function ReportFormModal({
                         Thử lại
                       </button>
                     </p>
+                  ) : penaltyCustomColumns.length === 0 ? (
+                    <p className="text-muted-foreground">
+                      Chưa có cột nào để nhập.
+                    </p>
                   ) : (
-                    penaltyLayout.data &&
-                    penaltyCustomColumns.length > 0 && (
-                      <CustomValueFields
-                        columns={penaltyLayout.data}
-                        draft={penaltyCustomDraft}
-                        onChange={setPenaltyCustomEdits}
-                        disabled={
-                          busy ||
-                          disabled ||
-                          Boolean(report?.penalty && !report.canPenalize)
-                        }
-                      />
-                    )
+                    <CustomValueFields
+                      columns={penaltyLayout.data}
+                      draft={penaltyCustomDraft}
+                      onChange={setPenaltyCustomEdits}
+                      disabled={
+                        busy ||
+                        disabled ||
+                        Boolean(report?.penalty && !report.canPenalize)
+                      }
+                    />
                   )}
                   {!report?.penalty && (
                     <button
@@ -356,7 +344,9 @@ export function ReportFormModal({
           </button>
           <button
             type="submit"
-            disabled={busy || disabled || layoutLoading}
+            disabled={
+              busy || disabled || layoutLoading || penaltyLayoutUnavailable
+            }
             className={primaryButton}
           >
             {busy

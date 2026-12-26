@@ -10,24 +10,16 @@ import type {
 } from '@/features/table-column/types/table-column.types';
 import type { DateRange } from './report.types';
 
-export type PenaltyFigures = {
-  shortcomingCount: number;
-  violationCount: number;
-  fineMillions: number;
+export type PenaltySaveBody = {
+  customValues: CustomValueChanges;
 };
 
-export type PenaltyFields = PenaltyFigures & { violationDescription: string };
-
-export type PenaltySaveBody = PenaltyFields & {
-  customValues?: CustomValueChanges;
-};
-
-export type ReportPenalty = PenaltyFields & {
+export type ReportPenalty = {
   reportedOn: string;
   customValues?: CustomValues | null;
 };
 
-export type Penalty = PenaltyFields & {
+export type Penalty = {
   inspectionId: string;
   facility: {
     id: string;
@@ -52,12 +44,20 @@ export type Penalty = PenaltyFields & {
   customValues?: CustomValues | null;
 };
 
-export type PenaltyTotals = PenaltyFigures & {
+export type PenaltyTotals = {
   penalties: number;
   facilities: number;
+  sums: Record<string, number>;
+};
+
+export type PenaltySumColumn = {
+  id: string;
+  label: string;
+  type: 'INTEGER' | 'NUMBER' | 'MONEY';
 };
 
 export type PenaltySummary = PenaltyTotals & {
+  sumColumns: PenaltySumColumn[];
   byDay: (PenaltyTotals & { day: string })[];
   facets: FacetRows<PenaltyTotals>;
   columnFacets?: ColumnFacet<PenaltyTotals>[];
