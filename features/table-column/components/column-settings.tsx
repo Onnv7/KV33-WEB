@@ -1,14 +1,21 @@
 'use client';
 
 import {
-  ArrowDown,
-  ArrowUp,
-  Eye,
-  EyeOff,
-  ListChecks,
-  Pencil,
-  Trash2,
-} from 'lucide-react';
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { Eye, EyeOff, ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import CatalogSettings from '@/features/catalog/components/catalog-settings';
 import type { Catalog } from '@/features/catalog/types/catalog.types';
@@ -26,6 +33,7 @@ import type {
 } from '../types/table-column.types';
 import { columnTypeInfo } from '../column-types';
 import { ColumnFormModal } from './column-form-modal';
+import { SortableColumnRow } from './sortable-column-row';
 
 const tableLabels: Record<ManagedTable, string> = {
   facility: 'Cơ sở',
@@ -55,8 +63,8 @@ export default function ColumnSettings() {
   return (
     <div className="space-y-3">
       <p className="text-muted-foreground text-sm">
-        Cột có sẵn đổi tên, ẩn và sắp xếp được. Cột tự thêm xóa được khi chưa có
-        dữ liệu.
+        Kéo biểu tượng ở đầu dòng để đổi vị trí cột. Cột có sẵn đổi tên và ẩn
+        được. Cột tự thêm xóa được khi chưa có dữ liệu.
       </p>
       <ColumnList key={table} table={table} busy={busy} setBusy={setBusy}>
         <div
@@ -125,14 +133,32 @@ function ColumnList({
     if (!submitting.current) setAction(null);
   }
 
-  function moveColumn(index: number, delta: number) {
-    if (!rows) return;
-    const target = index + delta;
-    if (target < 0 || target >= rows.length) return;
-    const ids = rows.map((row) => row.id);
-    const [moved] = ids.splice(index, 1);
-    ids.splice(target, 0, moved);
-    void run(() => tableColumnApi.reorder(table, ids), 'Đã sắp xếp cột');
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  function moveColumn({ active, over }: DragEndEvent) {
+    if (!rows || !over || active.id === over.id || submitting.current) return;
+    const reordered = arrayMove(
+      rows,
+      rows.findIndex(({ id }) => id === active.id),
+      rows.findIndex(({ id }) => id === over.id),
+    );
+    setRows(reordered);
+    void run(async () => {
+      try {
+        await tableColumnApi.reorder(
+          table,
+          reordered.map(({ id }) => id),
+        );
+      } catch (error) {
+        setRows(rows);
+        throw error;
+      }
+    }, 'Đã sắp xếp cột');
   }
 
   async function handleSave(payload: ColumnDraft | ColumnChange) {
@@ -182,119 +208,121 @@ function ColumnList({
       ) : list.length === 0 ? (
         <p className="text-muted-foreground text-sm">Chưa có cột nào.</p>
       ) : (
-        <ul className="border-border divide-border bg-card divide-y rounded-xl border">
-          {list.map((column, index) => {
-            const hasUsage = column.usageCount > 0;
-            const catalog = column.builtin
-              ? columnCatalogs[table]?.[column.id]
-              : undefined;
-            const catalogOpen = openCatalog === column.id;
-            return (
-              <li
-                key={column.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-              >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-foreground text-sm font-medium wrap-anywhere">
-                      {column.label}
-                    </span>
-                    <Badge tone={column.builtin ? 'neutral' : 'emerald'}>
-                      {column.builtin ? 'Có sẵn' : 'Tự thêm'}
-                    </Badge>
-                    {!column.builtin && column.type && (
-                      <Badge tone="neutral">
-                        {columnTypeInfo[column.type].label}
-                      </Badge>
-                    )}
-                    {column.required && <Badge tone="amber">Bắt buộc</Badge>}
-                    {column.rules?.unique && (
-                      <Badge tone="amber">Duy nhất</Badge>
-                    )}
-                    {column.hidden && <Badge tone="neutral">Đang ẩn</Badge>}
-                  </div>
-                  {!column.builtin && (
-                    <p className="text-muted-foreground text-xs">
-                      {hasUsage
-                        ? `Đang có dữ liệu ở ${column.usageCount} dòng`
-                        : 'Chưa có dữ liệu'}
-                    </p>
-                  )}
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  {catalog && (
-                    <button
-                      type="button"
-                      className={`${secondaryButton} mr-2 inline-flex items-center gap-1.5`}
-                      aria-expanded={catalogOpen}
-                      aria-label={`Các mục của ${column.label}`}
-                      onClick={() =>
-                        setOpenCatalog(catalogOpen ? null : column.id)
-                      }
-                    >
-                      <ListChecks size={16} aria-hidden="true" />
-                      Các mục
-                    </button>
-                  )}
-                  <RowAction
-                    icon={ArrowUp}
-                    label={`Đưa ${column.label} lên`}
-                    hint="Lên"
-                    tone="neutral"
-                    disabled={busy || index === 0}
-                    onClick={() => moveColumn(index, -1)}
-                  />
-                  <RowAction
-                    icon={ArrowDown}
-                    label={`Đưa ${column.label} xuống`}
-                    hint="Xuống"
-                    tone="neutral"
-                    disabled={busy || index === list.length - 1}
-                    onClick={() => moveColumn(index, 1)}
-                  />
-                  <RowAction
-                    icon={Pencil}
-                    label={`Sửa ${column.label}`}
-                    hint="Sửa"
+        <DndContext
+          id={`columns-${table}`}
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={moveColumn}
+        >
+          <SortableContext
+            items={list.map(({ id }) => id)}
+            strategy={verticalListSortingStrategy}
+          >
+            <ul className="border-border divide-border bg-card divide-y rounded-xl border">
+              {list.map((column) => {
+                const hasUsage = column.usageCount > 0;
+                const catalog = column.builtin
+                  ? columnCatalogs[table]?.[column.id]
+                  : undefined;
+                const catalogOpen = openCatalog === column.id;
+                return (
+                  <SortableColumnRow
+                    key={column.id}
+                    id={column.id}
+                    label={column.label}
                     disabled={busy}
-                    onClick={() => setAction({ kind: 'edit', column })}
-                  />
-                  <RowAction
-                    icon={column.hidden ? Eye : EyeOff}
-                    label={`${column.hidden ? 'Hiện' : 'Ẩn'} ${column.label}`}
-                    hint={column.hidden ? 'Hiện' : 'Ẩn'}
-                    tone="warning"
-                    disabled={busy || column.locked}
-                    onClick={() =>
-                      void run(
-                        () =>
-                          tableColumnApi.update(table, column.id, {
-                            hidden: !column.hidden,
-                          }),
-                        column.hidden ? 'Đã hiện cột' : 'Đã ẩn cột',
-                      )
-                    }
-                  />
-                  {!column.builtin && (
-                    <RowAction
-                      icon={Trash2}
-                      label={`Xóa ${column.label}`}
-                      hint={hasUsage ? 'Đang có dữ liệu, chỉ ẩn được' : 'Xóa'}
-                      tone="danger"
-                      disabled={busy || hasUsage}
-                      onClick={() => setAction({ kind: 'delete', column })}
-                    />
-                  )}
-                </div>
-                {catalog && catalogOpen && (
-                  <div className="border-border w-full border-t pt-3">
-                    <CatalogSettings catalog={catalog} />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-foreground text-sm font-medium wrap-anywhere">
+                          {column.label}
+                        </span>
+                        <Badge tone={column.builtin ? 'neutral' : 'emerald'}>
+                          {column.builtin ? 'Có sẵn' : 'Tự thêm'}
+                        </Badge>
+                        {!column.builtin && column.type && (
+                          <Badge tone="neutral">
+                            {columnTypeInfo[column.type].label}
+                          </Badge>
+                        )}
+                        {column.required && (
+                          <Badge tone="amber">Bắt buộc</Badge>
+                        )}
+                        {column.rules?.unique && (
+                          <Badge tone="amber">Duy nhất</Badge>
+                        )}
+                        {column.hidden && <Badge tone="neutral">Đang ẩn</Badge>}
+                      </div>
+                      {!column.builtin && (
+                        <p className="text-muted-foreground text-xs">
+                          {hasUsage
+                            ? `Đang có dữ liệu ở ${column.usageCount} dòng`
+                            : 'Chưa có dữ liệu'}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {catalog && (
+                        <button
+                          type="button"
+                          className={`${secondaryButton} mr-2 inline-flex items-center gap-1.5`}
+                          aria-expanded={catalogOpen}
+                          aria-label={`Các mục của ${column.label}`}
+                          onClick={() =>
+                            setOpenCatalog(catalogOpen ? null : column.id)
+                          }
+                        >
+                          <ListChecks size={16} aria-hidden="true" />
+                          Các mục
+                        </button>
+                      )}
+                      <RowAction
+                        icon={Pencil}
+                        label={`Sửa ${column.label}`}
+                        hint="Sửa"
+                        disabled={busy}
+                        onClick={() => setAction({ kind: 'edit', column })}
+                      />
+                      <RowAction
+                        icon={column.hidden ? Eye : EyeOff}
+                        label={`${column.hidden ? 'Hiện' : 'Ẩn'} ${column.label}`}
+                        hint={column.hidden ? 'Hiện' : 'Ẩn'}
+                        tone="warning"
+                        disabled={busy || column.locked}
+                        onClick={() =>
+                          void run(
+                            () =>
+                              tableColumnApi.update(table, column.id, {
+                                hidden: !column.hidden,
+                              }),
+                            column.hidden ? 'Đã hiện cột' : 'Đã ẩn cột',
+                          )
+                        }
+                      />
+                      {!column.builtin && (
+                        <RowAction
+                          icon={Trash2}
+                          label={`Xóa ${column.label}`}
+                          hint={
+                            hasUsage ? 'Đang có dữ liệu, chỉ ẩn được' : 'Xóa'
+                          }
+                          tone="danger"
+                          disabled={busy || hasUsage}
+                          onClick={() => setAction({ kind: 'delete', column })}
+                        />
+                      )}
+                    </div>
+                    {catalog && catalogOpen && (
+                      <div className="border-border w-full border-t pt-3">
+                        <CatalogSettings catalog={catalog} />
+                      </div>
+                    )}
+                  </SortableColumnRow>
+                );
+              })}
+            </ul>
+          </SortableContext>
+        </DndContext>
       )}
 
       <ColumnFormModal
