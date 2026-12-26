@@ -1,7 +1,12 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { percent } from '../summary-charts';
-import type { ChartDataset, ChartKind, ChartPoint } from '../types/chart.types';
+import type {
+  ChartDataset,
+  ChartKind,
+  ChartPoint,
+  ChartPointSelect,
+} from '../types/chart.types';
 
 type Props = {
   dataset: ChartDataset;
@@ -10,11 +15,16 @@ type Props = {
   hidden: ReadonlySet<string>;
   compact: boolean;
   svgRef?: Ref<SVGSVGElement>;
+  onPointSelect?: ChartPointSelect;
 };
 const ink = '#0f172a';
 const muted = '#64748b';
 const grid = '#e2e8f0';
 const number = (value: number) => value.toLocaleString('vi-VN');
+const compactMoney = new Intl.NumberFormat('vi-VN', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
 const millions = (value: number) =>
   `${number(Math.round(value / 100_000) / 10)} tr`;
 
@@ -36,6 +46,7 @@ export function ChartCanvas({
   hidden,
   compact,
   svgRef,
+  onPointSelect,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 400, height: 180 });
@@ -97,7 +108,19 @@ export function ChartCanvas({
       ? {}
       : {
           tabIndex: 0,
-          role: 'img' as const,
+          role: onPointSelect ? 'button' : 'img',
+          className: onPointSelect ? 'cursor-pointer' : undefined,
+          onClick: onPointSelect
+            ? () => onPointSelect(dataset, point)
+            : undefined,
+          onKeyDown: onPointSelect
+            ? (event: React.KeyboardEvent<SVGElement>) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onPointSelect(dataset, point);
+                }
+              }
+            : undefined,
           'aria-label': `${point.fullLabel}: ${number(total(point))}`,
           onMouseEnter: (event: React.MouseEvent<SVGElement>) =>
             showTip(point, event.currentTarget),
@@ -227,7 +250,9 @@ export function ChartCanvas({
               fontSize="18"
               fontWeight="600"
             >
-              {number(donutTotal)}
+              {dataset.money
+                ? compactMoney.format(donutTotal)
+                : number(donutTotal)}
             </text>
             <text
               x={cx}
@@ -236,13 +261,14 @@ export function ChartCanvas({
               fill={muted}
               fontSize="11"
             >
-              lượt
+              {dataset.unit ?? 'lượt'}
             </text>
             {!compact &&
               legendRows.map((point, index) => (
                 <g
                   key={point.id}
                   transform={`translate(${legendX}, ${legendY + index * 26})`}
+                  {...(onPointSelect ? mark(point) : {})}
                 >
                   <rect
                     width="10"
@@ -496,27 +522,43 @@ export function ChartCanvas({
             }}
           >
             <p className="mb-1 font-semibold">{tip.point.fullLabel}</p>
-            {visible.map((series) => (
-              <p key={series.id} className="flex gap-1">
-                <span
-                  style={{
-                    color:
-                      kind === 'donut'
-                        ? (tip.point.color ?? series.color)
-                        : series.color,
-                  }}
-                >
-                  ●
-                </span>
-                {series.label}: {number(tip.point.values[series.index] || 0)}
-                {shareBase(tip.point) > 0 &&
-                  ` (${percent(tip.point.values[series.index] || 0, shareBase(tip.point))}%)`}
-              </p>
-            ))}
-            {visible.length > 1 && (
-              <p className="mt-1 font-semibold">
-                Tổng: {number(total(tip.point))}
-              </p>
+            {tip.point.details ? (
+              <dl className="space-y-0.5">
+                {tip.point.details.map(({ label, value }) => (
+                  <div key={label} className="flex justify-between gap-3">
+                    <dt>{label}</dt>
+                    <dd className="text-right font-medium tabular-nums">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <>
+                {visible.map((series) => (
+                  <p key={series.id} className="flex gap-1">
+                    <span
+                      style={{
+                        color:
+                          kind === 'donut'
+                            ? (tip.point.color ?? series.color)
+                            : series.color,
+                      }}
+                    >
+                      ●
+                    </span>
+                    {series.label}:{' '}
+                    {number(tip.point.values[series.index] || 0)}
+                    {shareBase(tip.point) > 0 &&
+                      ` (${percent(tip.point.values[series.index] || 0, shareBase(tip.point))}%)`}
+                  </p>
+                ))}
+                {visible.length > 1 && (
+                  <p className="mt-1 font-semibold">
+                    Tổng: {number(total(tip.point))}
+                  </p>
+                )}
+              </>
             )}
           </div>,
           document.body,

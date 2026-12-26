@@ -11,9 +11,10 @@ export function fineText(millions: number) {
 
 export function penaltyDraft(penalty?: PenaltyFields | null): PenaltyDraft {
   return {
-    shortcomingCount: String(penalty?.shortcomingCount ?? 0),
-    violationCount: String(penalty?.violationCount ?? 0),
-    fineMillions: String(penalty?.fineMillions ?? 0).replace('.', ','),
+    shortcomingCount: String(penalty?.shortcomingCount ?? ''),
+    violationCount: String(penalty?.violationCount ?? ''),
+    fineMillions: String(penalty?.fineMillions ?? '').replace('.', ','),
+    violationDescription: penalty?.violationDescription ?? '',
   };
 }
 
@@ -33,18 +34,16 @@ export function parsePenalty(
     shortcomingCount: parseCount(draft.shortcomingCount),
     violationCount: parseCount(draft.violationCount),
     fineMillions: parseFineMillions(draft.fineMillions),
+    violationDescription: draft.violationDescription.trim(),
   };
-  if (!(fields.shortcomingCount <= maxCount))
-    return { error: 'Số tồn tại, thiếu sót phải là số nguyên không âm.' };
-  if (!(fields.violationCount <= maxCount))
-    return { error: 'Số hành vi vi phạm phải là số nguyên không âm.' };
-  if (!(fields.fineMillions <= maxFineMillions))
+  if (!(fields.shortcomingCount > 0 && fields.shortcomingCount <= maxCount))
+    return { error: 'Số tồn tại, thiếu sót phải là số nguyên lớn hơn 0.' };
+  if (!(fields.violationCount > 0 && fields.violationCount <= maxCount))
+    return { error: 'Số hành vi vi phạm phải là số nguyên lớn hơn 0.' };
+  if (!(fields.fineMillions > 0 && fields.fineMillions <= maxFineMillions))
     return {
-      error: 'Số tiền phạt nhập theo triệu đồng, tối đa 3 số lẻ, ví dụ 12,5.',
+      error:
+        'Số tiền phạt nhập theo triệu đồng, lớn hơn 0, tối đa 3 số lẻ, ví dụ 12,5.',
     };
-  if (fields.fineMillions > 0 && fields.violationCount === 0)
-    return { error: 'Có tiền phạt thì phải có ít nhất 1 hành vi vi phạm.' };
-  if (!fields.shortcomingCount && !fields.violationCount)
-    return { error: 'Nhập ít nhất một tồn tại, thiếu sót hoặc hành vi.' };
   return { fields };
 }

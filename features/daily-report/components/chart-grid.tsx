@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { mergeSeries, pointTotal } from '../chart-datasets';
 import type { DateRange } from '../types/report.types';
-import type { ChartDataset } from '../types/chart.types';
+import type { ChartDataset, ChartPointSelect } from '../types/chart.types';
 import { percent } from '../summary-charts';
 import { ChartCanvas } from './chart-canvas';
 import { ChartDialog } from './chart-dialog';
@@ -10,9 +10,11 @@ import { ChartDialog } from './chart-dialog';
 export function ChartGrid({
   range,
   datasets,
+  onPointSelect,
 }: {
   range: DateRange;
   datasets: ChartDataset[];
+  onPointSelect?: ChartPointSelect;
 }) {
   const [opened, setOpened] = useState<string | null>(null);
   const cards = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -81,6 +83,14 @@ export function ChartGrid({
           key={selected.id}
           dataset={selected}
           range={range}
+          onPointSelect={
+            onPointSelect &&
+            ((dataset, point) => {
+              setOpened(null);
+              cards.current[dataset.id]?.focus();
+              onPointSelect(dataset, point);
+            })
+          }
           onClose={() => {
             const id = selected.id;
             setOpened(null);

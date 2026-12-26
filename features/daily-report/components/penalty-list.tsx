@@ -1,13 +1,12 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { ownerTypeMap, ownerTypeTones } from '@/shared/constants/enum.constant';
-import { Badge } from '@/shared/ui/badge';
+import { useId } from 'react';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
+import DropList from '@/shared/ui/drop-list';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
-import { reportDate } from '../date-ranges';
 import type { useReportPage } from '../hooks/use-report-page';
-import { fineText } from '../penalty-values';
-import { reportText } from '../report-values';
+import { groupLabels } from '../penalty-breakdowns';
 import type { Penalty, PenaltyFilter } from '../types/penalty.types';
+import { penaltyColumns } from './penalty-columns';
 import {
   DateRangeFilter,
   filterPanel,
@@ -41,73 +40,9 @@ export function PenaltyList({
   onDelete: (row: Penalty) => void;
 }) {
   const { filters, changeFilters } = list;
+  const groupId = useId();
   const columns: ColumnDef<Penalty>[] = [
-    {
-      id: 'facility',
-      header: 'Cơ sở',
-      width: '18rem',
-      cell: ({ facility }) => (
-        <div className="whitespace-normal">
-          <p className="font-medium">{reportText(facility.name)}</p>
-          <p className="text-muted-foreground">
-            {reportText(facility.address)}
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: 'owner',
-      header: 'Tổ chức/Cá nhân',
-      cell: ({ facility }) =>
-        facility.ownerType ? (
-          <Badge tone={ownerTypeTones[facility.ownerType]}>
-            {ownerTypeMap[facility.ownerType]}
-          </Badge>
-        ) : (
-          'Chưa rõ loại'
-        ),
-    },
-    {
-      id: 'officer',
-      header: 'Cán bộ',
-      cell: (row) => reportText(row.officerName),
-    },
-    {
-      id: 'date',
-      header: 'Ngày báo cáo',
-      cell: (row) => (
-        <div className="space-y-0.5 whitespace-nowrap tabular-nums">
-          <div className="font-semibold">
-            Xử phạt: {reportDate(row.penaltyReportedOn)}
-          </div>
-          <div className="text-muted-foreground">
-            Kiểm tra: {reportDate(row.inspectionReportedOn)}
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: 'shortcomings',
-      header: 'Tồn tại thiếu sót',
-      align: 'right',
-      cell: (row) => row.shortcomingCount.toLocaleString('vi-VN'),
-    },
-    {
-      id: 'violations',
-      header: 'Hành vi VPHC',
-      align: 'right',
-      cell: (row) => row.violationCount.toLocaleString('vi-VN'),
-    },
-    {
-      id: 'fine',
-      header: 'Tiền phạt',
-      align: 'right',
-      cell: (row) => (
-        <span className="whitespace-nowrap tabular-nums">
-          {fineText(row.fineMillions)}
-        </span>
-      ),
-    },
+    ...penaltyColumns(),
     ...(isAdmin
       ? [
           {
@@ -170,6 +105,34 @@ export function PenaltyList({
               changeFilters({ officerId: officerId || undefined })
             }
           />
+          <div className="w-full sm:w-48">
+            <label
+              htmlFor={groupId}
+              className="mb-1.5 block text-sm font-medium"
+            >
+              Nhóm cơ sở
+            </label>
+            <DropList
+              id={groupId}
+              showSearch={false}
+              value={filters.group ?? ''}
+              options={[
+                { value: '', label: 'Tất cả nhóm' },
+                ...(['1', '2', 'none'] as const).map((value) => ({
+                  value,
+                  label: groupLabels[value],
+                })),
+              ]}
+              onChange={(value) =>
+                changeFilters({
+                  group:
+                    value === '1' || value === '2' || value === 'none'
+                      ? value
+                      : undefined,
+                })
+              }
+            />
+          </div>
           <PenaltyExport filters={filters} disabled={!validRange(filters)} />
           {canWrite && (
             <button

@@ -10,6 +10,9 @@ export type ChartPoint = {
   fullLabel: string;
   values: number[];
   color?: string;
+  details?: { label: string; value: string }[];
+  from?: string;
+  to?: string;
 };
 
 export type ChartDataset = {
@@ -23,4 +26,10 @@ export type ChartDataset = {
   regroup?: (grouping: ChartGrouping) => ChartDataset;
   headline?: string;
   money?: boolean;
+  unit?: string;
 };
+
+export type ChartPointSelect = (
+  dataset: ChartDataset,
+  point: ChartPoint,
+) => void;

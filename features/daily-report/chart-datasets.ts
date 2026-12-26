@@ -99,9 +99,12 @@ export function timePoints<T extends { day: string }>(
       source
         .get(dateString(time))
         ?.forEach((value, index) => (values[index] += value));
+    const last = dateString(lastTime);
     points.push({
       id: first,
-      ...periodLabels(first, dateString(lastTime), grouping),
+      from: first,
+      to: last,
+      ...periodLabels(first, last, grouping),
       values,
     });
   }

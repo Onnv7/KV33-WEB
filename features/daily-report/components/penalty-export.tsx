@@ -77,11 +77,17 @@ export function PenaltyExport({
     setBusy(true);
     try {
       const rows = await allPenalties(filters);
-      const summary = await penaltyApi.summary(filters);
+      const { downloadPenaltyWorkbook, summarizePenaltyRows } =
+        await import('../penalty-excel');
+      const scopedList = Boolean(
+        filters.group || filters.ownerType || filters.typeId,
+      );
+      const summary = scopedList
+        ? summarizePenaltyRows(rows)
+        : await penaltyApi.summary(filters);
       if (!filters.keyword && summary.penalties !== rows.length) {
         throw new IncompletePenaltyListError();
       }
-      const { downloadPenaltyWorkbook } = await import('../penalty-excel');
       await downloadPenaltyWorkbook(filters, rows, summary);
       toast.success({
         title: 'Đã xuất Excel',

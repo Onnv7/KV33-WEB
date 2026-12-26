@@ -15,6 +15,7 @@ import type {
   ChartGrouping,
   ChartKind,
   ChartSort,
+  ChartPointSelect,
 } from '../types/chart.types';
 import type { DateRange } from '../types/report.types';
 import { percent } from '../summary-charts';
@@ -32,10 +33,12 @@ export function ChartDialog({
   dataset: initial,
   range,
   onClose,
+  onPointSelect,
 }: {
   dataset: ChartDataset;
   range: DateRange;
   onClose: () => void;
+  onPointSelect?: ChartPointSelect;
 }) {
   const [kind, setKind] = useState<ChartKind>(
     initial.grouping ? 'area' : initial.kinds[0],
@@ -285,10 +288,16 @@ export function ChartDialog({
                 hidden={hidden}
                 compact={false}
                 svgRef={svg}
+                onPointSelect={onPointSelect}
               />
             </div>
           )}
         </div>
+        {onPointSelect && !table && (
+          <p className="text-muted-foreground text-xs">
+            Bấm vào một mục để xem danh sách
+          </p>
+        )}
         {dataset.note && (
           <p className="text-muted-foreground text-xs">{dataset.note}</p>
         )}

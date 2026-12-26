@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
+import { groupLabels, penaltyNumber } from '../penalty-breakdowns';
 import { compositionBars } from '../summary-charts';
 import {
   officerCountKeys,
@@ -66,6 +67,35 @@ function headlines() {
   ] as const;
 }
 
+function headlineBreakdown(
+  data: ReportSummary,
+  key: ReturnType<typeof headlines>[number]['key'],
+) {
+  if (key === 'visits') {
+    const ungrouped = data.visits - data.group1 - data.group2;
+    return [
+      { id: '1', label: groupLabels['1'], value: data.group1 },
+      { id: '2', label: groupLabels['2'], value: data.group2 },
+      ...(ungrouped > 0
+        ? [{ id: 'none', label: groupLabels.none, value: ungrouped }]
+        : []),
+    ];
+  }
+
+  const ranked = data.officers
+    .filter((row) => row[key] > 0)
+    .sort((left, right) => right[key] - left[key]);
+  const top = ranked.slice(0, 3).map((row) => ({
+    id: row.officerId,
+    label: row.officerName,
+    value: row[key],
+  }));
+  const rest = ranked.slice(3).reduce((total, row) => total + row[key], 0);
+  return rest > 0
+    ? [...top, { id: 'other', label: 'Cán bộ khác', value: rest }]
+    : top;
+}
+
 export function SummaryResults({
   data,
   range,
@@ -76,17 +106,29 @@ export function SummaryResults({
   const [view, setView] = useState<View>('chart');
   return (
     <div className="space-y-3">
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:grid-cols-4">
         {headlines().map(({ key, icon: Icon, tone, note }) => (
           <div key={key} className={`rounded-xl p-3 ${tone}`}>
             <dt className="flex items-center gap-2 text-sm font-medium">
-              <Icon size={18} aria-hidden />
+              <Icon size={18} className="shrink-0" aria-hidden />
               {totalLabels[key]}
             </dt>
             <dd className="text-foreground mt-1 text-2xl font-bold">
-              {data[key]}
+              {penaltyNumber(data[key])}
             </dd>
             <dd className="text-foreground/70 text-xs">{note}</dd>
+            <dd className="mt-2 text-xs">
+              <ul className="space-y-1 [&:not(:empty)]:border-t [&:not(:empty)]:border-current/20 [&:not(:empty)]:pt-2">
+                {headlineBreakdown(data, key).map(({ id, label, value }) => (
+                  <li key={id} className="flex justify-between gap-2">
+                    <span className="min-w-0 wrap-anywhere">{label}</span>
+                    <span className="font-semibold tabular-nums">
+                      {penaltyNumber(value)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </dd>
           </div>
         ))}
       </dl>

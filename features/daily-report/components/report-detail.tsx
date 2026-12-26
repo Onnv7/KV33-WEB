@@ -18,6 +18,7 @@ import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Modal } from '@/shared/ui/modal';
 import { reportDate, vietnamTime } from '../date-ranges';
+import { penaltyDescription } from '../penalty-breakdowns';
 import { fineText } from '../penalty-values';
 import { agencyNames, reportText, yesNo } from '../report-values';
 import type { Report } from '../types/report.types';
@@ -174,6 +175,11 @@ export function ReportDetail({
             </DetailRow>
             <DetailRow label="Ngày báo cáo xử phạt">
               {reportDate(row.penalty.reportedOn)}
+            </DetailRow>
+            <DetailRow label="Mô tả lỗi">
+              <span className="wrap-anywhere whitespace-pre-wrap">
+                {penaltyDescription(row.penalty.violationDescription)}
+              </span>
             </DetailRow>
           </DetailSection>
         )}

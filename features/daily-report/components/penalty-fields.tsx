@@ -51,6 +51,19 @@ export function PenaltyFormFields({
           {Number.isNaN(fine) ? 'Ví dụ: 12,5' : `= ${fineText(fine)}`}
         </span>
       </label>
+      <label className="font-medium sm:col-span-2">
+        Mô tả lỗi
+        <textarea
+          rows={3}
+          maxLength={2000}
+          value={draft.violationDescription}
+          onChange={(event) =>
+            onChange({ ...draft, violationDescription: event.target.value })
+          }
+          placeholder="Ví dụ: Không trang bị đủ bình chữa cháy theo quy định"
+          className="border-border bg-card mt-1 block w-full rounded-lg border px-3 py-2 font-normal"
+        />
+      </label>
     </div>
   );
 }
