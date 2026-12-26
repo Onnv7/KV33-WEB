@@ -74,10 +74,7 @@ export default function InspectionSchedulePage() {
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <h1 className="text-foreground text-xl font-bold tracking-tight">
-          {isManager ? 'Đăng ký lịch kiểm tra' : 'Lịch kiểm tra của tôi'}
-        </h1>
+      <header className="flex shrink-0 flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <ScheduleExport
             filters={filters}

@@ -8,8 +8,6 @@ import { Role, roleLabels, roleTones } from '@/shared/constants/enum.constant';
 
 interface DashboardSidebarProps {
   role: Role | null;
-  activeMenu: string;
-  setActiveMenu: (menu: string) => void;
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
 }
@@ -17,7 +15,6 @@ interface DashboardSidebarProps {
 import { getDashboardMenu } from './dashboard-menu';
 export default function DashboardSidebar({
   role,
-  setActiveMenu,
   sidebarOpen,
   setSidebarOpen,
 }: DashboardSidebarProps) {
@@ -41,7 +38,7 @@ export default function DashboardSidebar({
 
         {sidebarOpen && (
           <div className="min-w-0">
-            <h1 className="text-foreground font-bold">MANAGEMENT</h1>
+            <p className="text-foreground font-bold">MANAGEMENT</p>
             <p className="text-muted-foreground text-xs">Hệ thống quản lý</p>
           </div>
         )}
@@ -89,7 +86,6 @@ export default function DashboardSidebar({
                       <Link
                         href={item.href}
                         className="flex-1 leading-5"
-                        onClick={() => setActiveMenu(item.label)}
                       >
                         {item.label}
                       </Link>
@@ -148,7 +144,6 @@ export default function DashboardSidebar({
                       <Link
                         key={child.label}
                         href={child.href || '#'}
-                        onClick={() => setActiveMenu(child.label)}
                         className={`flex w-full items-center rounded-lg px-3 py-2.5 text-sm transition ${
                           childActive
                             ? 'bg-primary/10 text-primary font-semibold'

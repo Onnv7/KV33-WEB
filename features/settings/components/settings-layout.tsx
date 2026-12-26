@@ -31,7 +31,6 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
     return <p className="text-sm">Bạn không có quyền xem cài đặt.</p>;
   return (
     <section className="min-w-0 flex-1 space-y-3">
-      <h1 className="text-2xl font-bold">Cài đặt</h1>
       <nav
         aria-label="Nhóm cài đặt"
         className="border-border flex flex-wrap gap-1 border-b"

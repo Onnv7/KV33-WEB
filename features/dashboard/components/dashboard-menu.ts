@@ -82,3 +82,13 @@ export function getDashboardMenu(role: Role | null) {
   ];
   return menuItems;
 }
+
+export function getPageTitle(role: Role | null, pathname: string) {
+  const page = getDashboardMenu(role)
+    .flatMap((item) => item.children ?? [item])
+    .find(
+      ({ href }) =>
+        href && (pathname === href || pathname.startsWith(`${href}/`)),
+    );
+  return page?.label ?? 'Tổng quan';
+}

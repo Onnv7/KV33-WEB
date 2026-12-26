@@ -4,6 +4,8 @@ import {
   Menu,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { getPageTitle } from "@/features/dashboard/components/dashboard-menu";
 import DashboardSidebar from "@/features/dashboard/components/dashboard-sidebar";
 import { useAuth } from "@/features/auth/context/use-auth";
 
@@ -14,7 +16,8 @@ export default function DashboardLayout({
 }) {
   const { user } = useAuth();
 
-  const [activeMenu, setActiveMenu] = useState("Tổng quan");
+  const pathname = usePathname();
+  const pageTitle = getPageTitle(user?.role ?? null, pathname);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1024px)");
@@ -28,8 +31,6 @@ export default function DashboardLayout({
       {/* Sidebar */}
       <DashboardSidebar
         role={user?.role ?? null}
-        activeMenu={activeMenu}
-        setActiveMenu={setActiveMenu}
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
       />
@@ -50,7 +51,7 @@ export default function DashboardLayout({
 
             <div>
               <p className="text-sm text-slate-500">Trang chủ / Dashboard</p>
-              <h2 className="text-lg font-bold text-slate-900">{activeMenu}</h2>
+              <h1 className="text-lg font-bold text-slate-900">{pageTitle}</h1>
             </div>
           </div>
 

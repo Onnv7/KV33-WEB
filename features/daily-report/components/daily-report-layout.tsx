@@ -32,7 +32,6 @@ export default function DailyReportLayout({
   const pathname = usePathname();
   return (
     <section className="flex h-full min-w-0 flex-col gap-3">
-      <h1 className="shrink-0 text-2xl font-bold">Báo cáo ngày</h1>
       <nav
         aria-label="Nhóm báo cáo ngày"
         className="border-border flex shrink-0 flex-wrap gap-1 border-b"

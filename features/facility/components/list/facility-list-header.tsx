@@ -5,12 +5,10 @@ import { ChartNoAxesCombined, ChevronDown } from 'lucide-react';
 import { FacilityStatisticsComponent } from '@/features/facility/components/statistics/statistics-component';
 
 export function FacilityListHeader({
-  title,
   batchId,
   accountId,
   reloadCount,
 }: {
-  title: string;
   batchId: string;
   accountId?: string;
   reloadCount: number;
@@ -19,10 +17,7 @@ export function FacilityListHeader({
 
   return (
     <header className="shrink-0 space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-foreground text-xl font-bold tracking-tight">
-          {title}
-        </h1>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
           aria-expanded={showStatistics}

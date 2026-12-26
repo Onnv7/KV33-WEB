@@ -68,7 +68,6 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
       <FacilityListHeader
-        title={isMine ? 'Cơ sở của tôi' : 'Danh sách tổng'}
         batchId={selectedBatchId ?? ''}
         accountId={isMine ? accountId : undefined}
         reloadCount={reloadCount}

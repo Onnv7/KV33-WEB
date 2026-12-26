@@ -55,10 +55,7 @@ export default function BatchManagementPage() {
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <h1 className="text-foreground text-xl font-bold tracking-tight">
-          Quản lý đợt
-        </h1>
+      <header className="flex shrink-0 flex-wrap items-center justify-end gap-2">
         <button
           type="button"
           disabled={allBatches === null || Boolean(openBatch) || isSubmitting}
