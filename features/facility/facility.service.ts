@@ -1,7 +1,5 @@
-import {
-  facilityApi,
-  type FacilityListParams,
-} from './facility.api';
+import type { CustomValueChanges } from '@/features/table-column/types/table-column.types';
+import { facilityApi, type FacilityListParams } from './facility.api';
 import type { GetAllFacilityResponse } from './types/facility-response.types';
 import type { FacilityStatisticsType } from './types/facility.types';
 import type {
@@ -80,6 +78,7 @@ export const facilityService = {
     data: FacilityFormSchema,
     batchId: string,
     accountId?: string,
+    customValues?: CustomValueChanges,
   ) => {
     const { fieldId, ...body } = {
       ...data,
@@ -92,6 +91,7 @@ export const facilityService = {
       ...(data.fireSafetyApprovalStatus
         ? { fireSafetyApprovalStatus: data.fireSafetyApprovalStatus }
         : {}),
+      ...(customValues ? { customValues } : {}),
       batchId,
       accountId,
     };
@@ -128,10 +128,7 @@ export const facilityService = {
 
     return response;
   },
-  getFacility: async (
-    facilityId: string,
-    batchId: string,
-  ) => {
+  getFacility: async (facilityId: string, batchId: string) => {
     const facility = await facilityApi.getFacility(facilityId, batchId);
     return facilityMapper.convertToFacilityViewSchema(facility);
   },
@@ -139,9 +136,10 @@ export const facilityService = {
     facilityId: string,
     batchId: string,
     formData: FacilityFormSchema,
+    customValues?: CustomValueChanges,
   ) => {
     const body: UpdateFacilityRequest =
-      facilityMapper.convertToUpdateFacilityRequest(formData);
+      facilityMapper.convertToUpdateFacilityRequest(formData, customValues);
     await facilityApi.updateFacility(facilityId, batchId, body);
     return true;
   },

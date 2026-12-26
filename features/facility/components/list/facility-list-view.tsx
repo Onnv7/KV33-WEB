@@ -9,12 +9,15 @@ import { ViewFacilityModal } from '@/features/facility/components/view/view-faci
 
 import { useFacilityList } from '../../hooks/use-facility-list';
 import { FacilityFilterPanel } from './facility-filter-panel';
+import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 type FacilityListViewProps = {
   scope: 'mine' | 'all';
 };
 
 export function FacilityListView({ scope }: FacilityListViewProps) {
   const model = useFacilityList({ scope });
+  const layout = useTableLayout('facility');
   const {
     isMine,
     isAdmin,
@@ -64,6 +67,9 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
               }
             : undefined,
       });
+  const tableColumns = layout.loading
+    ? []
+    : arrangeColumns(columns, layout.data);
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
@@ -77,7 +83,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
       <div className="min-h-96 min-w-0 flex-1">
         <DataTable
           tableId={isMine ? 'my-facility-table' : 'all-facility-table'}
-          columns={columns}
+          columns={tableColumns}
           onRowDoubleClick={(facility) => {
             if (deleteMode) return;
             if (canModify && (isMine || isAdmin)) {
@@ -89,7 +95,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
           }}
           data={facilityList}
           getRowId={(row) => row.id}
-          loading={false}
+          loading={layout.loading}
           emptyMessage="Không tìm thấy cơ sở phù hợp với điều kiện tìm kiếm"
           pagination={{
             page,

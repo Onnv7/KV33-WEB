@@ -4,6 +4,10 @@ import type {
   FacilityStatus,
   OwnerType,
 } from '@/shared/constants/enum.constant';
+import type {
+  CustomValueChanges,
+  CustomValues,
+} from '@/features/table-column/types/table-column.types';
 import type { DateRange } from './report.types';
 
 export type PenaltyFigures = {
@@ -14,7 +18,14 @@ export type PenaltyFigures = {
 
 export type PenaltyFields = PenaltyFigures & { violationDescription: string };
 
-export type ReportPenalty = PenaltyFields & { reportedOn: string };
+export type PenaltySaveBody = PenaltyFields & {
+  customValues?: CustomValueChanges;
+};
+
+export type ReportPenalty = PenaltyFields & {
+  reportedOn: string;
+  customValues?: CustomValues | null;
+};
 
 export type Penalty = PenaltyFields & {
   inspectionId: string;
@@ -38,6 +49,7 @@ export type Penalty = PenaltyFields & {
   canEdit: boolean;
   canDelete: boolean;
   lastUpdate?: LastUpdate;
+  customValues?: CustomValues | null;
 };
 
 export type PenaltyTotals = PenaltyFigures & {

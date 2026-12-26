@@ -1,3 +1,5 @@
+import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { RowAction } from '@/shared/ui/row-action';
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import { Eye, Gavel, Lock, Pencil, Trash2 } from 'lucide-react';
@@ -139,6 +141,7 @@ export function ReportList({
   onDelete: (row: Report) => void;
 }) {
   const { filters, changeFilters } = list;
+  const layout = useTableLayout('report');
   const valid = validRange(filters);
   const columns: ColumnDef<Report>[] = [
     ...reportColumns,
@@ -218,7 +221,11 @@ export function ReportList({
             />
             Chỉ báo cáo trễ hạn
           </label>
-          <ReportExport filters={filters} disabled={!valid} />
+          <ReportExport
+            filters={filters}
+            layout={layout.data}
+            disabled={!valid}
+          />
         </div>
       </div>
       {valid &&
@@ -230,9 +237,11 @@ export function ReportList({
           <div className="min-h-80 flex-1">
             <DataTable
               tableId="daily-report-reported"
-              columns={columns}
+              columns={
+                layout.loading ? [] : arrangeColumns(columns, layout.data)
+              }
               data={list.data?.items ?? []}
-              loading={list.loading}
+              loading={list.loading || layout.loading}
               getRowId={(row) => row.id}
               onRowDoubleClick={onDetail}
               pagination={list.pagination}

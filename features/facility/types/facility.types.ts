@@ -1,4 +1,5 @@
 import type { LastUpdate } from '@/shared/types/last-update';
+import type { CustomValues } from '@/features/table-column/types/table-column.types';
 import {
   FacilityAppendix,
   FacilityRecordStatus,
@@ -40,6 +41,7 @@ export type FacilityInRowType = {
     name: string;
   };
   lastUpdate?: LastUpdate;
+  customValues?: CustomValues | null;
   managementOfficer: string;
   canDelete: boolean;
 };

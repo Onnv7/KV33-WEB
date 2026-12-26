@@ -1,5 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
+import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
+import {
+  customDraft,
+  editableColumns,
+  parseCustomDraft,
+  type CustomDraft,
+} from '@/features/table-column/custom-values';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
+import type { CustomValues } from '@/features/table-column/types/table-column.types';
 import { ownerTypeMap, type OwnerType } from '@/shared/constants/enum.constant';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
 import { Modal } from '@/shared/ui/modal';
@@ -30,6 +39,7 @@ export type PenaltyTarget = {
   officerName: string;
   inspectionReportedOn: string;
   penalty: PenaltyFields | null;
+  customValues?: CustomValues | null;
 };
 
 export function PenaltyFormModal({
@@ -45,22 +55,38 @@ export function PenaltyFormModal({
 }) {
   const [selected, setSelected] = useState(target);
   const [draft, setDraft] = useState(() => penaltyDraft(target?.penalty));
+  const [customEdits, setCustomEdits] = useState<CustomDraft>({});
   const [error, setError] = useState('');
+  const layout = useTableLayout('penalty');
   const { busy, run } = useReportAction(onSaved);
+  const customColumns = layout.data ? editableColumns(layout.data) : [];
+  const customValuesDraft: CustomDraft = {
+    ...customDraft(layout.data ?? [], selected?.customValues),
+    ...customEdits,
+  };
   const close = () => {
     if (!busy) onClose();
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selected || disabled) return;
+    if (!selected || disabled || layout.loading) return;
     const result = parsePenalty(draft);
     if ('error' in result) {
       setError(result.error);
       return;
     }
+    let body: Parameters<typeof penaltyApi.save>[1] = result.fields;
+    if (layout.data && customColumns.length > 0) {
+      const parsed = parseCustomDraft(layout.data, customValuesDraft);
+      if (parsed.error) {
+        setError(parsed.error);
+        return;
+      }
+      body = { ...result.fields, customValues: parsed.values };
+    }
     setError('');
     void run(
-      () => penaltyApi.save(selected.inspectionId, result.fields),
+      () => penaltyApi.save(selected.inspectionId, body),
       'Đã lưu xử phạt',
     );
   };
@@ -83,8 +109,10 @@ export function PenaltyFormModal({
               officerName: row.officerName,
               inspectionReportedOn: row.reportedOn,
               penalty: row.penalty,
+              customValues: row.penalty?.customValues,
             });
             setDraft(penaltyDraft(row.penalty));
+            setCustomEdits({});
           }}
         />
       ) : (
@@ -105,6 +133,28 @@ export function PenaltyFormModal({
           <fieldset disabled={busy || disabled}>
             <PenaltyFormFields draft={draft} onChange={setDraft} />
           </fieldset>
+          {layout.error ? (
+            <p className="text-destructive flex items-center gap-2 text-sm">
+              Không tải được các cột tự thêm.
+              <button
+                type="button"
+                className="underline"
+                onClick={layout.retry}
+              >
+                Thử lại
+              </button>
+            </p>
+          ) : (
+            layout.data &&
+            customColumns.length > 0 && (
+              <CustomValueFields
+                columns={layout.data}
+                draft={customValuesDraft}
+                onChange={setCustomEdits}
+                disabled={busy || disabled}
+              />
+            )
+          )}
           {disabled && (
             <p role="alert" className="text-destructive">
               Đã hết giờ nhập báo cáo hoặc báo cáo đã khóa.
@@ -127,7 +177,7 @@ export function PenaltyFormModal({
             <button
               type="submit"
               className={primaryButton}
-              disabled={busy || disabled}
+              disabled={busy || disabled || layout.loading}
             >
               {busy ? 'Đang lưu…' : 'Lưu xử phạt'}
             </button>

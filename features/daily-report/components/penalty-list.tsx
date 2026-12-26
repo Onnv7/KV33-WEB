@@ -1,3 +1,5 @@
+import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { RowAction } from '@/shared/ui/row-action';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
@@ -40,6 +42,7 @@ export function PenaltyList({
   onDelete: (row: Penalty) => void;
 }) {
   const { filters, changeFilters } = list;
+  const layout = useTableLayout('penalty');
   const columns: ColumnDef<Penalty>[] = [
     ...penaltyColumns(),
     ...(isAdmin
@@ -108,7 +111,11 @@ export function PenaltyList({
             changeFilters={changeFilters}
             resourceKey={resourceKey}
           />
-          <PenaltyExport filters={filters} disabled={!validRange(filters)} />
+          <PenaltyExport
+            filters={filters}
+            layout={layout.data}
+            disabled={!validRange(filters)}
+          />
           {canWrite && (
             <button
               type="button"
@@ -130,9 +137,11 @@ export function PenaltyList({
           <div className="min-h-80 flex-1">
             <DataTable
               tableId="daily-report-penalties"
-              columns={columns}
+              columns={
+                layout.loading ? [] : arrangeColumns(columns, layout.data)
+              }
               data={list.data?.items ?? []}
-              loading={list.loading}
+              loading={list.loading || layout.loading}
               getRowId={(row) => row.inspectionId}
               pagination={list.pagination}
             />

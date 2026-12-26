@@ -37,6 +37,11 @@ import {
   useIndustryOptions,
 } from '@/features/dashboard/context/app-data-provider';
 import { useToast } from '@/shared/toast/use-toast';
+import {
+  customValueText,
+  editableColumns,
+} from '@/features/table-column/custom-values';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 
 interface ViewFacilityModalProps {
   open: boolean;
@@ -66,6 +71,8 @@ export function ViewFacilityModal({
   const { user } = useAuth();
   const isAdmin = user?.role === Role.ADMIN;
   const { warning } = useToast();
+  const layout = useTableLayout('facility');
+  const customColumns = layout.data ? editableColumns(layout.data) : [];
   const [facility, setFacility] = useState<Awaited<
     ReturnType<typeof facilityService.getFacility>
   > | null>(null);
@@ -184,6 +191,28 @@ export function ViewFacilityModal({
                 industryName={industryName}
               />
               <FacilityScaleSection facility={facility} />
+              {customColumns.length > 0 && (
+                <section className="border-border bg-card rounded-2xl border p-4 shadow-sm sm:p-5">
+                  <h3 className="text-foreground mb-4 text-sm font-semibold">
+                    Thông tin bổ sung
+                  </h3>
+                  <dl className="grid gap-3 sm:grid-cols-2">
+                    {customColumns.map((column) => (
+                      <div key={column.id} className="space-y-1">
+                        <dt className="text-muted-foreground text-xs font-medium">
+                          {column.label}
+                        </dt>
+                        <dd className="text-foreground text-sm wrap-anywhere whitespace-pre-wrap">
+                          {customValueText(
+                            column,
+                            facility.customValues?.[column.id],
+                          ) || '—'}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              )}
               {isAdmin && (
                 <p className="text-muted-foreground text-xs">
                   Cập nhật cuối ·{' '}

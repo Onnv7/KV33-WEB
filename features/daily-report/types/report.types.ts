@@ -4,7 +4,11 @@ import type {
   FacilityStatus,
   OwnerType,
 } from '@/shared/constants/enum.constant';
-import type { PenaltyFields, ReportPenalty } from './penalty.types';
+import type {
+  CustomValueChanges,
+  CustomValues,
+} from '@/features/table-column/types/table-column.types';
+import type { PenaltySaveBody, ReportPenalty } from './penalty.types';
 import type { LastUpdate } from '@/shared/types/last-update';
 
 type ReportFacility = {
@@ -39,7 +43,8 @@ export type ReportFields = {
   coordinatingAgencyIds: string[];
   guidelineCount: number;
   note: string;
-  penalty?: PenaltyFields;
+  penalty?: PenaltySaveBody;
+  customValues?: CustomValueChanges;
 };
 
 export type Report = PendingReport & {
@@ -57,6 +62,7 @@ export type Report = PendingReport & {
   canEdit: boolean;
   canDelete: boolean;
   lastUpdate?: LastUpdate;
+  customValues?: CustomValues | null;
 };
 
 export type OfficerCounts = {

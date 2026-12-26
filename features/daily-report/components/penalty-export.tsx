@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { isAxiosError } from 'axios';
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import { AppError } from '@/shared/errors/app-error';
 import { useToast } from '@/shared/toast/use-toast';
 import { penaltyApi } from '../penalty.api';
@@ -61,9 +62,11 @@ async function allPenalties(filters: PenaltyFilter) {
 
 export function PenaltyExport({
   filters,
+  layout,
   disabled,
 }: {
   filters: PenaltyFilter;
+  layout?: TableColumn[];
   disabled?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
@@ -81,7 +84,7 @@ export function PenaltyExport({
       if (!filters.keyword && summary.penalties !== rows.length) {
         throw new IncompletePenaltyListError();
       }
-      await downloadPenaltyWorkbook(filters, rows, summary);
+      await downloadPenaltyWorkbook(filters, rows, summary, layout);
       toast.success({
         title: 'Đã xuất Excel',
         message: `Đã xuất ${rows.length} lượt xử phạt và số liệu tổng hợp.`,

@@ -1,5 +1,10 @@
 import { Workbook } from 'exceljs';
 import {
+  customValueText,
+  editableColumns,
+} from '@/features/table-column/custom-values';
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
+import {
   facilityStatusMap,
   ownerTypeMap,
 } from '@/shared/constants/enum.constant';
@@ -50,7 +55,9 @@ export function buildPenaltyWorkbook(
   filters: PenaltyFilter,
   penalties: Penalty[],
   summary: PenaltySummary,
+  layout: TableColumn[] = [],
 ) {
+  const customColumns = editableColumns(layout);
   const workbook = new Workbook();
   const list = workbook.addWorksheet('Xử phạt');
   list.columns = [
@@ -84,6 +91,7 @@ export function buildPenaltyWorkbook(
       width: 42,
       style: { alignment: { wrapText: true, vertical: 'top' } },
     },
+    ...customColumns.map((column) => ({ header: column.label, width: 24 })),
   ];
 
   penalties.forEach((row, index) => {
@@ -107,6 +115,11 @@ export function buildPenaltyWorkbook(
       row.violationCount,
       Math.round(row.fineMillions * 1_000_000),
       penaltyDescription(row.violationDescription),
+      ...customColumns.map((column) => {
+        const value = row.customValues?.[column.id];
+        if (column.type === 'NUMBER' && typeof value === 'number') return value;
+        return customValueText(column, value);
+      }),
     ]);
   });
   const listTotals = summarizeList(penalties);
@@ -189,9 +202,10 @@ export async function downloadPenaltyWorkbook(
   filters: PenaltyFilter,
   penalties: Penalty[],
   summary: PenaltySummary,
+  layout: TableColumn[] = [],
 ) {
   await downloadExcelWorkbook(
-    buildPenaltyWorkbook(filters, penalties, summary),
+    buildPenaltyWorkbook(filters, penalties, summary, layout),
     `Xu_phat_${filters.from}_${filters.to}.xlsx`,
   );
 }

@@ -1,5 +1,10 @@
 import { Workbook } from 'exceljs';
 import {
+  customValueText,
+  editableColumns,
+} from '@/features/table-column/custom-values';
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
+import {
   facilityStatusMap,
   ownerTypeMap,
 } from '@/shared/constants/enum.constant';
@@ -33,7 +38,9 @@ export function buildReportWorkbook(
   filters: ReportFilter,
   reports: Report[],
   summary: ReportSummary,
+  layout: TableColumn[] = [],
 ) {
+  const customColumns = editableColumns(layout);
   const workbook = new Workbook();
   const list = workbook.addWorksheet('Đã báo cáo');
   const hasLastUpdate = reports.some(({ lastUpdate }) => lastUpdate);
@@ -75,6 +82,7 @@ export function buildReportWorkbook(
           },
         ]
       : []),
+    ...customColumns.map((column) => ({ header: column.label, width: 24 })),
   ];
   for (const row of reports) {
     const { facility } = row;
@@ -98,9 +106,16 @@ export function buildReportWorkbook(
       row.guidelineCount ?? 0,
       reportText(row.note),
       yesNo(row.hasPenalty),
-      ...(row.lastUpdate
-        ? [reportText(row.lastUpdate.by), dateCell(row.lastUpdate.at)]
+      ...(hasLastUpdate
+        ? row.lastUpdate
+          ? [reportText(row.lastUpdate.by), dateCell(row.lastUpdate.at)]
+          : ['', '']
         : []),
+      ...customColumns.map((column) => {
+        const value = row.customValues?.[column.id];
+        if (column.type === 'NUMBER' && typeof value === 'number') return value;
+        return customValueText(column, value);
+      }),
     ]);
     if (row.reportedOn.length === 10) line.getCell(10).numFmt = 'dd/mm/yyyy';
   }
@@ -155,9 +170,10 @@ export async function downloadReportWorkbook(
   filters: ReportFilter,
   reports: Report[],
   summary: ReportSummary,
+  layout: TableColumn[] = [],
 ) {
   await downloadExcelWorkbook(
-    buildReportWorkbook(filters, reports, summary),
+    buildReportWorkbook(filters, reports, summary, layout),
     `Bao_cao_ngay_${filters.from}_${filters.to}.xlsx`,
   );
 }

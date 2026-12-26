@@ -1,3 +1,8 @@
+import {
+  customValueText,
+  editableColumns,
+} from '@/features/table-column/custom-values';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import type { ReactNode } from 'react';
 import {
@@ -65,6 +70,21 @@ function BooleanBadge({
   return <Badge tone={value ? tone : 'neutral'}>{yesNo(value)}</Badge>;
 }
 
+function PenaltyCustomRows({
+  penalty,
+}: {
+  penalty: NonNullable<Report['penalty']>;
+}) {
+  const layout = useTableLayout('penalty');
+  const columns = layout.data ? editableColumns(layout.data) : [];
+  if (columns.length === 0) return null;
+  return columns.map((column) => (
+    <DetailRow key={column.id} label={column.label}>
+      {customValueText(column, penalty.customValues?.[column.id]) || '—'}
+    </DetailRow>
+  ));
+}
+
 export function ReportDetail({
   row,
   onClose,
@@ -73,6 +93,10 @@ export function ReportDetail({
   onClose: () => void;
 }) {
   const { user } = useAuth();
+  const reportLayout = useTableLayout('report');
+  const reportCustomColumns = reportLayout.data
+    ? editableColumns(reportLayout.data)
+    : [];
   const { facility } = row;
   const group =
     facility.group === 1
@@ -161,6 +185,11 @@ export function ReportDetail({
             <BooleanBadge value={row.hasPenalty} tone="red" />
           </DetailRow>
           <DetailRow label="Ghi chú">{reportText(row.note)}</DetailRow>
+          {reportCustomColumns.map((column) => (
+            <DetailRow key={column.id} label={column.label}>
+              {customValueText(column, row.customValues?.[column.id]) || '—'}
+            </DetailRow>
+          ))}
         </DetailSection>
         {row.penalty && (
           <DetailSection title="Xử phạt">
@@ -181,6 +210,7 @@ export function ReportDetail({
                 {penaltyDescription(row.penalty.violationDescription)}
               </span>
             </DetailRow>
+            <PenaltyCustomRows penalty={row.penalty} />
           </DetailSection>
         )}
         {user?.role === Role.ADMIN && row.lastUpdate && (

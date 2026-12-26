@@ -4,8 +4,8 @@ import type { ApiResponse } from '@/shared/types/api-response.types';
 import { facets } from './facets';
 import type {
   Penalty,
-  PenaltyFields,
   PenaltyFilter,
+  PenaltySaveBody,
   PenaltySummary,
   PenaltySummaryFilter,
 } from './types/penalty.types';
@@ -36,7 +36,7 @@ export const penaltyApi = {
     );
     return data.data;
   },
-  async save(inspectionId: string, fields: PenaltyFields) {
+  async save(inspectionId: string, fields: PenaltySaveBody) {
     await axiosAuth.put<ApiResponse>(penaltyPath(inspectionId), fields);
   },
   async remove(inspectionId: string) {

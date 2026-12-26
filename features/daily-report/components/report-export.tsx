@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { isAxiosError } from 'axios';
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import { AppError } from '@/shared/errors/app-error';
 import { useToast } from '@/shared/toast/use-toast';
 import { IncompleteReportListError, reportService } from '../report.service';
@@ -9,9 +10,11 @@ import { secondaryButton } from './report-controls';
 
 export function ReportExport({
   filters,
+  layout,
   disabled,
 }: {
   filters: ReportFilter;
+  layout?: TableColumn[];
   disabled?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
@@ -33,7 +36,7 @@ export function ReportExport({
         throw new IncompleteReportListError();
       }
       const { downloadReportWorkbook } = await import('../report-excel');
-      await downloadReportWorkbook(filters, rows, summary);
+      await downloadReportWorkbook(filters, rows, summary, layout);
       toast.success({
         title: 'Đã xuất Excel',
         message: `Đã xuất ${rows.length} báo cáo và số liệu tổng hợp.`,

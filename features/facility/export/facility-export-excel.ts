@@ -1,16 +1,27 @@
 import * as ExcelJS from 'exceljs';
+import { editableColumns } from '@/features/table-column/custom-values';
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import { facilityExportHeaders } from './facility-export-data';
-import { downloadExcelWorkbook, styleExportSheet } from '@/shared/excel/excel-export';
+import {
+  downloadExcelWorkbook,
+  styleExportSheet,
+} from '@/shared/excel/excel-export';
 
 export async function downloadFacilityExcel(
   rows: (string | number)[][],
   batchName: string,
+  layout?: TableColumn[],
 ) {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'PCCC';
   workbook.created = new Date();
   const sheet = workbook.addWorksheet('Danh sach co so');
-  sheet.columns = facilityExportHeaders.map((header, index) => ({
+  const customColumns = layout ? editableColumns(layout) : [];
+  const headers = [
+    ...facilityExportHeaders,
+    ...customColumns.map((column) => column.label),
+  ];
+  sheet.columns = headers.map((header, index) => ({
     header,
     width: index === 1 ? 40 : 24,
   }));

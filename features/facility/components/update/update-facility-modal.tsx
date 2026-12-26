@@ -7,6 +7,7 @@ import { Modal } from '@/shared/ui/modal';
 import LoadingOverlay from '@/shared/ui/loading-overlay';
 
 import { useUpdateFacility } from '@/features/facility/hooks/use-update-facility';
+import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
 interface UpdateFacilityModalProps {
   open: boolean;
   onClose: () => void;
@@ -37,6 +38,10 @@ export function UpdateFacilityModal({
     handleReset,
     handleUpdate,
     handleInvalid,
+    layout,
+    customColumns,
+    mergedCustomDraft,
+    setCustomEdits,
   } = useUpdateFacility({
     open,
     onClose,
@@ -96,6 +101,31 @@ export function UpdateFacilityModal({
             className="space-y-6"
           >
             <FacilityFields model={model} />
+            {layout.error && (
+              <div className="flex items-center gap-3 text-sm text-red-600">
+                <span>Không tải được các cột tự thêm.</span>
+                <button
+                  type="button"
+                  onClick={layout.retry}
+                  className="text-primary font-medium hover:underline"
+                >
+                  Thử lại
+                </button>
+              </div>
+            )}
+            {layout.data && customColumns.length > 0 && (
+              <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+                <h3 className="text-foreground text-sm font-semibold">
+                  Thông tin bổ sung
+                </h3>
+                <CustomValueFields
+                  columns={layout.data}
+                  draft={mergedCustomDraft}
+                  onChange={setCustomEdits}
+                  disabled={isUpdating || isLoading}
+                />
+              </section>
+            )}
             {/* ================================================= */}
             {/* ACTIONS */}
             {/* ================================================= */}
@@ -123,7 +153,7 @@ export function UpdateFacilityModal({
 
                 <button
                   type="submit"
-                  disabled={isUpdating || isLoading}
+                  disabled={isUpdating || isLoading || layout.loading}
                   className="bg-primary hover:bg-primary-hover inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Save size={16} />
@@ -132,7 +162,7 @@ export function UpdateFacilityModal({
 
                 <button
                   type="button"
-                  disabled={isUpdating || isLoading}
+                  disabled={isUpdating || isLoading || layout.loading}
                   onClick={handleSubmit(
                     (data) => handleUpdate(data, true),
                     handleInvalid,

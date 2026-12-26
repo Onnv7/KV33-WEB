@@ -6,6 +6,14 @@ import { type FacilityFormSchema } from '@/features/facility/schemas/facility-cr
 
 import { useToast } from '@/shared/toast/use-toast';
 import { facilityService } from '@/features/facility/facility.service';
+import {
+  customDraft,
+  editableColumns,
+  parseCustomDraft,
+  type CustomDraft,
+} from '@/features/table-column/custom-values';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
+import type { CustomValues } from '@/features/table-column/types/table-column.types';
 import { useFacilityForm, facilityValues } from './use-facility-form';
 
 interface UpdateFacilityModalProps {
@@ -30,8 +38,17 @@ export function useUpdateFacility({
 
   const [isLoading, setIsLoading] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [savedCustomValues, setSavedCustomValues] = useState<
+    CustomValues | null | undefined
+  >(undefined);
+  const [customEdits, setCustomEdits] = useState<CustomDraft>({});
+  const layout = useTableLayout('facility');
   const model = useFacilityForm('update');
   const { handleSubmit, reset } = model.form;
+  const customColumns = layout.data ? editableColumns(layout.data) : [];
+  const mergedCustomDraft: CustomDraft = layout.data
+    ? { ...customDraft(layout.data, savedCustomValues), ...customEdits }
+    : {};
   useEffect(() => {
     if (!open || !facilityId) return;
 
@@ -55,6 +72,8 @@ export function useUpdateFacility({
         }
 
         reset(facilityValues(facility));
+        setSavedCustomValues(facility.customValues);
+        setCustomEdits({});
       } catch (error) {
         console.error('Lỗi tải thông tin cơ sở:', error);
 
@@ -98,6 +117,8 @@ export function useUpdateFacility({
       }
 
       reset(facilityValues(facility));
+      setSavedCustomValues(facility.customValues);
+      setCustomEdits({});
 
       success({
         title: 'Khôi phục dữ liệu',
@@ -123,10 +144,29 @@ export function useUpdateFacility({
     data: FacilityFormSchema,
     closeAfterUpdate: boolean,
   ) => {
+    let customValues = undefined;
+    if (layout.data && customColumns.length > 0) {
+      const parsed = parseCustomDraft(layout.data, mergedCustomDraft);
+      if (parsed.error) {
+        warning({
+          title: 'Cập nhật cơ sở',
+          message: parsed.error,
+        });
+        return;
+      }
+      if (Object.keys(parsed.values).length > 0) {
+        customValues = parsed.values;
+      }
+    }
     try {
       setIsUpdating(true);
 
-      await facilityService.updateFacility(facilityId, batchId, data);
+      await facilityService.updateFacility(
+        facilityId,
+        batchId,
+        data,
+        customValues,
+      );
 
       success({
         title: 'Cập nhật cơ sở',
@@ -172,5 +212,9 @@ export function useUpdateFacility({
     handleReset,
     handleUpdate,
     handleInvalid,
+    layout,
+    customColumns,
+    mergedCustomDraft,
+    setCustomEdits,
   };
 }

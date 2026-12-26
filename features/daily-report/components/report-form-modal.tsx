@@ -1,5 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
+import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
+import {
+  customDraft,
+  editableColumns,
+  parseCustomDraft,
+  type CustomDraft,
+} from '@/features/table-column/custom-values';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import {
   FacilityStatus,
   facilityStatusMap,
@@ -40,6 +48,8 @@ export function ReportFormModal({
     Boolean(report?.penalty),
   );
   const [penalty, setPenalty] = useState(() => penaltyDraft(report?.penalty));
+  const [reportCustomEdits, setReportCustomEdits] = useState<CustomDraft>({});
+  const [penaltyCustomEdits, setPenaltyCustomEdits] = useState<CustomDraft>({});
   const [fields, setFields] = useState<ReportDraft>({
     facilityStatus: report?.facilityStatus ?? FacilityStatus.ACTIVE,
     insuranceRequired: report
@@ -53,7 +63,28 @@ export function ReportFormModal({
   });
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [error, setError] = useState('');
+  const reportLayout = useTableLayout('report');
+  const penaltyLayout = useTableLayout('penalty');
   const { busy, run } = useReportAction(onSaved);
+  const reportCustomColumns = reportLayout.data
+    ? editableColumns(reportLayout.data)
+    : [];
+  const penaltyCustomColumns = penaltyLayout.data
+    ? editableColumns(penaltyLayout.data)
+    : [];
+  const reportCustomDraft: CustomDraft = {
+    ...customDraft(reportLayout.data ?? [], report?.customValues),
+    ...reportCustomEdits,
+  };
+  const penaltyCustomDraft: CustomDraft = {
+    ...customDraft(penaltyLayout.data ?? [], report?.penalty?.customValues),
+    ...penaltyCustomEdits,
+  };
+  const penaltyEditable =
+    penaltyExpanded && (!report?.penalty || report.canPenalize);
+  const layoutLoading =
+    !postponing &&
+    (reportLayout.loading || (penaltyEditable && penaltyLayout.loading));
 
   function update<K extends keyof typeof fields>(
     key: K,
@@ -70,7 +101,7 @@ export function ReportFormModal({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || disabled) return;
+    if (busy || disabled || layoutLoading) return;
     if (postponing) {
       setConfirmation({ kind: 'postpone' });
       return;
@@ -95,13 +126,39 @@ export function ReportFormModal({
       guidelineCount,
       note: fields.note.trim(),
     };
-    if (penaltyExpanded && (!report?.penalty || report.canPenalize)) {
+    if (reportLayout.data && reportCustomColumns.length > 0) {
+      const parsedCustom = parseCustomDraft(
+        reportLayout.data,
+        reportCustomDraft,
+      );
+      if (parsedCustom.error) {
+        setError(parsedCustom.error);
+        return;
+      }
+      values.customValues = parsedCustom.values;
+    }
+    if (penaltyEditable) {
       const parsed = parsePenalty(penalty);
       if ('error' in parsed) {
         setError(parsed.error);
         return;
       }
-      values.penalty = parsed.fields;
+      if (penaltyLayout.data && penaltyCustomColumns.length > 0) {
+        const parsedPenaltyCustom = parseCustomDraft(
+          penaltyLayout.data,
+          penaltyCustomDraft,
+        );
+        if (parsedPenaltyCustom.error) {
+          setError(parsedPenaltyCustom.error);
+          return;
+        }
+        values.penalty = {
+          ...parsed.fields,
+          customValues: parsedPenaltyCustom.values,
+        };
+      } else {
+        values.penalty = parsed.fields;
+      }
     }
     if (values.facilityStatus === FacilityStatus.ACTIVE) save(values);
     else setConfirmation({ kind: 'status', fields: values });
@@ -196,6 +253,28 @@ export function ReportFormModal({
                 inAppendix7={row.facility.inAppendix7}
                 savedAgencies={report?.coordinatingAgencies}
               />
+              {reportLayout.error ? (
+                <p className="text-destructive flex items-center gap-2 text-sm">
+                  Không tải được các cột tự thêm.
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={reportLayout.retry}
+                  >
+                    Thử lại
+                  </button>
+                </p>
+              ) : (
+                reportLayout.data &&
+                reportCustomColumns.length > 0 && (
+                  <CustomValueFields
+                    columns={reportLayout.data}
+                    draft={reportCustomDraft}
+                    onChange={setReportCustomEdits}
+                    disabled={busy || disabled}
+                  />
+                )
+              )}
               <button
                 type="button"
                 className={secondaryButton}
@@ -216,6 +295,32 @@ export function ReportFormModal({
                   >
                     <PenaltyFormFields draft={penalty} onChange={setPenalty} />
                   </fieldset>
+                  {penaltyLayout.error ? (
+                    <p className="text-destructive flex items-center gap-2 text-sm">
+                      Không tải được các cột tự thêm.
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={penaltyLayout.retry}
+                      >
+                        Thử lại
+                      </button>
+                    </p>
+                  ) : (
+                    penaltyLayout.data &&
+                    penaltyCustomColumns.length > 0 && (
+                      <CustomValueFields
+                        columns={penaltyLayout.data}
+                        draft={penaltyCustomDraft}
+                        onChange={setPenaltyCustomEdits}
+                        disabled={
+                          busy ||
+                          disabled ||
+                          Boolean(report?.penalty && !report.canPenalize)
+                        }
+                      />
+                    )
+                  )}
                   {!report?.penalty && (
                     <button
                       type="button"
@@ -251,7 +356,7 @@ export function ReportFormModal({
           </button>
           <button
             type="submit"
-            disabled={busy || disabled}
+            disabled={busy || disabled || layoutLoading}
             className={primaryButton}
           >
             {busy

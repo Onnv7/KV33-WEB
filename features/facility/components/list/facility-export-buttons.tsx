@@ -5,6 +5,7 @@ import { Copy, FileSpreadsheet } from 'lucide-react';
 import type { FacilityFilters } from '@/features/facility/facility.api';
 import type { BatchType } from '@/features/batch/types/batch.types';
 import { useToast } from '@/shared/toast/use-toast';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import {
   buildFacilityExportRows,
   buildFacilityTsv,
@@ -33,6 +34,7 @@ export function FacilityExportButtons({
   const [running, setRunning] = useState(false);
   const busy = useRef(false);
   const toast = useToast();
+  const layout = useTableLayout('facility');
 
   const runExport = async (action: 'copy' | 'excel') => {
     if (busy.current || !batch || !accountId || totalItems === 0) return;
@@ -47,11 +49,13 @@ export function FacilityExportButtons({
         appliedFilters,
       });
       try {
-        const rows = buildFacilityExportRows(facilities);
+        const rows = buildFacilityExportRows(facilities, layout.data);
         if (action === 'copy') {
-          await navigator.clipboard.writeText(buildFacilityTsv(rows));
+          await navigator.clipboard.writeText(
+            buildFacilityTsv(rows, layout.data),
+          );
         } else {
-          await downloadFacilityExcel(rows, batch.name);
+          await downloadFacilityExcel(rows, batch.name, layout.data);
         }
         toast.success({
           title:

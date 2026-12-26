@@ -1,5 +1,10 @@
 import type { FacilityInRowType } from '@/features/facility/types/facility.types';
 import {
+  customValueText,
+  editableColumns,
+} from '@/features/table-column/custom-values';
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
+import {
   approvalStatusMap,
   facilityAppendixMap,
   facilityRecordStatusMap,
@@ -31,7 +36,9 @@ export const facilityExportHeaders = [
 
 export function buildFacilityExportRows(
   facilities: FacilityInRowType[],
+  layout?: TableColumn[],
 ): (string | number)[][] {
+  const customColumns = layout ? editableColumns(layout) : [];
   return facilities.map((facility, index) => [
     index + 1,
     facility.name ?? '',
@@ -54,11 +61,26 @@ export function buildFacilityExportRows(
     facility.facilityScale?.totalArea ?? '',
     facility.facilityScale?.volume ?? '',
     facility.managementOfficer ?? '',
+    ...customColumns.map((column) => {
+      const value = facility.customValues?.[column.id];
+      if (column.type === 'NUMBER' && typeof value === 'number') {
+        return value;
+      }
+      return customValueText(column, value);
+    }),
   ]);
 }
 
-export function buildFacilityTsv(rows: (string | number)[][]): string {
-  return [facilityExportHeaders, ...rows]
+export function buildFacilityTsv(
+  rows: (string | number)[][],
+  layout?: TableColumn[],
+): string {
+  const customColumns = layout ? editableColumns(layout) : [];
+  const headers = [
+    ...facilityExportHeaders,
+    ...customColumns.map((column) => column.label),
+  ];
+  return [headers, ...rows]
     .map((row) =>
       row.map((value) => String(value).replace(/[\t\r\n]+/g, ' ')).join('\t'),
     )

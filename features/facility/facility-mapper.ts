@@ -1,3 +1,4 @@
+import type { CustomValueChanges } from '@/features/table-column/types/table-column.types';
 import { FacilityFormSchema } from './schemas/facility-create.schema';
 import { UpdateFacilityRequest } from './types/facility-request.types';
 import {
@@ -42,15 +43,18 @@ export const facilityMapper = {
         name: facility.field.name,
       },
       lastUpdate: facility.lastUpdate,
+      customValues: facility.customValues,
       managementOfficer: facility.managementOfficer,
       canDelete: facility.canDelete,
     };
   },
   convertToFacilityViewSchema: (
     facility: GetFacilityResponse,
-  ): FacilityFormSchema & Pick<GetFacilityResponse, 'lastUpdate'> => {
+  ): FacilityFormSchema &
+    Pick<GetFacilityResponse, 'lastUpdate' | 'customValues'> => {
     return {
       lastUpdate: facility.lastUpdate,
+      customValues: facility.customValues,
       name: facility.name ?? '',
       facilityStatus: facility.facilityStatus ?? '',
       ownerType: facility.ownerType,
@@ -78,6 +82,7 @@ export const facilityMapper = {
   },
   convertToUpdateFacilityRequest: (
     formData: FacilityFormSchema,
+    customValues?: CustomValueChanges,
   ): UpdateFacilityRequest => {
     return {
       name: formData.name,
@@ -102,6 +107,7 @@ export const facilityMapper = {
       totalArea: formData.totalArea,
       volume: formData.volume,
       industryId: formData.industryId,
+      ...(customValues ? { customValues } : {}),
     };
   },
 };

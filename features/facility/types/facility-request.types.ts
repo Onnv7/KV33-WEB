@@ -1,3 +1,4 @@
+import type { CustomValueChanges } from '@/features/table-column/types/table-column.types';
 import {
   FacilityAppendix,
   FacilityRecordStatus,
@@ -29,6 +30,7 @@ export interface CreateFacilityRequest {
   industryId: string;
   batchId: string;
   accountId?: string;
+  customValues?: CustomValueChanges;
 }
 
 export interface CreateFacilityListRequest {
@@ -80,6 +82,7 @@ export interface UpdateFacilityRequest {
   totalArea: number;
   volume: number;
   industryId: string;
+  customValues?: CustomValueChanges;
 }
 
 export interface DeleteFacilityListRequest {

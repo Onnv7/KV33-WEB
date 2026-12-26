@@ -16,6 +16,10 @@ const sections = [
     label: 'Cấu hình danh mục',
     href: RouteConstant.dashboard.settings.catalogs,
   },
+  {
+    label: 'Cột dữ liệu',
+    href: RouteConstant.dashboard.settings.columns,
+  },
 ];
 
 export default function SettingsLayout({ children }: { children: ReactNode }) {
