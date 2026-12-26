@@ -1,17 +1,6 @@
 import type { ReactNode } from 'react';
-import {
-  ShieldCheck,
-  CheckCircle2,
-  BriefcaseBusiness,
-  Layers3,
-  Ruler,
-} from 'lucide-react';
-import {
-  InfoItem,
-  SectionCard,
-  formatNumber,
-} from './view-facility-presentation';
-import type { FacilityData } from './view-facility-information-sections';
+import { ShieldCheck, BriefcaseBusiness, Layers3 } from 'lucide-react';
+import { InfoItem, SectionCard } from './view-facility-presentation';
 
 export function FacilityAppendixSection({
   appendixLabels,
@@ -72,33 +61,6 @@ export function FacilityIndustrySection({
           label="Ngành nghề hoạt động"
           value={industryName}
           icon={BriefcaseBusiness}
-        />
-      </div>
-    </SectionCard>
-  );
-}
-
-export function FacilityScaleSection({ facility }: { facility: FacilityData }) {
-  return (
-    <SectionCard
-      title="Quy mô cơ sở"
-      description="Các thông số về quy mô xây dựng và diện tích."
-      icon={Ruler}
-    >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <InfoItem
-          label="Số tầng"
-          value={`${formatNumber(facility.numberOfFloors)} tầng`}
-        />
-
-        <InfoItem
-          label="Tổng diện tích"
-          value={`${formatNumber(facility.totalArea)} m²`}
-        />
-
-        <InfoItem
-          label="Thể tích"
-          value={`${formatNumber(facility.volume)} m³`}
         />
       </div>
     </SectionCard>

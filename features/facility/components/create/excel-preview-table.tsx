@@ -1,4 +1,6 @@
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
+import { isNumeric } from '@/features/table-column/column-types';
+import { customValueText } from '@/features/table-column/custom-values';
 import { RowAction } from '@/shared/ui/row-action';
 import { AlertCircle, Trash2 } from 'lucide-react';
 
@@ -70,18 +72,6 @@ export function ExcelPreviewTable({
                 Mã trung tâm
               </th>
               <th className="border-border border-b px-3 py-3 font-semibold">
-                Khai báo CSDL
-              </th>
-              <th className="border-border border-b px-3 py-3 font-semibold">
-                Cam kết truyền tin
-              </th>
-              <th className="border-border border-b px-3 py-3 font-semibold">
-                Lắp đặt thiết bị truyền tin
-              </th>
-              <th className="border-border border-b px-3 py-3 font-semibold">
-                Năm thành lập
-              </th>
-              <th className="border-border border-b px-3 py-3 font-semibold">
                 Phân loại
               </th>
               <th className="border-border border-b px-3 py-3 font-semibold">
@@ -90,7 +80,7 @@ export function ExcelPreviewTable({
               {columns.map((column) => (
                 <th
                   key={column.id}
-                  className="border-border border-b px-3 py-3 font-semibold"
+                  className={`border-border border-b px-3 py-3 font-semibold ${isNumeric(column.type) ? 'text-right' : ''}`}
                 >
                   {column.label}
                 </th>
@@ -129,33 +119,6 @@ export function ExcelPreviewTable({
                   {row.data.commandCenter?.code || '—'}
                 </td>
                 <td className="text-foreground px-3 py-3">
-                  {row.data.commandCenter.isDbDeclared === undefined
-                    ? '—'
-                    : row.data.commandCenter.isDbDeclared
-                      ? 'Có'
-                      : 'Không'}
-                </td>
-                <td className="text-foreground px-3 py-3">
-                  {row.data.commandCenter?.isTransmissionCommitted === undefined
-                    ? '—'
-                    : row.data.commandCenter.isTransmissionCommitted
-                      ? 'Có'
-                      : 'Không'}
-                </td>
-                <td className="text-foreground px-3 py-3">
-                  {row.data.commandCenter?.hasInstalledTransmission ===
-                  undefined
-                    ? '—'
-                    : row.data.commandCenter.hasInstalledTransmission
-                      ? 'Có'
-                      : 'Không'}
-                </td>
-                <td className="text-foreground px-3 py-3">
-                  {Number.isFinite(row.data.establishedYear)
-                    ? row.data.establishedYear
-                    : '—'}
-                </td>
-                <td className="text-foreground px-3 py-3">
                   {row.data.facilityAppendixList.length ? (
                     <div className="flex flex-wrap gap-1">
                       {row.data.facilityAppendixList
@@ -180,8 +143,16 @@ export function ExcelPreviewTable({
                   )}
                 </td>
                 {columns.map((column) => (
-                  <td key={column.id} className="text-foreground px-3 py-3">
-                    {row.customDisplay[column.id] || '—'}
+                  <td
+                    key={column.id}
+                    className={`text-foreground px-3 py-3 ${isNumeric(column.type) ? 'text-right' : ''}`}
+                  >
+                    {typeof row.customValues[column.id] === 'number'
+                      ? customValueText(
+                          column,
+                          row.customValues[column.id] ?? undefined,
+                        )
+                      : row.customDisplay[column.id] || '—'}
                   </td>
                 ))}
                 <td className="px-3 py-3">

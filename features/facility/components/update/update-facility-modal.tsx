@@ -1,4 +1,6 @@
 'use client';
+
+import { FacilityLayoutStatus } from '../form/facility-layout-status';
 import { FacilityFields } from '../form/facility-fields';
 
 import { Check, RotateCcw, Save, X, Building2 } from 'lucide-react';
@@ -16,10 +18,6 @@ interface UpdateFacilityModalProps {
   isBatchClosed: boolean;
   onUpdated?: () => void;
 }
-
-// ======================================================
-// COMPONENT
-// ======================================================
 
 export function UpdateFacilityModal({
   open,
@@ -69,7 +67,6 @@ export function UpdateFacilityModal({
               tại. Trạng thái hồ sơ chỉ đổi được ở đợt mới nhất của cơ sở.
             </p>
           )}
-          {/* HEADER INFORMATION */}
 
           <div className="border-border bg-primary/5 mb-5 flex items-center gap-3 rounded-xl border p-4">
             <div className="bg-primary/10 flex size-11 shrink-0 items-center justify-center rounded-xl">
@@ -101,18 +98,11 @@ export function UpdateFacilityModal({
             className="space-y-6"
           >
             <FacilityFields model={model} />
-            {layout.error && (
-              <div className="flex items-center gap-3 text-sm text-red-600">
-                <span>Không tải được các cột tự thêm.</span>
-                <button
-                  type="button"
-                  onClick={layout.retry}
-                  className="text-primary font-medium hover:underline"
-                >
-                  Thử lại
-                </button>
-              </div>
-            )}
+            <FacilityLayoutStatus
+              loading={layout.loading}
+              unavailable={!layout.data || Boolean(layout.error)}
+              retry={layout.retry}
+            />
             {layout.data && customColumns.length > 0 && (
               <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
                 <h3 className="text-foreground text-sm font-semibold">
@@ -126,9 +116,6 @@ export function UpdateFacilityModal({
                 />
               </section>
             )}
-            {/* ================================================= */}
-            {/* ACTIONS */}
-            {/* ================================================= */}
             <div className="border-border bg-card sticky bottom-0 z-10 -mx-5 mt-6 flex flex-col-reverse gap-2 border-t px-5 py-4 sm:flex-row sm:justify-between">
               <button
                 type="button"
@@ -153,7 +140,13 @@ export function UpdateFacilityModal({
 
                 <button
                   type="submit"
-                  disabled={isUpdating || isLoading || layout.loading}
+                  disabled={
+                    isUpdating ||
+                    isLoading ||
+                    layout.loading ||
+                    !layout.data ||
+                    Boolean(layout.error)
+                  }
                   className="bg-primary hover:bg-primary-hover inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Save size={16} />
@@ -162,7 +155,13 @@ export function UpdateFacilityModal({
 
                 <button
                   type="button"
-                  disabled={isUpdating || isLoading || layout.loading}
+                  disabled={
+                    isUpdating ||
+                    isLoading ||
+                    layout.loading ||
+                    !layout.data ||
+                    Boolean(layout.error)
+                  }
                   onClick={handleSubmit(
                     (data) => handleUpdate(data, true),
                     handleInvalid,

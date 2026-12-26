@@ -42,10 +42,6 @@ export function useExcelCreate({
 
   const invalidCount = rows.length - validCount;
 
-  // ======================================================
-  // DOWNLOAD TEMPLATE
-  // ======================================================
-
   const handleDownloadTemplate = async () => {
     try {
       const industryGroups = await industryApi.getIndustryList();
@@ -58,7 +54,7 @@ export function useExcelCreate({
         message: 'Đã tạo file Excel mẫu.',
       });
     } catch (err) {
-      console.error('Download template error:', err);
+      console.error('Facility operation failed:', err);
 
       warning({
         title: 'Không thể tải biểu mẫu',
@@ -66,10 +62,6 @@ export function useExcelCreate({
       });
     }
   };
-
-  // ======================================================
-  // HANDLE FILE
-  // ======================================================
 
   const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -122,7 +114,7 @@ export function useExcelCreate({
         });
       }
     } catch (err) {
-      console.error('Read Excel error:', err);
+      console.error('Facility operation failed:', err);
 
       setFileError(
         err instanceof Error ? err.message : 'Không thể đọc file Excel.',
@@ -136,10 +128,6 @@ export function useExcelCreate({
     }
   };
 
-  // ======================================================
-  // DELETE ROW
-  // ======================================================
-
   const handleDeleteRow = (id: number) => {
     setRows((prev) =>
       recomputeCustomDuplicates(
@@ -148,10 +136,6 @@ export function useExcelCreate({
       ),
     );
   };
-
-  // ======================================================
-  // CLEAR
-  // ======================================================
 
   const handleClear = () => {
     setRows([]);
@@ -162,10 +146,6 @@ export function useExcelCreate({
       fileInputRef.current.value = '';
     }
   };
-
-  // ======================================================
-  // UPLOAD
-  // ======================================================
 
   const handleUpload = async () => {
     if (accountId === '') {
@@ -179,10 +159,9 @@ export function useExcelCreate({
       return;
     }
 
-    // Keep the original Excel values after validation to preserve the payload.
     const facilityList = rows.map((row) => ({
       ...row.data,
-      ...(columns.length ? { customValues: row.customValues } : {}),
+      customValues: row.customValues,
     }));
     if (!facilityList.every(isValidFacilityDraft)) {
       return;
@@ -196,8 +175,7 @@ export function useExcelCreate({
         accountId,
       );
     } catch (error) {
-      // axiosAuth displays the error. Keep the list for retry.
-      console.error('Lỗi tạo danh sách cơ sở:', error);
+      console.error('Facility operation failed:', error);
       return;
     } finally {
       setIsUploading(false);
@@ -210,10 +188,6 @@ export function useExcelCreate({
     handleClear();
     onCreated();
   };
-
-  // ======================================================
-  // RENDER
-  // ======================================================
 
   return {
     fileInputRef,

@@ -5,16 +5,14 @@ import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { Building2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { FacilityHeader, FacilityQuickOverview } from './view-facility-summary';
+import { FacilityHeader } from './view-facility-summary';
 import {
   FacilityInformationSection,
-  FacilityCommandCenterSection,
   FacilityAddressSection,
 } from './view-facility-information-sections';
 import {
   FacilityAppendixSection,
   FacilityIndustrySection,
-  FacilityScaleSection,
 } from './view-facility-classification-sections';
 import LoadingOverlay from '@/shared/ui/loading-overlay';
 import { Modal } from '@/shared/ui/modal';
@@ -171,14 +169,14 @@ export function ViewFacilityModal({
                 statusLabel={statusLabel}
                 address={address}
               />
-              <FacilityQuickOverview facility={facility} />
+
               <FacilityInformationSection
                 facility={facility}
                 ownerLabel={ownerLabel}
                 statusLabel={statusLabel}
                 facilityStatusLabel={facilityStatusLabel}
               />
-              <FacilityCommandCenterSection facility={facility} />
+
               <FacilityAddressSection facility={facility} address={address} />
               <FacilityAppendixSection
                 appendixLabels={appendixLabels}
@@ -188,7 +186,7 @@ export function ViewFacilityModal({
                 fieldName={fieldName}
                 industryName={industryName}
               />
-              <FacilityScaleSection facility={facility} />
+
               {customColumns.length > 0 && (
                 <section className="border-border bg-card rounded-2xl border p-4 shadow-sm sm:p-5">
                   <h3 className="text-foreground mb-4 text-sm font-semibold">

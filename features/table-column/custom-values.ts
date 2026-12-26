@@ -35,6 +35,7 @@ export function customValueText(
     case 'MONEY':
     case 'PERCENT': {
       const text = value.toLocaleString('vi-VN', {
+        useGrouping: column.type === 'INTEGER' ? 'min2' : 'always',
         maximumFractionDigits: 10,
       });
       if (column.type === 'MONEY') return `${text} đ`;

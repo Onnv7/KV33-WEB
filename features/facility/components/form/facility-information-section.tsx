@@ -133,6 +133,19 @@ export function FacilityInformationSection({
             placeholder="Nhập mã hồ sơ PC07"
           />
         </FieldTitleForm>
+        <FieldTitleForm
+          label="Mã trung tâm chỉ huy"
+          required
+          error={errors.commandCenter?.code?.message}
+        >
+          <input
+            {...register('commandCenter.code')}
+            maxLength={13}
+            inputMode="numeric"
+            className={inputClass(!!errors.commandCenter?.code)}
+            placeholder="Nhập mã gồm 13 chữ số"
+          />
+        </FieldTitleForm>
       </div>
     </SectionTitleForm>
   );

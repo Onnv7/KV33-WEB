@@ -1,6 +1,7 @@
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import { isMultiple } from '@/features/table-column/column-types';
 import ExcelJS from 'exceljs';
+import { customColumnExample } from './template-custom-example';
 
 import {
   OwnerType,
@@ -32,26 +33,10 @@ const headers: ExcelColumn[] = [
     key: 'commandCenterCode',
     width: 27,
   },
-  {
-    header: 'Đã khai báo CSDL trung tâm chỉ huy?',
-    key: 'isDbDeclared',
-    width: 30,
-  },
-  {
-    header: 'Đã cam kết truyền tin?',
-    key: 'isTransmissionCommitted',
-    width: 25,
-  },
-  {
-    header: 'Đã lắp đặt thiết bị truyền tin?',
-    key: 'hasInstalledTransmission',
-    width: 30,
-  },
 
   { header: 'Tên đường *', key: 'streetName', width: 22 },
   { header: 'Khu phố *', key: 'neighborhood', width: 18 },
   { header: 'Phường *', key: 'ward', width: 20 },
-  { header: 'Năm thành lập *', key: 'establishedYear', width: 16 },
   { header: 'Phụ lục II *', key: 'appendixII', width: 25 },
   { header: 'Thuộc Phụ lục III? *', key: 'appendixIII', width: 22 },
   { header: 'Thuộc Phụ lục VII? *', key: 'appendixVII', width: 22 },
@@ -62,9 +47,6 @@ const headers: ExcelColumn[] = [
   },
   { header: 'Lĩnh vực hoạt động *', key: 'field', width: 35 },
   { header: 'Ngành nghề hoạt động *', key: 'industry', width: 45 },
-  { header: 'Số tầng *', key: 'numberOfFloors', width: 12 },
-  { header: 'Tổng diện tích (m²) *', key: 'totalArea', width: 22 },
-  { header: 'Thể tích (m³) *', key: 'volume', width: 20 },
   { header: 'Trạng thái cơ sở *', key: 'facilityStatus', width: 24 },
 ];
 
@@ -81,7 +63,7 @@ export function createMainWorksheet(
   }));
 
   columns.forEach((column, index) => {
-    const excelColumn = worksheet.getColumn(22 + index);
+    const excelColumn = worksheet.getColumn(headers.length + 1 + index);
     excelColumn.header = `${column.label}${column.required ? ' *' : ''}`;
     excelColumn.width = 25;
     if (
@@ -104,7 +86,7 @@ export function createMainWorksheet(
       DATETIME: 'dd/MM/yyyy HH:mm',
     };
     if (column.type && formats[column.type])
-      worksheet.getCell(1, 22 + index).note =
+      worksheet.getCell(1, headers.length + 1 + index).note =
         `Định dạng: ${formats[column.type]}`;
   });
 
@@ -120,23 +102,16 @@ export function createMainWorksheet(
     pc07RecordCode: 'PC07-001',
 
     commandCenterCode: '1234567890123',
-    isDbDeclared: 'Có',
-    isTransmissionCommitted: 'Có',
-    hasInstalledTransmission: 'Không',
 
     streetName: 'Đường số 1',
     neighborhood: 'Khu phố 1',
     ward: 'Dĩ An',
-    establishedYear: 2020,
     appendixII: facilityAppendixMap[FacilityAppendix.APPENDIX_2_GROUP_1],
     appendixIII: 'Không',
     appendixVII: 'Không',
     fireSafetyApprovalStatus: '',
     field: sampleField?.name ?? '',
     industry: sampleIndustry?.name ?? '',
-    numberOfFloors: 1,
-    totalArea: 500,
-    volume: 2000,
 
     facilityStatus:
       facilityStatusMap[
@@ -144,17 +119,13 @@ export function createMainWorksheet(
       ],
   });
 
+  columns.forEach((column, index) => {
+    worksheet.getCell(2, headers.length + 1 + index).value =
+      customColumnExample(column);
+  });
+
   worksheet.getColumn('C').numFmt = '@';
   worksheet.getColumn('D').numFmt = '@';
-
-  worksheet.getColumn('E').numFmt = '@';
-  worksheet.getColumn('F').numFmt = '@';
-  worksheet.getColumn('G').numFmt = '@';
-
-  worksheet.getColumn('K').numFmt = '0';
-  worksheet.getColumn('R').numFmt = '0';
-  worksheet.getColumn('S').numFmt = '#,##0.##';
-  worksheet.getColumn('T').numFmt = '#,##0.##';
 
   const headerRow = worksheet.getRow(1);
 
@@ -201,7 +172,7 @@ export function createMainWorksheet(
 
   worksheet.autoFilter = {
     from: 'A1',
-    to: `${worksheet.getColumn(21 + columns.length).letter}501`,
+    to: `${worksheet.getColumn(headers.length + columns.length).letter}501`,
   };
 }
 
@@ -217,26 +188,23 @@ export function createInstructionsSheet(
     ['2. Các cột có dấu * là thông tin bắt buộc.'],
     ['3. Các trường có danh sách lựa chọn phải chọn giá trị trong dropdown.'],
     ['4. Mã trung tâm chỉ huy phải gồm đúng 13 chữ số.'],
+    ['5. Phụ lục II bắt buộc chọn một trong hai nhóm.'],
+    ['6. Phụ lục III và Phụ lục VII chọn Có hoặc Không.'],
     [
-      '5. Các trường "Đã khai báo CSDL trung tâm chỉ huy", "Đã cam kết truyền tin" và "Đã lắp đặt thiết bị truyền tin" chọn Có hoặc Không; có thể để trống nếu chưa có thông tin.',
-    ],
-    ['6. Phụ lục II bắt buộc chọn một trong hai nhóm.'],
-    ['7. Phụ lục III và Phụ lục VII chọn Có hoặc Không.'],
-    [
-      '8. Tình trạng thẩm duyệt, nghiệm thu chỉ áp dụng khi cơ sở thuộc Phụ lục III.',
+      '7. Tình trạng thẩm duyệt, nghiệm thu chỉ áp dụng khi cơ sở thuộc Phụ lục III.',
     ],
     [
-      '9. Chọn lĩnh vực trước, sau đó chọn ngành nghề tương ứng với lĩnh vực đó.',
+      '8. Chọn lĩnh vực trước, sau đó chọn ngành nghề tương ứng với lĩnh vực đó.',
     ],
     [
-      '10. Trạng thái cơ sở phải được chọn trong danh sách dropdown. Hồ sơ tạo mới luôn có trạng thái hồ sơ là Mới.',
+      '9. Trạng thái cơ sở phải được chọn trong danh sách dropdown. Hồ sơ tạo mới luôn có trạng thái hồ sơ là Mới.',
     ],
-    ['11. Không sửa tên cột, thứ tự cột hoặc xóa các sheet trong file Excel.'],
+    ['10. Giữ nguyên tiêu đề cột và các sheet trong file Excel.'],
   ];
 
   if (columns.some((column) => isMultiple(column.type))) {
     instructions.push([
-      '12. Với cột chọn nhiều mục, nhập các lựa chọn cách nhau bằng dấu chấm phẩy (;).',
+      '11. Với cột chọn nhiều mục, nhập các lựa chọn cách nhau bằng dấu chấm phẩy (;).',
     ]);
   }
 

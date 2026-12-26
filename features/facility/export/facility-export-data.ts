@@ -23,14 +23,10 @@ export const facilityExportHeaders = [
   'Số nhà/đường',
   'Khu phố',
   'Phường/xã',
-  'Năm thành lập',
   'Lĩnh vực',
   'Ngành nghề',
   'Phân loại',
   'Thẩm duyệt/nghiệm thu',
-  'Số tầng',
-  'Diện tích',
-  'Khối tích',
   'Cán bộ quản lý',
 ];
 
@@ -50,16 +46,12 @@ export function buildFacilityExportRows(
     facility.streetName ?? '',
     facility.neighborhood ?? '',
     facility.ward ?? '',
-    facility.establishedYear ?? '',
     facility.field?.name ?? '',
     facility.industry?.name ?? '',
     (facility.facilityAppendixList ?? [])
       .map((appendix) => facilityAppendixMap[appendix] ?? '')
       .join(', '),
     approvalStatusMap[facility.fireSafetyApprovalStatus] ?? '',
-    facility.facilityScale?.numberOfFloors ?? '',
-    facility.facilityScale?.totalArea ?? '',
-    facility.facilityScale?.volume ?? '',
     facility.managementOfficer ?? '',
     ...customColumns.map((column) => {
       const value = facility.customValues?.[column.id];

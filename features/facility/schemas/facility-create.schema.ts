@@ -7,13 +7,6 @@ import {
   FacilityStatus,
 } from '@/shared/constants/enum.constant';
 
-const currentYear = new Date().getFullYear();
-
-const commandCenterSelection = z.preprocess(
-  (value: boolean | undefined) => value,
-  z.boolean(),
-);
-
 export const facilitySchema = z
   .object({
     name: z.string().trim().min(1, 'Vui lòng nhập tên cơ sở'),
@@ -35,10 +28,6 @@ export const facilitySchema = z
         .trim()
         .length(13, 'Mã trung tâm chỉ huy phải gồm 13 chữ số')
         .regex(/^\d{13}$/, 'Mã trung tâm chỉ huy chỉ được chứa chữ số'),
-
-      isDbDeclared: commandCenterSelection,
-      isTransmissionCommitted: commandCenterSelection,
-      hasInstalledTransmission: commandCenterSelection,
     }),
 
     streetName: z.string().trim().min(1, 'Vui lòng nhập tên đường'),
@@ -46,12 +35,6 @@ export const facilitySchema = z
     neighborhood: z.string().trim().min(1, 'Vui lòng nhập khu phố'),
 
     ward: z.string().trim().min(1, 'Vui lòng nhập phường'),
-
-    establishedYear: z
-      .number({ error: 'Vui lòng nhập năm thành lập' })
-      .int('Năm thành lập phải là số nguyên')
-      .min(1900, 'Năm thành lập không hợp lệ')
-      .max(currentYear, 'Năm thành lập không được lớn hơn năm hiện tại'),
 
     fireSafetyApprovalStatus: z.enum(FireSafetyApprovalStatus).optional(),
 
@@ -66,19 +49,6 @@ export const facilitySchema = z
           message: 'Vui lòng chọn Phụ lục II - Nhóm 1 hoặc Nhóm 2',
         },
       ),
-
-    numberOfFloors: z
-      .number({ error: 'Vui lòng nhập số tầng' })
-      .int('Số tầng phải là số nguyên')
-      .min(0, 'Số tầng không được nhỏ hơn 0'),
-
-    totalArea: z
-      .number({ error: 'Vui lòng nhập tổng diện tích' })
-      .positive('Tổng diện tích phải lớn hơn 0'),
-
-    volume: z
-      .number({ error: 'Vui lòng nhập thể tích' })
-      .positive('Thể tích phải lớn hơn 0'),
 
     fieldId: z.string().trim().min(1, 'Vui lòng chọn lĩnh vực'),
     industryId: z.string().trim().min(1, 'Vui lòng chọn ngành nghề'),

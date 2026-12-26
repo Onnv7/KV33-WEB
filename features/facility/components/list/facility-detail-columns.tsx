@@ -53,15 +53,6 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
     ),
   },
   {
-    id: 'establishedYear',
-    header: 'Năm thành lập',
-    align: 'center',
-    width: '120px',
-    cell: (row) => (
-      <span className="whitespace-nowrap">{row.establishedYear ?? '—'}</span>
-    ),
-  },
-  {
     id: 'fireSafetyApprovalStatus',
     header: 'Tình trạng PCCC',
     width: '280px',
@@ -102,43 +93,6 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
   },
 
   {
-    id: 'numberOfFloors',
-    header: 'Số tầng',
-    align: 'center',
-    width: '100px',
-    cell: (row) => (
-      <span className="whitespace-nowrap">
-        {row.facilityScale?.numberOfFloors?.toLocaleString('vi-VN') ?? '—'}
-      </span>
-    ),
-  },
-  {
-    id: 'totalArea',
-    header: 'Tổng diện tích',
-    align: 'center',
-    width: '140px',
-    cell: (row) => (
-      <span className="font-semibold whitespace-nowrap">
-        {row.facilityScale?.totalArea != null
-          ? `${row.facilityScale.totalArea.toLocaleString('vi-VN')} m²`
-          : '—'}
-      </span>
-    ),
-  },
-  {
-    id: 'volume',
-    header: 'Thể tích',
-    align: 'center',
-    width: '120px',
-    cell: (row) => (
-      <span className="whitespace-nowrap">
-        {row.facilityScale?.volume != null
-          ? `${row.facilityScale.volume.toLocaleString('vi-VN')} m³`
-          : '—'}
-      </span>
-    ),
-  },
-  {
     id: 'industry',
     header: 'Ngành nghề',
     align: 'left',
@@ -153,44 +107,6 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
         </p>
       </div>
     ),
-  },
-  {
-    id: 'commandCenterStatus',
-    header: 'Thông tin Trung tâm chỉ huy',
-    align: 'center',
-    width: '190px',
-    cell: (row) => {
-      const getStatusLabel = (value?: boolean) => {
-        if (value === true) return 'Có';
-        if (value === false) return 'Không';
-        return 'Chưa cập nhật';
-      };
-
-      return (
-        <div className="w-full space-y-1.5 text-left text-xs">
-          <p>
-            Khai báo CSDL:{' '}
-            <span className="font-medium">
-              {getStatusLabel(row.commandCenter.isDbDeclared)}
-            </span>
-          </p>
-
-          <p>
-            Cam kết truyền tin:{' '}
-            <span className="font-medium">
-              {getStatusLabel(row.commandCenter.isTransmissionCommitted)}
-            </span>
-          </p>
-
-          <p>
-            Lắp đặt thiết bị:{' '}
-            <span className="font-medium">
-              {getStatusLabel(row.commandCenter.hasInstalledTransmission)}
-            </span>
-          </p>
-        </div>
-      );
-    },
   },
   {
     id: 'managementOfficer',

@@ -1,11 +1,3 @@
-export const formatNumber = (value?: number | null) => {
-  if (value === undefined || value === null || Number.isNaN(Number(value))) {
-    return 'Chưa cập nhật';
-  }
-
-  return Number(value).toLocaleString('vi-VN');
-};
-
 export const InfoItem = ({
   label,
   value,

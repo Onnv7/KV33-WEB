@@ -1,5 +1,4 @@
-import { Building2, MapPin, Building, Ruler, Layers3 } from 'lucide-react';
-import { formatNumber } from './view-facility-presentation';
+import { Building2, MapPin } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { FacilityData } from './view-facility-information-sections';
 
@@ -39,61 +38,6 @@ export function FacilityHeader({
             <span>{address || 'Chưa cập nhật địa chỉ'}</span>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-export function FacilityQuickOverview({
-  facility,
-}: {
-  facility: FacilityData;
-}) {
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <div className="border-border bg-card rounded-2xl border p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-muted-foreground text-xs font-medium">
-            Số tầng
-          </span>
-          <div className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600">
-            <Building size={17} />
-          </div>
-        </div>
-        <p className="text-foreground text-2xl font-bold tabular-nums">
-          {formatNumber(facility.numberOfFloors)}
-        </p>
-        <p className="text-muted-foreground mt-1 text-xs">Tầng</p>
-      </div>
-
-      <div className="border-border bg-card rounded-2xl border p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-muted-foreground text-xs font-medium">
-            Tổng diện tích
-          </span>
-          <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
-            <Ruler size={17} />
-          </div>
-        </div>
-        <p className="text-foreground text-2xl font-bold tabular-nums">
-          {formatNumber(facility.totalArea)}
-        </p>
-        <p className="text-muted-foreground mt-1 text-xs">m²</p>
-      </div>
-
-      <div className="border-border bg-card rounded-2xl border p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-muted-foreground text-xs font-medium">
-            Thể tích
-          </span>
-          <div className="flex size-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600">
-            <Layers3 size={17} />
-          </div>
-        </div>
-        <p className="text-foreground text-2xl font-bold tabular-nums">
-          {formatNumber(facility.volume)}
-        </p>
-        <p className="text-muted-foreground mt-1 text-xs">m³</p>
       </div>
     </div>
   );

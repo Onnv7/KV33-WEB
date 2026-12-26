@@ -18,7 +18,6 @@ import {
 import {
   createDropdowns,
   addCommandCenterCodeValidation,
-  addNumberValidations,
 } from './template-validation';
 const EXCEL_FILE_NAME = 'Mau_tao_co_so.xlsx';
 class ExcelService {
@@ -62,7 +61,6 @@ class ExcelService {
     createInstructionsSheet(workbook, columns);
 
     addCommandCenterCodeValidation(worksheet, 2, MAX_ROWS);
-    addNumberValidations(worksheet);
 
     const buffer = await workbook.xlsx.writeBuffer();
 

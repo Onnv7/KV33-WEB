@@ -16,21 +16,12 @@ export type FacilityItemType = {
   pc07RecordCode: string;
   commandCenter: {
     code: string;
-    isDbDeclared: boolean;
-    isTransmissionCommitted: boolean;
-    hasInstalledTransmission: boolean;
   };
   streetName: string;
   neighborhood: string;
   ward: string;
-  establishedYear: number;
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
   facilityAppendixList: FacilityAppendix[];
-  facilityScale: {
-    numberOfFloors: number;
-    totalArea: number;
-    volume: number;
-  };
   industry: {
     id: string;
     name: string;
@@ -94,21 +85,12 @@ export type GetFacilityResponse = {
   pc07RecordCode: string;
   commandCenter: {
     code: string;
-    isDbDeclared: boolean;
-    isTransmissionCommitted: boolean;
-    hasInstalledTransmission: boolean;
   };
   streetName: string;
   neighborhood: string;
   ward: string;
-  establishedYear: number;
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
   facilityAppendixList: FacilityAppendix[];
-  facilityScale: {
-    numberOfFloors: number;
-    totalArea: number;
-    volume: number;
-  };
   industry: {
     id: string;
     name: string;

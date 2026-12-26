@@ -29,23 +29,16 @@ export function facilityDefaults(mode: Mode) {
     pc07RecordCode: '',
     commandCenter: {
       code: '',
-      isDbDeclared: undefined,
-      isTransmissionCommitted: undefined,
-      hasInstalledTransmission: undefined,
     },
     streetName: '',
     neighborhood: '',
     ward: '',
-    establishedYear: new Date().getFullYear(),
     fireSafetyApprovalStatus: undefined,
     facilityStatus: undefined,
     facilityRecordStatus:
       mode === 'create' ? FacilityRecordStatus.NEW : undefined,
     ...(mode === 'update' ? { fieldId: '' } : {}),
     facilityAppendixList: [],
-    numberOfFloors: 0,
-    totalArea: 0,
-    volume: 0,
     industryId: '',
   };
 }
@@ -108,25 +101,21 @@ export function facilityValues(facility: FacilityFormSchema) {
     pc07RecordCode: facility.pc07RecordCode ?? '',
     commandCenter: {
       code: facility.commandCenter.code ?? '',
-      isDbDeclared: facility.commandCenter.isDbDeclared,
-      isTransmissionCommitted: facility.commandCenter?.isTransmissionCommitted,
-      hasInstalledTransmission:
-        facility.commandCenter?.hasInstalledTransmission,
     },
     streetName: facility.streetName ?? '',
     neighborhood: facility.neighborhood ?? '',
     ward: facility.ward ?? '',
-    establishedYear: facility.establishedYear ?? new Date().getFullYear(),
-    fireSafetyApprovalStatus: facility.fireSafetyApprovalStatus ?? undefined,
+    fireSafetyApprovalStatus: facility.facilityAppendixList?.includes(
+      FacilityAppendix.APPENDIX_3,
+    )
+      ? (facility.fireSafetyApprovalStatus ?? undefined)
+      : undefined,
 
     facilityStatus: facility.facilityStatus ?? undefined,
 
     facilityRecordStatus: facility.facilityRecordStatus ?? undefined,
 
     facilityAppendixList: facility.facilityAppendixList ?? [],
-    numberOfFloors: facility.numberOfFloors ?? 0,
-    totalArea: facility.totalArea ?? 0,
-    volume: facility.volume ?? 0,
     fieldId: facility.fieldId ?? '',
     industryId: facility.industryId ?? '',
   };

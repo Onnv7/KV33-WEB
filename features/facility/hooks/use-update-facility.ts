@@ -75,7 +75,7 @@ export function useUpdateFacility({
         setSavedCustomValues(facility.customValues);
         setCustomEdits({});
       } catch (error) {
-        console.error('Lỗi tải thông tin cơ sở:', error);
+        console.error('Facility operation failed:', error);
 
         if (isMounted) {
           warnOnLoad({
@@ -96,10 +96,6 @@ export function useUpdateFacility({
       isMounted = false;
     };
   }, [open, facilityId, batchId, reset]);
-
-  // ======================================================
-  // RESET FORM
-  // ======================================================
 
   const handleReset = async () => {
     try {
@@ -125,7 +121,7 @@ export function useUpdateFacility({
         message: 'Đã khôi phục thông tin ban đầu của cơ sở.',
       });
     } catch (error) {
-      console.error('Lỗi khôi phục dữ liệu:', error);
+      console.error('Facility operation failed:', error);
 
       warning({
         title: 'Khôi phục dữ liệu',
@@ -136,27 +132,18 @@ export function useUpdateFacility({
     }
   };
 
-  // ======================================================
-  // UPDATE FACILITY
-  // ======================================================
-
   const handleUpdate = async (
     data: FacilityFormSchema,
     closeAfterUpdate: boolean,
   ) => {
-    let customValues = undefined;
-    if (layout.data && customColumns.length > 0) {
-      const parsed = parseCustomDraft(layout.data, mergedCustomDraft);
-      if (parsed.error) {
-        warning({
-          title: 'Cập nhật cơ sở',
-          message: parsed.error,
-        });
-        return;
-      }
-      if (Object.keys(parsed.values).length > 0) {
-        customValues = parsed.values;
-      }
+    if (layout.loading || !layout.data || layout.error) return;
+    const parsed = parseCustomDraft(layout.data, mergedCustomDraft);
+    if (parsed.error) {
+      warning({
+        title: 'Cập nhật cơ sở',
+        message: parsed.error,
+      });
+      return;
     }
     try {
       setIsUpdating(true);
@@ -165,7 +152,7 @@ export function useUpdateFacility({
         facilityId,
         batchId,
         data,
-        customValues,
+        parsed.values,
       );
 
       success({
@@ -181,16 +168,11 @@ export function useUpdateFacility({
         reset(facilityValues(data));
       }
     } catch (error) {
-      // axiosAuth already displays the error.
-      console.error('Lỗi cập nhật cơ sở:', error);
+      console.error('Facility operation failed:', error);
     } finally {
       setIsUpdating(false);
     }
   };
-
-  // ======================================================
-  // INVALID FORM
-  // ======================================================
 
   const handleInvalid = () => {
     warning({
@@ -198,10 +180,6 @@ export function useUpdateFacility({
       message: 'Vui lòng kiểm tra lại các thông tin chưa hợp lệ.',
     });
   };
-
-  // ======================================================
-  // RENDER
-  // ======================================================
 
   return {
     model,

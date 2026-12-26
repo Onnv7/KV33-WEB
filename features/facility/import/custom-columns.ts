@@ -11,28 +11,86 @@ import type {
   TableColumn,
 } from '@/features/table-column/types/table-column.types';
 import type { ExcelRow } from './excel-row';
-import { EXPECTED_HEADERS } from './excel-row';
+import { EXPECTED_HEADERS, FIXED_FIELDS } from './excel-row';
 
-const normalize = (value: string) => value.trim().toLocaleLowerCase('vi-VN');
+const normalize = (value: string) =>
+  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
 
-export function matchCustomHeaders(headers: unknown[], columns: TableColumn[]) {
+export function normalizeHeader(value: unknown) {
+  return normalize(String(value ?? '').replace(/\s*\*\s*$/, ''));
+}
+
+export function matchFixedHeaders(headers: unknown[]) {
+  const matches = new Map<string, number>();
+  EXPECTED_HEADERS.forEach((header, index) => {
+    const positions = headers.flatMap((value, position) =>
+      normalizeHeader(value).replace(
+        'trạng thái hoạt động',
+        'trạng thái cơ sở',
+      ) === normalizeHeader(header)
+        ? [position]
+        : [],
+    );
+    if (positions.length === 0)
+      throw new Error(`Thiếu cột bắt buộc "${header}".`);
+    if (positions.length > 1)
+      throw new Error(`Tiêu đề cột "${header}" bị lặp.`);
+    matches.set(FIXED_FIELDS[index], positions[0]);
+  });
+  return matches;
+}
+
+export function matchCustomHeaders(
+  headers: unknown[],
+  columns: TableColumn[],
+  dataRows: unknown[][],
+  fixedHeaders: Map<string, number>,
+) {
   const visible = editableColumns(columns);
   const matches = new Map<string, number>();
-  headers.slice(EXPECTED_HEADERS.length).forEach((value, offset) => {
-    const label = String(value ?? '')
-      .trim()
-      .replace(/\s*\*\s*$/, '')
-      .trim();
-    if (!label) return;
-    const column = visible.find(
-      (item) => normalize(item.label) === normalize(label),
-    );
-    if (!column)
-      throw new Error(`Tiêu đề cột bổ sung không xác định: "${label}".`);
-    if (matches.has(column.id))
-      throw new Error(`Tiêu đề cột "${column.label}" bị lặp.`);
-    matches.set(column.id, offset + EXPECTED_HEADERS.length);
-  });
+  const fixedPositions = new Set(fixedHeaders.values());
+  const width = dataRows.reduce(
+    (width, row) => Math.max(width, row.length),
+    headers.length,
+  );
+  Array.from({ length: width }, (_, index) => headers[index]).forEach(
+    (value, index) => {
+      if (fixedPositions.has(index)) return;
+      const label = String(value ?? '')
+        .trim()
+        .replace(/\s*\*\s*$/, '')
+        .trim();
+      const candidates = visible.filter(
+        (item) => normalizeHeader(item.label) === normalizeHeader(label),
+      );
+      if (candidates.length === 0) {
+        const withoutSuffix = (text: string) =>
+          normalizeHeader(text)
+            .replace(/\s*(?:\(m[²³]\)|\?)\s*$/, '')
+            .trim();
+        candidates.push(
+          ...visible.filter(
+            (item) => withoutSuffix(item.label) === withoutSuffix(label),
+          ),
+        );
+      }
+      if (candidates.length > 1)
+        throw new Error(
+          `Tiêu đề cột "${label}" khớp với nhiều cột cơ sở. Vui lòng dùng nhãn cột riêng biệt.`,
+        );
+      const column = candidates[0];
+      if (!column) {
+        if (dataRows.some((row) => String(row[index] ?? '').trim()))
+          throw new Error(
+            `Cột "${label || `#${index + 1}`}" có dữ liệu nhưng không khớp với cột cơ sở hiện tại. Vui lòng kiểm tra tiêu đề cột.`,
+          );
+        return;
+      }
+      if (matches.has(column.id))
+        throw new Error(`Tiêu đề cột "${column.label}" bị lặp.`);
+      matches.set(column.id, index);
+    },
+  );
   for (const column of visible) {
     if (column.required && !matches.has(column.id)) {
       throw new Error(`Thiếu cột bắt buộc "${column.label}".`);

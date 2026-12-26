@@ -84,19 +84,15 @@ export const facilityService = {
       ...data,
       commandCenter: {
         code: data.commandCenter?.code ?? '',
-        isDbDeclared: data.commandCenter.isDbDeclared,
-        isTransmissionCommitted: data.commandCenter?.isTransmissionCommitted,
-        hasInstalledTransmission: data.commandCenter?.hasInstalledTransmission,
       },
       ...(data.fireSafetyApprovalStatus
         ? { fireSafetyApprovalStatus: data.fireSafetyApprovalStatus }
         : {}),
-      ...(customValues ? { customValues } : {}),
+      customValues: customValues ?? {},
       batchId,
       accountId,
     };
 
-    // fieldId only filters industries in the form.
     void fieldId;
     const response = await facilityApi.createFacility(body);
 
@@ -111,13 +107,9 @@ export const facilityService = {
   ) => {
     const facilityList = facilitySchemaList.map((facility) => ({
       ...facility,
+      customValues: facility.customValues ?? {},
       commandCenter: {
         code: facility.commandCenter?.code ?? '',
-        isDbDeclared: facility.commandCenter.isDbDeclared,
-        isTransmissionCommitted:
-          facility.commandCenter?.isTransmissionCommitted,
-        hasInstalledTransmission:
-          facility.commandCenter?.hasInstalledTransmission,
       },
       fireSafetyApprovalStatus: facility.fireSafetyApprovalStatus ?? undefined,
     }));

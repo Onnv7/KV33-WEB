@@ -1,5 +1,7 @@
 'use client';
 
+import { FacilityLayoutStatus } from '../form/facility-layout-status';
+
 import { useState } from 'react';
 import { RotateCcw, Save } from 'lucide-react';
 
@@ -51,30 +53,24 @@ export function ManualCreateTab({
       });
       return;
     }
-    let customValues = undefined;
-    if (layout.data && customColumns.length > 0) {
-      const parsed = parseCustomDraft(layout.data, customDraftState);
-      if (parsed.error) {
-        warning({
-          title: 'Tạo cơ sở mới',
-          message: parsed.error,
-        });
-        return;
-      }
-      if (Object.keys(parsed.values).length > 0) {
-        customValues = parsed.values;
-      }
+    if (layout.loading || !layout.data || layout.error) return;
+    const parsed = parseCustomDraft(layout.data, customDraftState);
+    if (parsed.error) {
+      warning({
+        title: 'Tạo cơ sở mới',
+        message: parsed.error,
+      });
+      return;
     }
     try {
       await facilityService.createFacility(
         data,
         batchId,
         accountId,
-        customValues,
+        parsed.values,
       );
     } catch (error) {
-      // axiosAuth displays the error. Keep the form data for corrections.
-      console.error('Lỗi tạo cơ sở:', error);
+      console.error('Facility operation failed:', error);
       return;
     }
 
@@ -103,18 +99,11 @@ export function ManualCreateTab({
       className="space-y-6"
     >
       <FacilityFields model={model} />
-      {layout.error && (
-        <div className="flex items-center gap-3 text-sm text-red-600">
-          <span>Không tải được các cột tự thêm.</span>
-          <button
-            type="button"
-            onClick={layout.retry}
-            className="text-primary font-medium hover:underline"
-          >
-            Thử lại
-          </button>
-        </div>
-      )}
+      <FacilityLayoutStatus
+        loading={layout.loading}
+        unavailable={!layout.data || Boolean(layout.error)}
+        retry={layout.retry}
+      />
       {layout.data && customColumns.length > 0 && (
         <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
           <h3 className="text-foreground text-sm font-semibold">
@@ -128,7 +117,6 @@ export function ManualCreateTab({
           />
         </section>
       )}
-      {/* Actions */}
       <div className="border-border flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
         <button
           type="button"
@@ -141,7 +129,12 @@ export function ManualCreateTab({
 
         <button
           type="submit"
-          disabled={isSubmitting || layout.loading}
+          disabled={
+            isSubmitting ||
+            layout.loading ||
+            !layout.data ||
+            Boolean(layout.error)
+          }
           className="bg-primary hover:bg-primary-hover inline-flex h-10 items-center justify-center gap-2 rounded-lg px-5 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Save size={16} />

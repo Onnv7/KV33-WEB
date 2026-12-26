@@ -10,92 +10,13 @@ import {
   facilityStatusMap,
 } from '@/shared/constants/enum.constant';
 import {
-  EXPECTED_HEADERS,
   FIELD_LABELS,
   findEnumValue,
   readBoolean,
-  readNumber,
   readText,
   type ExcelFacilityDraft,
   type RawExcelRow,
 } from './excel-row';
-
-export function validateExcelHeaders(headerRow: unknown[]) {
-  if (headerRow.length < EXPECTED_HEADERS.length) {
-    throw new Error(
-      'File Excel không đúng cấu trúc mẫu. Vui lòng tải lại file mẫu.',
-    );
-  }
-
-  for (let index = 0; index < EXPECTED_HEADERS.length; index++) {
-    // Older templates use a different status column header.
-    const actual = readText(headerRow[index]).replace(
-      'Trạng thái hoạt động',
-      'Trạng thái cơ sở',
-    );
-    const expected = EXPECTED_HEADERS[index];
-
-    if (actual !== expected) {
-      throw new Error(
-        `Tiêu đề cột ${String.fromCharCode(65 + index)} không đúng. Mong đợi: "${expected}".`,
-      );
-    }
-  }
-}
-
-function validateIntegerField(value: unknown, field: string): string[] {
-  if (value === null || value === undefined || value === '') {
-    return [];
-  }
-
-  const number = readNumber(value);
-
-  if (!Number.isFinite(number)) {
-    return [`${FIELD_LABELS[field]} chỉ được nhập số.`];
-  }
-
-  if (!Number.isInteger(number)) {
-    return [`${FIELD_LABELS[field]} phải là số nguyên.`];
-  }
-
-  if (number < 0) {
-    return [`${FIELD_LABELS[field]} không được nhỏ hơn 0.`];
-  }
-
-  return [];
-}
-
-function validateDecimalField(value: unknown, field: string): string[] {
-  if (value === null || value === undefined || value === '') {
-    return [];
-  }
-
-  const number = readNumber(value);
-
-  if (!Number.isFinite(number)) {
-    return [`${FIELD_LABELS[field]} chỉ được nhập số.`];
-  }
-
-  if (number < 0) {
-    return [`${FIELD_LABELS[field]} không được nhỏ hơn 0.`];
-  }
-
-  return [];
-}
-
-function validateNumericFields(raw: RawExcelRow): string[] {
-  const errors: string[] = [];
-
-  errors.push(...validateIntegerField(raw.establishedYear, 'establishedYear'));
-
-  errors.push(...validateIntegerField(raw.numberOfFloors, 'numberOfFloors'));
-
-  errors.push(...validateDecimalField(raw.totalArea, 'totalArea'));
-
-  errors.push(...validateDecimalField(raw.volume, 'volume'));
-
-  return errors;
-}
 
 function validateCommandCenterCode(value: unknown): string[] {
   const text = readText(value);
@@ -111,17 +32,6 @@ function validateCommandCenterCode(value: unknown): string[] {
   return [];
 }
 
-function validateOptionalBoolean(value: unknown, field: string): string[] {
-  const text = readText(value);
-
-  if (!text) return [];
-
-  if (readBoolean(value) === undefined) {
-    return [`${FIELD_LABELS[field]} phải nhập Có hoặc Không.`];
-  }
-
-  return [];
-}
 export function validateExcelRow(
   raw: RawExcelRow,
   data: ExcelFacilityDraft,
@@ -142,31 +52,6 @@ export function validateExcelRow(
     );
   }
   messages.push(...validateCommandCenterCode(raw.commandCenterCode));
-
-  messages.push(
-    ...validateOptionalBoolean(raw.isDbDeclared, 'isDbDeclared'),
-    ...validateOptionalBoolean(
-      raw.isTransmissionCommitted,
-      'isTransmissionCommitted',
-    ),
-    ...validateOptionalBoolean(
-      raw.hasInstalledTransmission,
-      'hasInstalledTransmission',
-    ),
-  );
-  messages.push(...validateNumericFields(raw));
-
-  messages.push(
-    ...validateOptionalBoolean(raw.isDbDeclared, 'isDbDeclared'),
-    ...validateOptionalBoolean(
-      raw.isTransmissionCommitted,
-      'isTransmissionCommitted',
-    ),
-    ...validateOptionalBoolean(
-      raw.hasInstalledTransmission,
-      'hasInstalledTransmission',
-    ),
-  );
 
   if (!findEnumValue(ownerTypeMap, raw.ownerType)) {
     messages.push(
@@ -226,8 +111,8 @@ export function validateExcelRow(
   return [...new Set(messages)];
 }
 
-export function isValidFacilityDraft(
-  data: ExcelFacilityDraft,
-): data is ExcelFacilityDraft & FacilityFormSchema {
+export function isValidFacilityDraft<T extends ExcelFacilityDraft>(
+  data: T,
+): data is T & FacilityFormSchema {
   return facilitySchema.safeParse(data).success;
 }

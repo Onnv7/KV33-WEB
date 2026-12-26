@@ -29,22 +29,15 @@ export const FIELD_LABELS: Record<string, string> = {
   ownerType: 'Loại chủ sở hữu',
   pc07RecordCode: 'Mã hồ sơ PC07',
   'commandCenter.code': 'Mã trung tâm chỉ huy',
-  isDbDeclared: 'Đã khai báo CSDL trung tâm chỉ huy',
-  isTransmissionCommitted: 'Đã cam kết truyền tin',
-  hasInstalledTransmission: 'Đã lắp đặt thiết bị truyền tin',
   streetName: 'Tên đường',
   neighborhood: 'Khu phố',
   ward: 'Phường',
-  establishedYear: 'Năm thành lập',
   appendixII: 'Phụ lục II',
   appendixIII: 'Phụ lục III',
   appendixVII: 'Phụ lục VII',
   fireSafetyApprovalStatus: 'Tình trạng thẩm duyệt, nghiệm thu',
   field: 'Lĩnh vực hoạt động',
   industry: 'Ngành nghề hoạt động',
-  numberOfFloors: 'Số tầng',
-  totalArea: 'Tổng diện tích',
-  volume: 'Thể tích',
   facilityStatus: 'Trạng thái cơ sở',
 };
 
@@ -53,28 +46,17 @@ export const EXPECTED_HEADERS = [
   'Loại chủ sở hữu *',
   'Mã hồ sơ PC07 *',
   'Mã trung tâm chỉ huy (13 số) *',
-  'Đã khai báo CSDL trung tâm chỉ huy?',
-  'Đã cam kết truyền tin?',
-  'Đã lắp đặt thiết bị truyền tin?',
   'Tên đường *',
   'Khu phố *',
   'Phường *',
-  'Năm thành lập *',
   'Phụ lục II *',
   'Thuộc Phụ lục III? *',
   'Thuộc Phụ lục VII? *',
   'Tình trạng thẩm duyệt, nghiệm thu',
   'Lĩnh vực hoạt động *',
   'Ngành nghề hoạt động *',
-  'Số tầng *',
-  'Tổng diện tích (m²) *',
-  'Thể tích (m³) *',
   'Trạng thái cơ sở *',
 ];
-
-// ======================================================
-// HELPERS
-// ======================================================
 
 export function readText(value: unknown): string {
   if (value === null || value === undefined) {
@@ -82,27 +64,6 @@ export function readText(value: unknown): string {
   }
 
   return String(value).trim();
-}
-
-/** Parse numbers without stripping letters or other unexpected characters. */
-export function readNumber(value: unknown): number {
-  if (value === null || value === undefined || value === '') {
-    return Number.NaN;
-  }
-
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? value : Number.NaN;
-  }
-
-  const text = String(value).trim();
-
-  if (!/^-?\d+(?:[.,]\d+)?$/.test(text)) {
-    return Number.NaN;
-  }
-
-  const parsed = Number(text.replace(',', '.'));
-
-  return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
 
 export function readBoolean(value: unknown): boolean | undefined {
@@ -123,7 +84,6 @@ export function readBoolean(value: unknown): boolean | undefined {
   return undefined;
 }
 
-/** Resolve the enum value from its Excel display label. */
 export function findEnumValue<T extends string>(
   map: Record<T, string>,
   value: unknown,
@@ -137,32 +97,30 @@ export function findEnumValue<T extends string>(
   return keys.find((key) => key === text || map[key] === text);
 }
 
-export function mapExcelRowToObject(row: unknown[]): RawExcelRow {
-  return {
-    name: row[0],
-    ownerType: row[1],
-    pc07RecordCode: row[2],
+export const FIXED_FIELDS = [
+  'name',
+  'ownerType',
+  'pc07RecordCode',
+  'commandCenterCode',
+  'streetName',
+  'neighborhood',
+  'ward',
+  'appendixII',
+  'appendixIII',
+  'appendixVII',
+  'fireSafetyApprovalStatus',
+  'field',
+  'industry',
+  'facilityStatus',
+];
 
-    commandCenterCode: row[3],
-    isDbDeclared: row[4],
-    isTransmissionCommitted: row[5],
-    hasInstalledTransmission: row[6],
-
-    streetName: row[7],
-    neighborhood: row[8],
-    ward: row[9],
-    establishedYear: row[10],
-    appendixII: row[11],
-    appendixIII: row[12],
-    appendixVII: row[13],
-    fireSafetyApprovalStatus: row[14],
-    field: row[15],
-    industry: row[16],
-    numberOfFloors: row[17],
-    totalArea: row[18],
-    volume: row[19],
-    facilityStatus: row[20],
-  };
+export function mapExcelRowToObject(
+  row: unknown[],
+  headers: Map<string, number>,
+): RawExcelRow {
+  return Object.fromEntries(
+    FIXED_FIELDS.map((field) => [field, row[headers.get(field)!]]),
+  );
 }
 
 function getIndustryId(
@@ -187,10 +145,6 @@ function getIndustryId(
 
   return industry?.id ?? '';
 }
-
-// ======================================================
-// PARSE EXCEL ROW
-// ======================================================
 
 export function parseExcelRow(
   raw: RawExcelRow,
@@ -233,22 +187,14 @@ export function parseExcelRow(
     pc07RecordCode: readText(raw.pc07RecordCode),
     commandCenter: {
       code: readText(raw.commandCenterCode),
-      isDbDeclared: readBoolean(raw.isDbDeclared),
-      isTransmissionCommitted: readBoolean(raw.isTransmissionCommitted),
-      hasInstalledTransmission: readBoolean(raw.hasInstalledTransmission),
     },
     streetName: readText(raw.streetName),
     neighborhood: readText(raw.neighborhood),
     ward: readText(raw.ward),
-    establishedYear: readNumber(raw.establishedYear),
 
     fireSafetyApprovalStatus: appendixIII === true ? approvalStatus : undefined,
 
     facilityAppendixList: facilityAppendixList,
-
-    numberOfFloors: readNumber(raw.numberOfFloors),
-    totalArea: readNumber(raw.totalArea),
-    volume: readNumber(raw.volume),
 
     fieldId: readText(raw.field),
     industryId: getIndustryId(raw.field, raw.industry, industryGroups),

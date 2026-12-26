@@ -1,6 +1,7 @@
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import {
   matchCustomHeaders,
+  matchFixedHeaders,
   parseCustomCells,
   recomputeCustomDuplicates,
 } from './custom-columns';
@@ -12,10 +13,7 @@ import {
   parseExcelRow,
   type ExcelRow,
 } from '@/features/facility/import/excel-row';
-import {
-  validateExcelHeaders,
-  validateExcelRow,
-} from '@/features/facility/import/excel-validation';
+import { validateExcelRow } from '@/features/facility/import/excel-validation';
 export function readFacilityWorkbook(
   buffer: ArrayBuffer,
   industryGroups: Awaited<ReturnType<typeof industryApi.getIndustryList>>,
@@ -40,7 +38,6 @@ export function readFacilityWorkbook(
     throw new Error('Không thể đọc dữ liệu trong sheet danh sách cơ sở.');
   }
 
-  /** Read columns A–R by position and preserve raw numbers for validation. */
   const excelRows = XLSX.utils.sheet_to_json(worksheet, {
     header: 1,
     defval: '',
@@ -52,10 +49,14 @@ export function readFacilityWorkbook(
     throw new Error('Sheet danh sách cơ sở chưa có dữ liệu.');
   }
 
-  validateExcelHeaders(excelRows[0] ?? []);
-
-  const customHeaders = matchCustomHeaders(excelRows[0] ?? [], columns);
   const dataRows = excelRows.slice(1);
+  const fixedHeaders = matchFixedHeaders(excelRows[0] ?? []);
+  const customHeaders = matchCustomHeaders(
+    excelRows[0] ?? [],
+    columns,
+    dataRows,
+    fixedHeaders,
+  );
 
   const parsedRows: ExcelRow[] = [];
 
@@ -67,7 +68,7 @@ export function readFacilityWorkbook(
 
     if (isEmptyRow) return;
 
-    const raw = mapExcelRowToObject(cells);
+    const raw = mapExcelRowToObject(cells, fixedHeaders);
 
     const data = parseExcelRow(raw, industryGroups);
 

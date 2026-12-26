@@ -4,10 +4,8 @@ import DropList from '@/shared/ui/drop-list';
 
 import { FieldTitleForm } from '@/shared/ui/field-title-form';
 import { SectionTitleForm } from '@/shared/ui/section-title-form';
-import { CommandCenterSection } from '@/features/facility/components/form/command-center-section';
 import { FacilityClassificationSection } from '@/features/facility/components/form/facility-classification-section';
 import { FireSafetyApprovalSection } from '@/features/facility/components/form/fire-safety-approval-section';
-import { FacilityScaleSection } from '@/features/facility/components/form/facility-scale-section';
 import { inputClass } from '@/features/facility/components/form/facility-input-class';
 import type { FacilityFormModel } from '../../hooks/use-facility-form';
 import { FacilityInformationSection } from './facility-information-section';
@@ -35,12 +33,8 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
       <FacilityInformationSection model={model} />
       <div className="border-border border-t" />
 
-      <CommandCenterSection form={form} />
-
-      <div className="border-border border-t" />
-
       <SectionTitleForm
-        title="Địa chỉ và thông tin thành lập"
+        title="Địa chỉ cơ sở"
         description="Thông tin địa chỉ hành chính của cơ sở."
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -86,26 +80,10 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
               className="w-full"
             />
           </FieldTitleForm>
-
-          <FieldTitleForm
-            label="Năm thành lập"
-            required
-            error={errors.establishedYear?.message}
-          >
-            <input
-              type="number"
-              {...register('establishedYear', {
-                valueAsNumber: true,
-              })}
-              className={inputClass(!!errors.establishedYear)}
-              placeholder="Nhập năm thành lập"
-            />
-          </FieldTitleForm>
         </div>
       </SectionTitleForm>
 
       <div className="border-border border-t" />
-
 
       <FacilityClassificationSection
         form={form}
@@ -133,7 +111,6 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
                   shouldDirty: true,
                 });
 
-                // Clear the previous industry when the field changes.
                 if (editing)
                   setValue('industryId', '', {
                     shouldValidate: true,
@@ -181,13 +158,7 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
 
       <div className="border-border border-t" />
 
-      {/* ================================================= */}
-      {/* ================================================= */}
-
       <FireSafetyApprovalSection form={form} isAppendix3={isAppendix3} />
-
-      <div className="border-border border-t" />
-      <FacilityScaleSection form={form} />
     </>
   );
 }
