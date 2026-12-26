@@ -15,6 +15,15 @@ const ink = '#0f172a';
 const muted = '#64748b';
 const grid = '#e2e8f0';
 const number = (value: number) => value.toLocaleString('vi-VN');
+const millions = (value: number) =>
+  `${number(Math.round(value / 100_000) / 10)} tr`;
+
+function niceStep(max: number) {
+  const base = 10 ** Math.floor(Math.log10(Math.max(1, max / 4)));
+  return (
+    base * ([1, 2, 2.5, 5].find((factor) => factor * base * 4 >= max) ?? 10)
+  );
+}
 
 function shorten(label: string, length: number) {
   return label.length > length ? `${label.slice(0, length - 1)}…` : label;
@@ -71,8 +80,10 @@ export function ChartCanvas({
         : total(point),
     ),
   );
-  const left = kind === 'bar' ? Math.min(180, width * 0.34) : 35;
-  const right = kind === 'bar' ? 48 : 12;
+  const short = dataset.money ? millions : number;
+  const left =
+    kind === 'bar' ? Math.min(180, width * 0.34) : dataset.money ? 50 : 35;
+  const right = kind === 'bar' ? (dataset.money ? 88 : 48) : 12;
   const top = compact ? 12 : 28;
   const bottom = kind === 'bar' ? 10 : 32;
   const plotWidth = Math.max(1, width - left - right);
@@ -142,7 +153,9 @@ export function ChartCanvas({
   });
   const circumference = 2 * Math.PI * ring;
   const step = plotWidth / Math.max(1, points.length);
-  const tickStep = Math.max(1, Math.ceil(max / 4));
+  const tickStep = dataset.money
+    ? niceStep(max)
+    : Math.max(1, Math.ceil(max / 4));
   const axisMax = Math.max(1, tickStep * 4);
   return (
     <div
@@ -320,7 +333,7 @@ export function ChartCanvas({
                     fill={muted}
                     fontSize="10"
                   >
-                    {number(tickStep * i)}
+                    {short(tickStep * i)}
                   </text>
                 </g>
               );
@@ -353,7 +366,7 @@ export function ChartCanvas({
                         />
                       );
                     })}
-                    {!compact && points.length <= 31 && (
+                    {!compact && points.length <= 31 && total(point) > 0 && (
                       <text
                         x={left + step * (index + 0.5)}
                         y={y - 5}
@@ -361,7 +374,7 @@ export function ChartCanvas({
                         fill={ink}
                         fontSize="10"
                       >
-                        {number(total(point))}
+                        {short(total(point))}
                       </text>
                     )}
                   </g>

@@ -15,6 +15,8 @@ import {
   totalLabels,
 } from '../summary-labels';
 import type { DateRange, ReportSummary } from '../types/report.types';
+import { todayInVietnam } from '@/features/inspection/schedule-month';
+import { inspectionDatasets } from '../chart-datasets';
 import { ChartGrid } from './chart-grid';
 import { SummaryPanel } from './summary-chart';
 
@@ -106,7 +108,10 @@ export function SummaryResults({
         ))}
       </div>
       {view === 'chart' ? (
-        <ChartGrid data={data} range={range} />
+        <ChartGrid
+          range={range}
+          datasets={inspectionDatasets(data, range, todayInVietnam())}
+        />
       ) : (
         <SummaryTables data={data} />
       )}

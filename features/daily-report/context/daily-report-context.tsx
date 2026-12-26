@@ -1,0 +1,120 @@
+'use client';
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  type ReactNode,
+} from 'react';
+import Link from 'next/link';
+import { accountApi } from '@/features/account/account.api';
+import { useAuth } from '@/features/auth/context/use-auth';
+import { Role } from '@/shared/constants/enum.constant';
+import { RouteConstant } from '@/shared/constants/route.constant';
+import { useResource } from '@/shared/hooks/use-resource';
+import {
+  secondaryButton,
+  type OfficerResource,
+} from '../components/report-controls';
+import { WindowBar } from '../components/report-window';
+import { useReportWindow } from '../hooks/use-report-window';
+
+type DailyReportContextValue = {
+  accountId: string;
+  isAdmin: boolean;
+  canWrite: boolean;
+  canFilterOfficers: boolean;
+  windowClosed: boolean;
+  resourceKey: string;
+  refresh: () => void;
+  officers?: OfficerResource;
+};
+
+const DailyReportContext = createContext<DailyReportContextValue | null>(null);
+
+export function useDailyReport() {
+  const context = useContext(DailyReportContext);
+  if (!context) throw new Error('DailyReportProvider is missing');
+  return context;
+}
+
+export function DailyReportProvider({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth();
+  if (isLoading)
+    return (
+      <p role="status" className="text-sm">
+        Đang tải tài khoản…
+      </p>
+    );
+  const role = user?.role;
+  const isAdmin = role === Role.ADMIN;
+  const canWrite = isAdmin || role === Role.INSPECTION_OFFICER;
+  const canFilterOfficers =
+    isAdmin || role === Role.LEADER || role === Role.DEPUTY;
+  if (!user || (!canWrite && !canFilterOfficers))
+    return <p className="text-sm">Bạn không có quyền xem báo cáo ngày.</p>;
+  return (
+    <DailyReportState
+      key={`${user.accountId}:${role}`}
+      accountId={user.accountId}
+      isAdmin={isAdmin}
+      canWrite={canWrite}
+      canFilterOfficers={canFilterOfficers}
+    >
+      {children}
+    </DailyReportState>
+  );
+}
+
+function DailyReportState({
+  children,
+  accountId,
+  isAdmin,
+  canWrite,
+  canFilterOfficers,
+}: {
+  children: ReactNode;
+  accountId: string;
+  isAdmin: boolean;
+  canWrite: boolean;
+  canFilterOfficers: boolean;
+}) {
+  const [version, setVersion] = useState(0);
+  const refresh = useCallback(() => setVersion((current) => current + 1), []);
+  const resourceKey = `${accountId}:${version}`;
+  const windowResource = useReportWindow(resourceKey, refresh);
+  const officerResource = useResource(
+    canFilterOfficers ? `report-officers:${accountId}` : null,
+    accountApi.getOfficers,
+  );
+  const value = {
+    accountId,
+    isAdmin,
+    canWrite,
+    canFilterOfficers,
+    windowClosed: !isAdmin && windowResource.data?.isOpen === false,
+    resourceKey,
+    refresh,
+    officers: canFilterOfficers ? officerResource : undefined,
+  };
+  return (
+    <DailyReportContext.Provider value={value}>
+      <WindowBar
+        data={windowResource.data}
+        error={windowResource.error}
+        refresh={refresh}
+      >
+        {isAdmin && (
+          <Link
+            href={RouteConstant.dashboard.settings.dailyReport}
+            className={secondaryButton}
+          >
+            Cài đặt giờ nhập
+          </Link>
+        )}
+      </WindowBar>
+      {children}
+    </DailyReportContext.Provider>
+  );
+}

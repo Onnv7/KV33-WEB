@@ -69,6 +69,15 @@ const reportColumns: ColumnDef<Report>[] = [
     ),
   },
   {
+    id: 'penalty',
+    header: 'Xử phạt',
+    cell: (row) => (
+      <Badge tone={row.penalty ? 'red' : 'neutral'}>
+        {row.penalty ? 'Có' : 'Không'}
+      </Badge>
+    ),
+  },
+  {
     id: 'postponed',
     header: 'Dời lịch',
     cell: (row) => (
@@ -117,6 +126,7 @@ export function ReportList({
   windowClosed,
   onDetail,
   onEdit,
+  onPenalty,
   onDelete,
 }: {
   list: ReturnType<typeof useReportPage<Report, ReportFilter>>;
@@ -125,6 +135,7 @@ export function ReportList({
   windowClosed: boolean;
   onDetail: (row: Report) => void;
   onEdit: (row: Report) => void;
+  onPenalty: (row: Report) => void;
   onDelete: (row: Report) => void;
 }) {
   const { filters, changeFilters } = list;
@@ -137,9 +148,11 @@ export function ReportList({
       hideable: false,
       cell: (row) => (
         <div className="flex items-center gap-1.5">
-          {canWrite && (windowClosed || (!row.canEdit && !row.canDelete)) && (
-            <Badge>Đã khóa</Badge>
-          )}
+          {canWrite &&
+            (windowClosed ||
+              (!row.canEdit && !row.canDelete && !row.canPenalize)) && (
+              <Badge>Đã khóa</Badge>
+            )}
           <button
             type="button"
             className={secondaryButton}
@@ -156,6 +169,15 @@ export function ReportList({
               onClick={() => onEdit(row)}
             >
               <Pencil size={14} aria-hidden /> Sửa
+            </button>
+          )}
+          {canWrite && !windowClosed && row.canPenalize && (
+            <button
+              type="button"
+              className={secondaryButton}
+              onClick={() => onPenalty(row)}
+            >
+              {row.penalty ? 'Sửa xử phạt' : 'Xử phạt'}
             </button>
           )}
           {canWrite && !windowClosed && row.canDelete && (

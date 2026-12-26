@@ -20,4 +20,7 @@ export type ChartDataset = {
   series: ChartSeries[];
   points: ChartPoint[];
   grouping?: ChartGrouping;
+  regroup?: (grouping: ChartGrouping) => ChartDataset;
+  headline?: string;
+  money?: boolean;
 };

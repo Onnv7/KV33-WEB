@@ -3,6 +3,7 @@ import type {
   FacilityStatus,
   OwnerType,
 } from '@/shared/constants/enum.constant';
+import type { PenaltyFields, ReportPenalty } from './penalty.types';
 import type { LastUpdate } from '@/shared/types/last-update';
 
 type ReportFacility = {
@@ -36,6 +37,7 @@ export type ReportFields = {
   coordinatingAgencyIds: string[];
   guidelineCount: number;
   note: string;
+  penalty?: PenaltyFields;
 };
 
 export type Report = PendingReport & {
@@ -48,6 +50,8 @@ export type Report = PendingReport & {
   guidelineCount: number | null;
   note: string | null;
   hasPenalty: boolean;
+  penalty: ReportPenalty | null;
+  canPenalize: boolean;
   canEdit: boolean;
   canDelete: boolean;
   lastUpdate?: LastUpdate;
@@ -78,7 +82,7 @@ export type DateRange = { from: string; to: string };
 export type SummaryFilter = DateRange & { officerId?: string };
 export type PendingFilter = { officerId?: string; keyword?: string };
 export type ReportFilter = SummaryFilter &
-  PendingFilter & { onlyLate?: boolean };
+  PendingFilter & { onlyLate?: boolean; withoutPenalty?: boolean };
 export type Pagination = { page: number; pageSize: number };
 export type ReportPage<T> = Pagination & {
   items: T[];

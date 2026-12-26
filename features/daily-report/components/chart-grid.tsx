@@ -1,37 +1,21 @@
 import { useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
-import { todayInVietnam } from '@/features/inspection/schedule-month';
-import {
-  categoryDatasets,
-  defaultGrouping,
-  mergeSeries,
-  pointTotal,
-  trendDataset,
-} from '../chart-datasets';
-import type { DateRange, ReportSummary } from '../types/report.types';
+import { mergeSeries, pointTotal } from '../chart-datasets';
+import type { DateRange } from '../types/report.types';
+import type { ChartDataset } from '../types/chart.types';
 import { percent } from '../summary-charts';
 import { ChartCanvas } from './chart-canvas';
 import { ChartDialog } from './chart-dialog';
 
 export function ChartGrid({
-  data,
   range,
+  datasets,
 }: {
-  data: ReportSummary;
   range: DateRange;
+  datasets: ChartDataset[];
 }) {
   const [opened, setOpened] = useState<string | null>(null);
   const cards = useRef<Record<string, HTMLButtonElement | null>>({});
-  const today = todayInVietnam();
-  const datasets = [
-    trendDataset(
-      data,
-      range,
-      today,
-      defaultGrouping(range.from, range.to, today),
-    ),
-    ...categoryDatasets(data),
-  ];
   const overview = datasets.map(mergeSeries);
   const selected = datasets.find((dataset) => dataset.id === opened);
   const hidden = new Set<string>();
@@ -49,13 +33,12 @@ export function ChartGrid({
             0,
           );
           const first = sorted[0];
-          const days = data.byDay.filter((day) => day.visits > 0).length;
+          const top = first ? pointTotal(first, hidden, dataset.series) : 0;
           const figure =
-            index === 0
-              ? `${data.visits.toLocaleString('vi-VN')} lượt · ${days ? (data.visits / days).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : 0} lượt/ngày có kiểm tra`
-              : first && total > 0
-                ? `${first.fullLabel} · ${dataset.id.includes('agenc') ? pointTotal(first, hidden, dataset.series).toLocaleString('vi-VN') : `${percent(pointTotal(first, hidden, dataset.series), total)}%`}`
-                : 'Chưa có số liệu';
+            dataset.headline ??
+            (total > 0
+              ? `${first.fullLabel} · ${dataset.kinds.includes('donut') ? `${percent(top, total)}%` : top.toLocaleString('vi-VN')}`
+              : 'Chưa có số liệu');
           return (
             <button
               key={dataset.id}
@@ -97,9 +80,7 @@ export function ChartGrid({
         <ChartDialog
           key={selected.id}
           dataset={selected}
-          data={data}
           range={range}
-          today={today}
           onClose={() => {
             const id = selected.id;
             setOpened(null);

@@ -23,7 +23,7 @@ export function WindowBar({
     ? reportDate(knownTime.toISOString()).slice(0, 5)
     : '';
   return (
-    <div className="border-border bg-card flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2">
+    <div className="border-border bg-card flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1">
       {error ? (
         <LoadError retry={refresh}>Không tải được giờ nhập báo cáo.</LoadError>
       ) : (

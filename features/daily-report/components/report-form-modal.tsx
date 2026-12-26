@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ChevronDown, Plus } from 'lucide-react';
 import {
   FacilityStatus,
   facilityStatusMap,
@@ -7,6 +8,7 @@ import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { Modal } from '@/shared/ui/modal';
 import { reportDate } from '../date-ranges';
 import { useReportAction } from '../hooks/use-report-action';
+import { parsePenalty, penaltyDraft } from '../penalty-values';
 import { reportText } from '../report-values';
 import { reportService } from '../report.service';
 import {
@@ -16,6 +18,7 @@ import {
 } from '../types/report.types';
 import { primaryButton, secondaryButton } from './report-controls';
 import { ReportFormFields, type ReportDraft } from './report-form-fields';
+import { PenaltyFormFields } from './penalty-fields';
 
 type Confirmation =
   { kind: 'postpone' } | { kind: 'status'; fields: ReportFields };
@@ -33,6 +36,10 @@ export function ReportFormModal({
 }) {
   const report = 'reportedOn' in row ? row : undefined;
   const [postponing, setPostponing] = useState(false);
+  const [penaltyExpanded, setPenaltyExpanded] = useState(
+    Boolean(report?.penalty),
+  );
+  const [penalty, setPenalty] = useState(() => penaltyDraft(report?.penalty));
   const [fields, setFields] = useState<ReportDraft>({
     facilityStatus: report?.facilityStatus ?? FacilityStatus.ACTIVE,
     insuranceRequired: report
@@ -88,6 +95,14 @@ export function ReportFormModal({
       guidelineCount,
       note: fields.note.trim(),
     };
+    if (penaltyExpanded && (!report?.penalty || report.canPenalize)) {
+      const parsed = parsePenalty(penalty);
+      if ('error' in parsed) {
+        setError(parsed.error);
+        return;
+      }
+      values.penalty = parsed.fields;
+    }
     if (values.facilityStatus === FacilityStatus.ACTIVE) save(values);
     else setConfirmation({ kind: 'status', fields: values });
   }
@@ -174,12 +189,45 @@ export function ReportFormModal({
             </div>
           )}
           {!postponing && (
-            <ReportFormFields
-              fields={fields}
-              update={update}
-              inAppendix7={row.facility.inAppendix7}
-              savedAgencies={report?.coordinatingAgencies}
-            />
+            <>
+              <ReportFormFields
+                fields={fields}
+                update={update}
+                inAppendix7={row.facility.inAppendix7}
+                savedAgencies={report?.coordinatingAgencies}
+              />
+              <button
+                type="button"
+                className={secondaryButton}
+                aria-expanded={penaltyExpanded}
+                onClick={() => setPenaltyExpanded(true)}
+              >
+                {penaltyExpanded ? (
+                  <ChevronDown size={16} aria-hidden />
+                ) : (
+                  <Plus size={16} aria-hidden />
+                )}{' '}
+                Xử phạt
+              </button>
+              {penaltyExpanded && (
+                <div className="border-border space-y-3 rounded-lg border p-3">
+                  <fieldset
+                    disabled={Boolean(report?.penalty && !report.canPenalize)}
+                  >
+                    <PenaltyFormFields draft={penalty} onChange={setPenalty} />
+                  </fieldset>
+                  {!report?.penalty && (
+                    <button
+                      type="button"
+                      className={secondaryButton}
+                      onClick={() => setPenaltyExpanded(false)}
+                    >
+                      Bỏ xử phạt
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </fieldset>
         {disabled && (

@@ -8,12 +8,7 @@ import {
 } from 'lucide-react';
 import { Modal } from '@/shared/ui/modal';
 import { useToast } from '@/shared/toast/use-toast';
-import {
-  mergeSeries,
-  pointTotal,
-  sortPoints,
-  trendDataset,
-} from '../chart-datasets';
+import { mergeSeries, pointTotal, sortPoints } from '../chart-datasets';
 import { downloadChartImage } from '../chart-image';
 import type {
   ChartDataset,
@@ -21,7 +16,7 @@ import type {
   ChartKind,
   ChartSort,
 } from '../types/chart.types';
-import type { DateRange, ReportSummary } from '../types/report.types';
+import type { DateRange } from '../types/report.types';
 import { percent } from '../summary-charts';
 import { ChartCanvas } from './chart-canvas';
 
@@ -35,15 +30,11 @@ const button =
   'rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-blue-500';
 export function ChartDialog({
   dataset: initial,
-  data,
   range,
-  today,
   onClose,
 }: {
   dataset: ChartDataset;
-  data: ReportSummary;
   range: DateRange;
-  today: string;
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<ChartKind>(
@@ -59,9 +50,7 @@ export function ChartDialog({
   const [exporting, setExporting] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const toast = useToast();
-  const detailed = initial.grouping
-    ? trendDataset(data, range, today, grouping)
-    : initial;
+  const detailed = initial.regroup?.(grouping) ?? initial;
   const dataset = split ? detailed : mergeSeries(detailed);
   const total = (point: (typeof dataset.points)[number]) =>
     pointTotal(point, hidden, dataset.series);

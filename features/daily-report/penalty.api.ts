@@ -1,0 +1,37 @@
+import { ApiPath } from '@/shared/api/api-path.constant';
+import { axiosAuth } from '@/shared/api/axios-auth';
+import type { ApiResponse } from '@/shared/types/api-response.types';
+import type {
+  Penalty,
+  PenaltyFields,
+  PenaltyFilter,
+  PenaltySummary,
+  PenaltySummaryFilter,
+} from './types/penalty.types';
+import type { Pagination, ReportPage } from './types/report.types';
+
+const penaltyPath = (inspectionId: string) =>
+  `${ApiPath.PENALTY}/${encodeURIComponent(inspectionId)}`;
+
+export const penaltyApi = {
+  async list(query: PenaltyFilter & Pagination) {
+    const { data } = await axiosAuth.get<ApiResponse<ReportPage<Penalty>>>(
+      ApiPath.PENALTY,
+      { params: { ...query, keyword: query.keyword || undefined } },
+    );
+    return data.data;
+  },
+  async summary({ from, to, officerId }: PenaltySummaryFilter) {
+    const { data } = await axiosAuth.get<ApiResponse<PenaltySummary>>(
+      `${ApiPath.PENALTY}/summary`,
+      { params: { from, to, officerId } },
+    );
+    return data.data;
+  },
+  async save(inspectionId: string, fields: PenaltyFields) {
+    await axiosAuth.put<ApiResponse>(penaltyPath(inspectionId), fields);
+  },
+  async remove(inspectionId: string) {
+    await axiosAuth.delete<ApiResponse>(penaltyPath(inspectionId));
+  },
+};

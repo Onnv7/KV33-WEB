@@ -18,6 +18,7 @@ import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Modal } from '@/shared/ui/modal';
 import { reportDate, vietnamTime } from '../date-ranges';
+import { fineText } from '../penalty-values';
 import { agencyNames, reportText, yesNo } from '../report-values';
 import type { Report } from '../types/report.types';
 
@@ -160,6 +161,22 @@ export function ReportDetail({
           </DetailRow>
           <DetailRow label="Ghi chú">{reportText(row.note)}</DetailRow>
         </DetailSection>
+        {row.penalty && (
+          <DetailSection title="Xử phạt">
+            <DetailRow label="Số tồn tại, thiếu sót được kiến nghị khắc phục">
+              {row.penalty.shortcomingCount}
+            </DetailRow>
+            <DetailRow label="Số hành vi vi phạm">
+              {row.penalty.violationCount}
+            </DetailRow>
+            <DetailRow label="Số tiền phạt">
+              {fineText(row.penalty.fineMillions)}
+            </DetailRow>
+            <DetailRow label="Ngày báo cáo xử phạt">
+              {reportDate(row.penalty.reportedOn)}
+            </DetailRow>
+          </DetailSection>
+        )}
         {user?.role === Role.ADMIN && row.lastUpdate && (
           <p className="text-muted-foreground text-xs">
             Cập nhật lần cuối · <LastUpdateInfo value={row.lastUpdate} inline />

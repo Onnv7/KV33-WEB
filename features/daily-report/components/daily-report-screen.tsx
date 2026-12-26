@@ -1,15 +1,9 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import Link from 'next/link';
-import { accountApi } from '@/features/account/account.api';
-import { useAuth } from '@/features/auth/context/use-auth';
-import { Role } from '@/shared/constants/enum.constant';
-import { RouteConstant } from '@/shared/constants/route.constant';
-import { useResource } from '@/shared/hooks/use-resource';
+import { useState } from 'react';
+import { useDailyReport } from '../context/daily-report-context';
 import { dateRange } from '../date-ranges';
 import { useReportPage } from '../hooks/use-report-page';
-import { useReportWindow } from '../hooks/use-report-window';
 import { reportService } from '../report.service';
 import type {
   PendingFilter,
@@ -19,12 +13,12 @@ import type {
 } from '../types/report.types';
 import { PendingList } from './pending-list';
 import { ReportConfirmation, type ReportRemoval } from './report-confirmation';
-import { secondaryButton, validRange } from './report-controls';
+import { validRange } from './report-controls';
 import { ReportDetail } from './report-detail';
 import { ReportFormModal } from './report-form-modal';
 import { ReportList } from './report-list';
 import { ReportSummary } from './report-summary';
-import { WindowBar } from './report-window';
+import { PenaltyFormModal } from './penalty-form-modal';
 
 const tabs = {
   pending: 'Chưa báo cáo',
@@ -36,52 +30,20 @@ const tabOrder = Object.keys(tabs) as Tab[];
 type Dialog =
   | { kind: 'report'; row: PendingReport | Report }
   | { kind: 'detail'; row: Report }
+  | { kind: 'penalty'; row: Report }
   | ReportRemoval;
 
 export default function DailyReportScreen() {
-  const { user, isLoading } = useAuth();
-  if (isLoading)
-    return (
-      <p role="status" className="text-sm">
-        Đang tải tài khoản…
-      </p>
-    );
-  const role = user?.role;
-  const isAdmin = role === Role.ADMIN;
-  const canWrite = isAdmin || role === Role.INSPECTION_OFFICER;
-  const canFilterOfficers =
-    isAdmin || role === Role.LEADER || role === Role.DEPUTY;
-  if (!user || (!canWrite && !canFilterOfficers)) {
-    return <p className="text-sm">Bạn không có quyền xem báo cáo ngày.</p>;
-  }
-  return (
-    <DailyReport
-      key={`${user.accountId}:${role}`}
-      accountId={user.accountId}
-      isAdmin={isAdmin}
-      canWrite={canWrite}
-      canFilterOfficers={canFilterOfficers}
-    />
-  );
-}
-
-function DailyReport({
-  accountId,
-  isAdmin,
-  canWrite,
-  canFilterOfficers,
-}: {
-  accountId: string;
-  isAdmin: boolean;
-  canWrite: boolean;
-  canFilterOfficers: boolean;
-}) {
+  const {
+    isAdmin,
+    canWrite,
+    windowClosed,
+    resourceKey: key,
+    refresh,
+    officers,
+  } = useDailyReport();
   const [activeTab, setActiveTab] = useState<Tab>('pending');
-  const [version, setVersion] = useState(0);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const refresh = useCallback(() => setVersion((current) => current + 1), []);
-  const key = `${accountId}:${version}`;
-  const windowResource = useReportWindow(key, refresh);
   const pending = useReportPage<PendingReport, PendingFilter>(
     key,
     () => ({}),
@@ -93,17 +55,11 @@ function DailyReport({
     reportService.list,
     validRange,
   );
-  const officerResource = useResource(
-    canFilterOfficers ? `report-officers:${accountId}` : null,
-    accountApi.getOfficers,
-  );
-  const officers = canFilterOfficers ? officerResource : undefined;
   const close = () => setDialog(null);
   const saved = () => {
     close();
     refresh();
   };
-  const windowClosed = !isAdmin && windowResource.data?.isOpen === false;
 
   return (
     <section
@@ -113,20 +69,6 @@ function DailyReport({
           : 'flex h-full min-w-0 flex-col gap-3 [&>*]:shrink-0'
       }
     >
-      <WindowBar
-        data={windowResource.data}
-        error={windowResource.error}
-        refresh={refresh}
-      >
-        {isAdmin && (
-          <Link
-            href={RouteConstant.dashboard.settings.dailyReport}
-            className={secondaryButton}
-          >
-            Cài đặt giờ nhập
-          </Link>
-        )}
-      </WindowBar>
       <div
         role="tablist"
         aria-label="Báo cáo ngày"
@@ -198,6 +140,7 @@ function DailyReport({
           windowClosed={windowClosed}
           onDetail={(row) => setDialog({ kind: 'detail', row })}
           onEdit={(row) => setDialog({ kind: 'report', row })}
+          onPenalty={(row) => setDialog({ kind: 'penalty', row })}
           onDelete={(row) => setDialog({ kind: 'delete', row })}
         />
       </div>
@@ -216,6 +159,22 @@ function DailyReport({
         <ReportFormModal
           row={dialog.row}
           disabled={windowClosed}
+          onClose={close}
+          onSaved={saved}
+        />
+      )}
+      {dialog?.kind === 'penalty' && canWrite && (
+        <PenaltyFormModal
+          target={{
+            inspectionId: dialog.row.id,
+            facilityName: dialog.row.facility.name,
+            address: dialog.row.facility.address,
+            ownerType: dialog.row.facility.ownerType,
+            officerName: dialog.row.officerName,
+            inspectionReportedOn: dialog.row.reportedOn,
+            penalty: dialog.row.penalty,
+          }}
+          disabled={windowClosed || !dialog.row.canPenalize}
           onClose={close}
           onSaved={saved}
         />

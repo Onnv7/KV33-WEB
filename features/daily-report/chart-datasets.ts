@@ -59,105 +59,80 @@ export function defaultGrouping(
   return dayCount <= 62 ? 'day' : 'month';
 }
 
-export function trendDataset(
+function periodEnd(time: number, grouping: ChartGrouping) {
+  const day = new Date(time);
+  if (grouping === 'day') return time;
+  if (grouping === 'week')
+    return time + ((7 - day.getUTCDay()) % 7) * dayMilliseconds;
+  return Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 0);
+}
+
+function periodLabels(first: string, last: string, grouping: ChartGrouping) {
+  if (grouping === 'day')
+    return { label: dateLabel(first), fullLabel: fullDateLabel(first) };
+  if (grouping === 'week')
+    return {
+      label: dateLabel(first),
+      fullLabel: `${dateLabel(first)} - ${fullDateLabel(last)}`,
+    };
+  const label = `${first.slice(5, 7)}/${first.slice(0, 4)}`;
+  return { label, fullLabel: `Tháng ${label}` };
+}
+
+export function timePoints<T extends { day: string }>(
+  rows: T[],
+  range: DateRange,
+  today: string,
+  grouping: ChartGrouping,
+  valuesOf: (row: T) => number[],
+  seriesCount: number,
+): ChartPoint[] {
+  const source = new Map(rows.map((row) => [row.day, valuesOf(row)]));
+  const endTime = utcTime(rangeEnd(range, today));
+  const points: ChartPoint[] = [];
+  let time = utcTime(range.from);
+  while (time <= endTime) {
+    const lastTime = Math.min(periodEnd(time, grouping), endTime);
+    const first = dateString(time);
+    const values = Array<number>(seriesCount).fill(0);
+    for (; time <= lastTime; time += dayMilliseconds)
+      source
+        .get(dateString(time))
+        ?.forEach((value, index) => (values[index] += value));
+    points.push({
+      id: first,
+      ...periodLabels(first, dateString(lastTime), grouping),
+      values,
+    });
+  }
+  return points;
+}
+
+function trendDataset(
   data: ReportSummary,
   range: DateRange,
   today: string,
   grouping: ChartGrouping,
 ): ChartDataset {
-  const end = rangeEnd(range, today);
-  const points: ChartPoint[] = [];
-  const source = new Map(data.byDay.map((item) => [item.day, item]));
-  const startTime = utcTime(range.from);
-  const endTime = utcTime(end);
-
-  if (startTime <= endTime) {
-    if (grouping === 'day') {
-      for (let time = startTime; time <= endTime; time += dayMilliseconds) {
-        const day = dateString(time);
-        const item = source.get(day);
-        const visits = item?.visits ?? 0;
-        const late = item?.late ?? 0;
-        points.push({
-          id: day,
-          label: dateLabel(day),
-          fullLabel: fullDateLabel(day),
-          values: [visits - late, late],
-        });
-      }
-    } else if (grouping === 'week') {
-      let time = startTime;
-      while (time <= endTime) {
-        const firstDay = dateString(time);
-        const daysUntilSunday = (7 - new Date(time).getUTCDay()) % 7;
-        const weekEndTime = Math.min(
-          time + daysUntilSunday * dayMilliseconds,
-          endTime,
-        );
-        const lastDay = dateString(weekEndTime);
-        let visits = 0;
-        let late = 0;
-        for (
-          let dayTime = time;
-          dayTime <= weekEndTime;
-          dayTime += dayMilliseconds
-        ) {
-          const item = source.get(dateString(dayTime));
-          visits += item?.visits ?? 0;
-          late += item?.late ?? 0;
-        }
-        points.push({
-          id: firstDay,
-          label: dateLabel(firstDay),
-          fullLabel: `${dateLabel(firstDay)} - ${fullDateLabel(lastDay)}`,
-          values: [visits - late, late],
-        });
-        time = weekEndTime + dayMilliseconds;
-      }
-    } else {
-      let time = startTime;
-      while (time <= endTime) {
-        const day = dateString(time);
-        const month = day.slice(0, 7);
-        const monthStart = utcTime(`${month}-01`);
-        const nextMonthStart = Date.UTC(
-          Number(month.slice(0, 4)),
-          Number(month.slice(5, 7)),
-          1,
-        );
-        const monthEnd = nextMonthStart - dayMilliseconds;
-        const firstDay = dateString(Math.max(startTime, monthStart));
-        const lastDay = dateString(Math.min(endTime, monthEnd));
-        let visits = 0;
-        let late = 0;
-        for (
-          let dayTime = utcTime(firstDay);
-          dayTime <= utcTime(lastDay);
-          dayTime += dayMilliseconds
-        ) {
-          const item = source.get(dateString(dayTime));
-          visits += item?.visits ?? 0;
-          late += item?.late ?? 0;
-        }
-        points.push({
-          id: month,
-          label: `${month.slice(5, 7)}/${month.slice(0, 4)}`,
-          fullLabel: `Tháng ${month.slice(5, 7)}/${month.slice(0, 4)}`,
-          values: [visits - late, late],
-        });
-        time = nextMonthStart;
-      }
-    }
-  }
-
+  const activeDays = data.byDay.filter((day) => day.visits > 0).length;
+  const average = activeDays ? data.visits / activeDays : 0;
   return {
     id: 'trend',
+    headline: `${data.visits.toLocaleString('vi-VN')} lượt · ${average.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} lượt/ngày có kiểm tra`,
     title: 'Lượt kiểm tra theo thời gian',
     note: 'Chỉ tính lịch đã có báo cáo; lịch dời hoặc chưa báo cáo không tính là đã kiểm tra.',
     kinds: ['column', 'area'],
     grouping,
     series: visitSeries,
-    points,
+    points: timePoints(
+      data.byDay,
+      range,
+      today,
+      grouping,
+      ({ visits, late }) => [visits - late, late],
+      visitSeries.length,
+    ),
+    regroup: (next) => trendDataset(data, range, today, next),
   };
 }
 
@@ -220,7 +195,19 @@ const statusColors: Record<string, string> = {
   DISSOLVED: '#64748b',
 };
 
-export function categoryDatasets(data: ReportSummary): ChartDataset[] {
+export function inspectionDatasets(
+  data: ReportSummary,
+  range: DateRange,
+  today: string,
+) {
+  const grouping = defaultGrouping(range.from, range.to, today);
+  return [
+    trendDataset(data, range, today, grouping),
+    ...categoryDatasets(data),
+  ];
+}
+
+function categoryDatasets(data: ReportSummary): ChartDataset[] {
   const officerPoints = data.officers.map(
     ({ officerId, officerName, visits, late }) => ({
       id: officerId,
