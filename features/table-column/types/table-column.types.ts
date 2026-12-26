@@ -3,10 +3,20 @@ export type ManagedTable = 'facility' | 'report' | 'penalty';
 export type ColumnType =
   | 'TEXT'
   | 'LONG_TEXT'
+  | 'PHONE'
+  | 'EMAIL'
+  | 'URL'
+  | 'INTEGER'
   | 'NUMBER'
+  | 'MONEY'
+  | 'PERCENT'
   | 'DATE'
-  | 'BOOLEAN'
+  | 'TIME'
+  | 'DATETIME'
+  | 'ENUM'
   | 'SELECT'
+  | 'MULTI_DROPLIST'
+  | 'BOOLEAN'
   | 'MULTI_SELECT';
 
 export type ColumnOption = { id: string; label: string; hidden: boolean };

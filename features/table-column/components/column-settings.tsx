@@ -14,7 +14,8 @@ import type {
   ManagedTable,
   ManagedTableColumn,
 } from '../types/table-column.types';
-import { ColumnFormModal, columnTypeLabels } from './column-form-modal';
+import { columnTypeInfo } from '../column-types';
+import { ColumnFormModal } from './column-form-modal';
 
 const tableLabels: Record<ManagedTable, string> = {
   facility: 'Cơ sở',
@@ -184,7 +185,7 @@ function ColumnList({
                     </Badge>
                     {!column.builtin && column.type && (
                       <Badge tone="neutral">
-                        {columnTypeLabels[column.type]}
+                        {columnTypeInfo[column.type].label}
                       </Badge>
                     )}
                     {column.required && <Badge tone="amber">Bắt buộc</Badge>}

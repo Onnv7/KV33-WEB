@@ -1,7 +1,5 @@
-import {
-  customValueText,
-  editableColumns,
-} from '@/features/table-column/custom-values';
+import { editableColumns } from '@/features/table-column/custom-values';
+import { CustomValueView } from '@/features/table-column/components/custom-value';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import type { ReactNode } from 'react';
@@ -80,7 +78,10 @@ function PenaltyCustomRows({
   if (columns.length === 0) return null;
   return columns.map((column) => (
     <DetailRow key={column.id} label={column.label}>
-      {customValueText(column, penalty.customValues?.[column.id]) || '—'}
+      <CustomValueView
+        column={column}
+        value={penalty.customValues?.[column.id]}
+      />
     </DetailRow>
   ));
 }
@@ -187,7 +188,10 @@ export function ReportDetail({
           <DetailRow label="Ghi chú">{reportText(row.note)}</DetailRow>
           {reportCustomColumns.map((column) => (
             <DetailRow key={column.id} label={column.label}>
-              {customValueText(column, row.customValues?.[column.id]) || '—'}
+              <CustomValueView
+                column={column}
+                value={row.customValues?.[column.id]}
+              />
             </DetailRow>
           ))}
         </DetailSection>

@@ -1,4 +1,6 @@
+import { isMultiple, isNumeric } from './column-types';
 import type {
+  ColumnType,
   CustomValue,
   CustomValueChanges,
   CustomValues,
@@ -7,6 +9,8 @@ import type {
 
 export type CustomDraft = Record<string, string | string[]>;
 
+const PHONE_PATTERN = /^\+?\d(?:[ .-]?\d){7,14}$/;
+const EMAIL_PATTERN = /^[^\s@]{1,64}@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const NUMBER_PATTERN = /^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$/;
 
@@ -14,30 +18,42 @@ export function editableColumns(columns: TableColumn[]): TableColumn[] {
   return columns.filter((column) => !column.builtin && !column.hidden);
 }
 
+function dayText(value: string) {
+  const match = DATE_PATTERN.exec(value);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+}
+
 export function customValueText(
   column: TableColumn,
   value: CustomValue | undefined,
 ): string {
-  if (value === undefined) return '';
+  if (value === undefined) return column.type === 'BOOLEAN' ? 'Không' : '';
 
   switch (column.type) {
+    case 'INTEGER':
     case 'NUMBER':
-      return typeof value === 'number'
-        ? value.toLocaleString('vi-VN', { maximumFractionDigits: 10 })
-        : String(value);
-    case 'DATE': {
-      const text = String(value);
-      const match = DATE_PATTERN.exec(text);
-      if (!match) return text;
-      const [, year, month, day] = match;
-      return `${day}/${month}/${year}`;
+    case 'MONEY':
+    case 'PERCENT': {
+      const text = value.toLocaleString('vi-VN', {
+        maximumFractionDigits: 10,
+      });
+      if (column.type === 'MONEY') return `${text} đ`;
+      return column.type === 'PERCENT' ? `${text}%` : text;
+    }
+    case 'DATE':
+      return dayText(String(value));
+    case 'DATETIME': {
+      const [day, time] = String(value).split('T');
+      return `${dayText(day)} ${time ?? ''}`.trim();
     }
     case 'BOOLEAN':
       return value ? 'Có' : 'Không';
+    case 'ENUM':
     case 'SELECT': {
       const option = column.options.find((item) => item.id === value);
       return option ? option.label : '';
     }
+    case 'MULTI_DROPLIST':
     case 'MULTI_SELECT': {
       if (!Array.isArray(value)) return '';
       const labels: string[] = [];
@@ -61,7 +77,7 @@ export function customDraft(
   for (const column of editableColumns(columns)) {
     const value = values?.[column.id];
 
-    if (column.type === 'MULTI_SELECT') {
+    if (isMultiple(column.type)) {
       draft[column.id] = Array.isArray(value) ? value : [];
       continue;
     }
@@ -76,7 +92,7 @@ export function customDraft(
       continue;
     }
 
-    if (column.type === 'NUMBER') {
+    if (isNumeric(column.type)) {
       draft[column.id] = value.toLocaleString('vi-VN', {
         useGrouping: false,
         maximumFractionDigits: 20,
@@ -97,6 +113,29 @@ function parseVietnameseNumber(raw: string): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function numberProblem(type: ColumnType | null, value: number) {
+  if (type === 'INTEGER' && !Number.isInteger(value))
+    return 'chỉ nhập số nguyên';
+  if (type === 'MONEY' && (!Number.isInteger(value) || value < 0))
+    return 'nhập số tiền tròn đồng, không âm';
+  if (type === 'PERCENT' && (value < 0 || value > 100))
+    return 'nhập từ 0 đến 100';
+  return Math.abs(value) > 1e15 ? 'số quá lớn' : '';
+}
+
+function textProblem(type: ColumnType | null, value: string) {
+  if (type === 'PHONE' && !PHONE_PATTERN.test(value))
+    return 'số điện thoại không hợp lệ';
+  if (type === 'EMAIL' && !EMAIL_PATTERN.test(value))
+    return 'email không hợp lệ';
+  if (
+    type === 'URL' &&
+    !(/^https?:\/\/\S+$/i.test(value) && URL.canParse(value))
+  )
+    return 'liên kết phải bắt đầu bằng http:// hoặc https://';
+  return '';
+}
+
 export function parseCustomDraft(
   columns: TableColumn[],
   draft: CustomDraft,
@@ -106,7 +145,7 @@ export function parseCustomDraft(
   for (const column of editableColumns(columns)) {
     const raw = draft[column.id];
 
-    if (column.type === 'MULTI_SELECT') {
+    if (isMultiple(column.type)) {
       const selected = Array.isArray(raw) ? raw.filter(Boolean) : [];
       if (selected.length === 0) {
         if (column.required) {
@@ -116,6 +155,11 @@ export function parseCustomDraft(
       } else {
         values[column.id] = selected;
       }
+      continue;
+    }
+
+    if (column.type === 'BOOLEAN') {
+      values[column.id] = raw === 'true' ? true : null;
       continue;
     }
 
@@ -129,20 +173,19 @@ export function parseCustomDraft(
       continue;
     }
 
-    if (column.type === 'BOOLEAN') {
-      values[column.id] = text === 'true';
-      continue;
-    }
-
-    if (column.type === 'NUMBER') {
+    if (isNumeric(column.type)) {
       const parsed = parseVietnameseNumber(text);
-      if (parsed === null) {
-        return { values, error: `${column.label}: số không hợp lệ` };
-      }
+      const problem =
+        parsed === null
+          ? 'số không hợp lệ'
+          : numberProblem(column.type, parsed);
+      if (problem) return { values, error: `${column.label}: ${problem}` };
       values[column.id] = parsed;
       continue;
     }
 
+    const problem = textProblem(column.type, text);
+    if (problem) return { values, error: `${column.label}: ${problem}` };
     values[column.id] = text;
   }
 

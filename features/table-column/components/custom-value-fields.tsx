@@ -1,9 +1,37 @@
+import { useId } from 'react';
+import { MultiSelect } from '@/shared/ui/multi-select';
+import { Badge } from '@/shared/ui/badge';
 import TextInput from '@/shared/ui/text-input';
+import { optionTone } from './custom-value';
 import { editableColumns, type CustomDraft } from '../custom-values';
-import type { TableColumn } from '../types/table-column.types';
+import type { ColumnType, TableColumn } from '../types/table-column.types';
 
 const CONTROL_CLASS =
   'border-border bg-card mt-1 block h-10 w-full rounded-lg border px-3 text-sm font-normal outline-none focus:border-primary focus:ring-primary/10 focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50';
+
+const pickerTypes = {
+  DATE: 'date',
+  TIME: 'time',
+  DATETIME: 'datetime-local',
+} as const;
+
+const inputModes: Partial<
+  Record<ColumnType, 'numeric' | 'decimal' | 'tel' | 'email' | 'url'>
+> = {
+  INTEGER: 'numeric',
+  NUMBER: 'decimal',
+  MONEY: 'numeric',
+  PERCENT: 'decimal',
+  PHONE: 'tel',
+  EMAIL: 'email',
+  URL: 'url',
+};
+
+const placeholders: Partial<Record<ColumnType, string>> = {
+  MONEY: 'Đồng, ví dụ 2.000.000',
+  PERCENT: '0 đến 100',
+  URL: 'https://',
+};
 
 function FieldLabel({ column }: { column: TableColumn }) {
   return (
@@ -25,6 +53,7 @@ export function CustomValueFields({
   onChange: (draft: CustomDraft) => void;
   disabled?: boolean;
 }) {
+  const name = useId();
   const visibleColumns = editableColumns(columns);
   if (visibleColumns.length === 0) return null;
 
@@ -54,26 +83,16 @@ export function CustomValueFields({
           );
         }
 
-        if (column.type === 'NUMBER') {
-          return (
-            <label key={column.id} className="font-medium">
-              <FieldLabel column={column} />
-              <TextInput
-                inputMode="decimal"
-                disabled={disabled}
-                value={textValue}
-                onChange={(event) => updateField(column.id, event.target.value)}
-              />
-            </label>
-          );
-        }
-
-        if (column.type === 'DATE') {
+        if (
+          column.type === 'DATE' ||
+          column.type === 'TIME' ||
+          column.type === 'DATETIME'
+        ) {
           return (
             <label key={column.id} className="font-medium">
               <FieldLabel column={column} />
               <input
-                type="date"
+                type={pickerTypes[column.type]}
                 disabled={disabled}
                 value={textValue}
                 onChange={(event) => updateField(column.id, event.target.value)}
@@ -85,19 +104,64 @@ export function CustomValueFields({
 
         if (column.type === 'BOOLEAN') {
           return (
-            <label key={column.id} className="font-medium">
-              <FieldLabel column={column} />
-              <select
+            <label
+              key={column.id}
+              className="flex items-center gap-2 self-center font-medium"
+            >
+              <input
+                type="checkbox"
                 disabled={disabled}
-                value={textValue}
-                onChange={(event) => updateField(column.id, event.target.value)}
-                className={CONTROL_CLASS}
-              >
-                <option value="">Chưa chọn</option>
-                <option value="true">Có</option>
-                <option value="false">Không</option>
-              </select>
+                checked={raw === 'true'}
+                onChange={(event) =>
+                  updateField(column.id, event.target.checked ? 'true' : '')
+                }
+                className="accent-primary h-4 w-4"
+              />
+              {column.label}
             </label>
+          );
+        }
+
+        if (column.type === 'ENUM') {
+          const options = column.options.filter(
+            (option) => !option.hidden || option.id === textValue,
+          );
+          return (
+            <fieldset key={column.id} className="font-medium sm:col-span-2">
+              <legend className="mb-1">
+                <FieldLabel column={column} />
+              </legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-2 font-normal">
+                {!column.required && (
+                  <label className="flex items-center gap-1.5 text-sm">
+                    <input
+                      type="radio"
+                      name={name + column.id}
+                      disabled={disabled}
+                      checked={!textValue}
+                      onChange={() => updateField(column.id, '')}
+                      className="accent-primary h-4 w-4"
+                    />
+                    Chưa chọn
+                  </label>
+                )}
+                {options.map((option) => (
+                  <label key={option.id} className="flex items-center gap-1.5">
+                    <input
+                      type="radio"
+                      name={name + column.id}
+                      disabled={disabled}
+                      checked={option.id === textValue}
+                      onChange={() => updateField(column.id, option.id)}
+                      className="accent-primary h-4 w-4"
+                    />
+                    <Badge tone={optionTone(column, option.id)}>
+                      {option.label}
+                    </Badge>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           );
         }
 
@@ -122,6 +186,29 @@ export function CustomValueFields({
                 ))}
               </select>
             </label>
+          );
+        }
+
+        if (column.type === 'MULTI_DROPLIST') {
+          const selected = Array.isArray(raw) ? raw : [];
+          return (
+            <div key={column.id} className="font-medium">
+              <span className="mb-1 block">
+                <FieldLabel column={column} />
+              </span>
+              <MultiSelect
+                inlinePopup
+                aria-label={column.label}
+                placeholder="Chưa chọn"
+                value={selected}
+                onChange={(next) => {
+                  if (!disabled) updateField(column.id, next);
+                }}
+                options={column.options
+                  .filter(({ id, hidden }) => !hidden || selected.includes(id))
+                  .map(({ id, label }) => ({ value: id, label }))}
+              />
+            </div>
           );
         }
 
@@ -152,6 +239,7 @@ export function CustomValueFields({
                       disabled={disabled}
                       checked={selected.includes(option.id)}
                       onChange={() => toggleOption(option.id)}
+                      className="accent-primary h-4 w-4"
                     />
                     {option.label}
                   </label>
@@ -165,7 +253,9 @@ export function CustomValueFields({
           <label key={column.id} className="font-medium">
             <FieldLabel column={column} />
             <TextInput
-              maxLength={255}
+              maxLength={column.type === 'URL' ? 2000 : 255}
+              inputMode={inputModes[column.type ?? 'TEXT']}
+              placeholder={placeholders[column.type ?? 'TEXT']}
               disabled={disabled}
               value={textValue}
               onChange={(event) => updateField(column.id, event.target.value)}

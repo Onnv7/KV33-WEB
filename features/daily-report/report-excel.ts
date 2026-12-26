@@ -113,7 +113,7 @@ export function buildReportWorkbook(
         : []),
       ...customColumns.map((column) => {
         const value = row.customValues?.[column.id];
-        if (column.type === 'NUMBER' && typeof value === 'number') return value;
+        if (typeof value === 'number') return value;
         return customValueText(column, value);
       }),
     ]);

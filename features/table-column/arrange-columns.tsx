@@ -1,5 +1,6 @@
 import type { ColumnDef } from '@/shared/ui/data-table';
-import { customValueText } from './custom-values';
+import { isNumeric } from './column-types';
+import { CustomValueView } from './components/custom-value';
 import type { CustomValues, TableColumn } from './types/table-column.types';
 
 export function arrangeColumns<
@@ -23,10 +24,10 @@ function customColumn<T extends { customValues?: CustomValues | null }>(
   return {
     id: column.id,
     header: column.label,
-    align: column.type === 'NUMBER' ? 'right' : 'left',
+    align: isNumeric(column.type) ? 'right' : 'left',
     cell: ({ customValues }) => (
       <span className="block max-w-84 wrap-anywhere whitespace-normal">
-        {customValueText(column, customValues?.[column.id]) || '—'}
+        <CustomValueView column={column} value={customValues?.[column.id]} />
       </span>
     ),
   };

@@ -63,7 +63,7 @@ export function buildFacilityExportRows(
     facility.managementOfficer ?? '',
     ...customColumns.map((column) => {
       const value = facility.customValues?.[column.id];
-      if (column.type === 'NUMBER' && typeof value === 'number') {
+      if (typeof value === 'number') {
         return value;
       }
       return customValueText(column, value);

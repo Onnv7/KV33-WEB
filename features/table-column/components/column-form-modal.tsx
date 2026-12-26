@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { Modal } from '@/shared/ui/modal';
 import { RowAction } from '@/shared/ui/row-action';
 import TextInput from '@/shared/ui/text-input';
+import { columnTypeGroups, columnTypeInfo, isChoice } from '../column-types';
 import type {
   ColumnChange,
   ColumnDraft,
@@ -12,17 +13,6 @@ import type {
   ManagedTableColumn,
 } from '../types/table-column.types';
 
-export const columnTypeLabels: Record<ColumnType, string> = {
-  TEXT: 'Chữ ngắn',
-  LONG_TEXT: 'Đoạn văn',
-  NUMBER: 'Số',
-  DATE: 'Ngày',
-  BOOLEAN: 'Có/Không',
-  SELECT: 'Chọn một',
-  MULTI_SELECT: 'Chọn nhiều',
-};
-
-const columnTypes = Object.keys(columnTypeLabels) as ColumnType[];
 const maxOptions = 100;
 const maxLabelLength = 100;
 
@@ -46,10 +36,6 @@ type ColumnFormModalProps = {
   onSubmit: (payload: ColumnDraft | ColumnChange) => Promise<void>;
 };
 
-function isChoiceType(type: ColumnType) {
-  return type === 'SELECT' || type === 'MULTI_SELECT';
-}
-
 export function ColumnFormModal({
   open,
   column,
@@ -64,7 +50,7 @@ export function ColumnFormModal({
       open
       fitContent
       title={column ? 'Sửa cột dữ liệu' : 'Thêm cột dữ liệu'}
-      maxWidth="max-w-lg"
+      maxWidth="max-w-2xl"
       onClose={onClose}
     >
       <ColumnForm
@@ -94,7 +80,7 @@ function ColumnForm({
   const usedOptionIds = new Set(column?.usedOptionIds ?? []);
 
   const [label, setLabel] = useState(column?.label ?? '');
-  const [type, setType] = useState<ColumnType>(column?.type ?? 'TEXT');
+  const [type, setType] = useState<ColumnType | null>(column?.type ?? null);
   const [required, setRequired] = useState(column?.required ?? false);
   const [options, setOptions] = useState<EditableOption[]>(() => {
     if (column && column.options.length > 0) {
@@ -161,8 +147,12 @@ function ColumnForm({
       void onSubmit({ label: trimmedLabel });
       return;
     }
+    if (!type) {
+      setError('Vui lòng chọn kiểu dữ liệu.');
+      return;
+    }
 
-    const preparedOptions = isChoiceType(type)
+    const preparedOptions = isChoice(type)
       ? options.map((option) => ({
           ...(option.id ? { id: option.id } : {}),
           label: option.label.trim(),
@@ -170,7 +160,7 @@ function ColumnForm({
         }))
       : [];
 
-    if (isChoiceType(type)) {
+    if (isChoice(type)) {
       if (preparedOptions.length > maxOptions) {
         setError(`Tối đa ${maxOptions} lựa chọn.`);
         return;
@@ -197,7 +187,7 @@ function ColumnForm({
     void onSubmit({
       label: trimmedLabel,
       type,
-      required,
+      required: required && type !== 'BOOLEAN',
       options: preparedOptions,
     });
   }
@@ -221,48 +211,74 @@ function ColumnForm({
 
       {!builtin && (
         <>
-          <div className="space-y-1.5">
-            <label
-              htmlFor="column-type"
-              className="text-foreground block text-sm font-medium"
-            >
-              Kiểu dữ liệu
-            </label>
-            <select
-              id="column-type"
-              disabled={busy || hasUsage}
-              value={type}
-              onChange={(event) => {
-                setType(event.target.value as ColumnType);
-                setError('');
-              }}
-              className="border-border bg-card text-foreground focus-visible:outline-primary h-10 w-full rounded-lg border px-3 text-sm focus-visible:outline-2 disabled:opacity-60"
-            >
-              {columnTypes.map((option) => (
-                <option key={option} value={option}>
-                  {columnTypeLabels[option]}
-                </option>
-              ))}
-            </select>
+          <fieldset className="space-y-1.5">
+            <legend className="text-foreground mb-1.5 text-sm font-medium">
+              Kiểu dữ liệu <span className="text-red-500">*</span>
+            </legend>
+            {columnTypeGroups.map((group) => (
+              <div key={group.label} className="space-y-1">
+                <p className="text-muted-foreground text-xs font-medium">
+                  {group.label}
+                </p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {group.types.map((option) => {
+                    const {
+                      label: name,
+                      hint,
+                      icon: Icon,
+                    } = columnTypeInfo[option];
+                    return (
+                      <label
+                        key={option}
+                        className="border-border has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-primary flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-1.5 has-focus-visible:outline-2 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+                      >
+                        <input
+                          type="radio"
+                          name="column-type"
+                          className="sr-only"
+                          disabled={busy || hasUsage}
+                          checked={type === option}
+                          onChange={() => {
+                            setType(option);
+                            setError('');
+                          }}
+                        />
+                        <Icon size={18} className="shrink-0" aria-hidden />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium">
+                            {name}
+                          </span>
+                          <span className="text-muted-foreground block text-xs">
+                            {hint}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
             {hasUsage && (
               <p className="text-muted-foreground text-xs">
                 Đã có dữ liệu nên không đổi được kiểu
               </p>
             )}
-          </div>
+          </fieldset>
 
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={required}
-              disabled={busy}
-              onChange={(event) => setRequired(event.target.checked)}
-              className="border-border text-primary focus-visible:outline-primary h-4 w-4 rounded"
-            />
-            <span>Bắt buộc nhập</span>
-          </label>
+          {type !== 'BOOLEAN' && (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={required}
+                disabled={busy}
+                onChange={(event) => setRequired(event.target.checked)}
+                className="border-border text-primary focus-visible:outline-primary h-4 w-4 rounded"
+              />
+              <span>Bắt buộc nhập</span>
+            </label>
+          )}
 
-          {isChoiceType(type) && (
+          {isChoice(type) && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-foreground text-sm font-medium">

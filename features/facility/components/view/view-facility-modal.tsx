@@ -37,10 +37,8 @@ import {
   useIndustryOptions,
 } from '@/features/dashboard/context/app-data-provider';
 import { useToast } from '@/shared/toast/use-toast';
-import {
-  customValueText,
-  editableColumns,
-} from '@/features/table-column/custom-values';
+import { editableColumns } from '@/features/table-column/custom-values';
+import { CustomValueView } from '@/features/table-column/components/custom-value';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 
 interface ViewFacilityModalProps {
@@ -203,10 +201,10 @@ export function ViewFacilityModal({
                           {column.label}
                         </dt>
                         <dd className="text-foreground text-sm wrap-anywhere whitespace-pre-wrap">
-                          {customValueText(
-                            column,
-                            facility.customValues?.[column.id],
-                          ) || '—'}
+                          <CustomValueView
+                            column={column}
+                            value={facility.customValues?.[column.id]}
+                          />
                         </dd>
                       </div>
                     ))}
