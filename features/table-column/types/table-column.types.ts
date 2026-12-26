@@ -21,12 +21,20 @@ export type ColumnType =
 
 export type ColumnOption = { id: string; label: string; hidden: boolean };
 
+export type ColumnRules = {
+  unique?: boolean;
+  min?: number;
+  max?: number;
+  maxLength?: number;
+};
+
 export type TableColumn = {
   id: string;
   builtin: boolean;
   label: string;
   type: ColumnType | null;
   required: boolean;
+  rules: ColumnRules;
   options: ColumnOption[];
   hidden: boolean;
   locked: boolean;
@@ -34,6 +42,7 @@ export type TableColumn = {
 
 export type ManagedTableColumn = TableColumn & {
   usageCount: number;
+  emptyCount: number;
   usedOptionIds: string[];
 };
 
@@ -41,6 +50,7 @@ export type ColumnDraft = {
   label: string;
   type: ColumnType;
   required: boolean;
+  rules: ColumnRules;
   options: { id?: string; label: string; hidden: boolean }[];
 };
 

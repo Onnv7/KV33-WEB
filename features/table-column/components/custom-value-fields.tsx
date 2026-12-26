@@ -73,7 +73,7 @@ export function CustomValueFields({
               <FieldLabel column={column} />
               <textarea
                 rows={3}
-                maxLength={2000}
+                maxLength={column.rules?.maxLength ?? 2000}
                 disabled={disabled}
                 value={textValue}
                 onChange={(event) => updateField(column.id, event.target.value)}
@@ -253,7 +253,9 @@ export function CustomValueFields({
           <label key={column.id} className="font-medium">
             <FieldLabel column={column} />
             <TextInput
-              maxLength={column.type === 'URL' ? 2000 : 255}
+              maxLength={
+                column.rules?.maxLength ?? (column.type === 'URL' ? 2000 : 255)
+              }
               inputMode={inputModes[column.type ?? 'TEXT']}
               placeholder={placeholders[column.type ?? 'TEXT']}
               disabled={disabled}

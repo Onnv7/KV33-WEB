@@ -5,11 +5,23 @@ import { useState, type FormEvent } from 'react';
 import { Modal } from '@/shared/ui/modal';
 import { RowAction } from '@/shared/ui/row-action';
 import TextInput from '@/shared/ui/text-input';
-import { columnTypeGroups, columnTypeInfo, isChoice } from '../column-types';
+import {
+  columnTypeGroups,
+  columnTypeInfo,
+  isChoice,
+  maxLengthLimit,
+  supportsMinMax,
+  supportsUnique,
+} from '../column-types';
+import {
+  formatVietnameseNumber,
+  parseVietnameseNumber,
+} from '../custom-values';
 import type {
   ColumnChange,
   ColumnDraft,
   ColumnType,
+  ColumnRules,
   ManagedTableColumn,
 } from '../types/table-column.types';
 
@@ -82,6 +94,22 @@ function ColumnForm({
   const [label, setLabel] = useState(column?.label ?? '');
   const [type, setType] = useState<ColumnType | null>(column?.type ?? null);
   const [required, setRequired] = useState(column?.required ?? false);
+  const [unique, setUnique] = useState(column?.rules?.unique ?? false);
+  const [min, setMin] = useState(
+    column?.rules?.min === undefined
+      ? ''
+      : formatVietnameseNumber(column.rules.min),
+  );
+  const [max, setMax] = useState(
+    column?.rules?.max === undefined
+      ? ''
+      : formatVietnameseNumber(column.rules.max),
+  );
+  const [maxLength, setMaxLength] = useState(
+    column?.rules?.maxLength === undefined
+      ? ''
+      : String(column.rules.maxLength),
+  );
   const [options, setOptions] = useState<EditableOption[]>(() => {
     if (column && column.options.length > 0) {
       return column.options.map((option) => ({
@@ -152,6 +180,45 @@ function ColumnForm({
       return;
     }
 
+    const rules: ColumnRules = {};
+    if (supportsUnique(type) && unique) rules.unique = true;
+    if (supportsMinMax(type)) {
+      const minimum =
+        min.trim() === '' ? undefined : parseVietnameseNumber(min.trim());
+      const maximum =
+        max.trim() === '' ? undefined : parseVietnameseNumber(max.trim());
+      if (
+        minimum === null ||
+        maximum === null ||
+        ((type === 'INTEGER' || type === 'MONEY') &&
+          ((minimum !== undefined && !Number.isInteger(minimum)) ||
+            (maximum !== undefined && !Number.isInteger(maximum))))
+      ) {
+        setError('Giá trị nhỏ nhất hoặc lớn nhất không hợp lệ.');
+        return;
+      }
+      if (minimum !== undefined && maximum !== undefined && minimum > maximum) {
+        setError('Nhỏ nhất không được lớn hơn lớn nhất.');
+        return;
+      }
+      if (minimum !== undefined) rules.min = minimum;
+      if (maximum !== undefined) rules.max = maximum;
+    }
+    const limit = maxLengthLimit(type);
+    if (limit !== undefined && maxLength.trim() !== '') {
+      const length = Number(maxLength);
+      if (
+        !/^\d+$/.test(maxLength.trim()) ||
+        !Number.isInteger(length) ||
+        length < 1 ||
+        length > limit
+      ) {
+        setError(`Độ dài tối đa phải từ 1 đến ${limit}.`);
+        return;
+      }
+      rules.maxLength = length;
+    }
+
     const preparedOptions = isChoice(type)
       ? options.map((option) => ({
           ...(option.id ? { id: option.id } : {}),
@@ -189,6 +256,7 @@ function ColumnForm({
       type,
       required: required && type !== 'BOOLEAN',
       options: preparedOptions,
+      rules,
     });
   }
 
@@ -240,6 +308,13 @@ function ColumnForm({
                           checked={type === option}
                           onChange={() => {
                             setType(option);
+                            if (!supportsUnique(option)) setUnique(false);
+                            if (!supportsMinMax(option)) {
+                              setMin('');
+                              setMax('');
+                            }
+                            if (maxLengthLimit(option) === undefined)
+                              setMaxLength('');
                             setError('');
                           }}
                         />
@@ -266,16 +341,86 @@ function ColumnForm({
           </fieldset>
 
           {type !== 'BOOLEAN' && (
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={required}
-                disabled={busy}
-                onChange={(event) => setRequired(event.target.checked)}
-                className="border-border text-primary focus-visible:outline-primary h-4 w-4 rounded"
-              />
-              <span>Bắt buộc nhập</span>
-            </label>
+            <fieldset className="space-y-2">
+              <legend className="text-foreground mb-1.5 text-sm font-medium">
+                Ràng buộc
+              </legend>
+
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={required}
+                  disabled={busy}
+                  onChange={(event) => setRequired(event.target.checked)}
+                  className="border-border text-primary focus-visible:outline-primary h-4 w-4 rounded"
+                />
+                <span>Bắt buộc nhập</span>
+              </label>
+
+              {required &&
+                column &&
+                !column.required &&
+                column.emptyCount > 0 && (
+                  <p className="text-muted-foreground text-xs">
+                    Đang có {column.emptyCount} dòng trống. Các dòng này phải
+                    điền khi sửa.
+                  </p>
+                )}
+              {supportsUnique(type) && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={unique}
+                    disabled={busy}
+                    onChange={(event) => setUnique(event.target.checked)}
+                    className="border-border text-primary focus-visible:outline-primary h-4 w-4 rounded"
+                  />
+                  <span>Không được trùng (duy nhất)</span>
+                </label>
+              )}
+              {supportsMinMax(type) && (
+                <div className="grid grid-cols-2 gap-2">
+                  <TextInput
+                    id="column-min"
+                    variant="compact"
+                    label="Nhỏ nhất"
+                    inputMode="decimal"
+                    disabled={busy}
+                    value={min}
+                    onChange={(event) => {
+                      setMin(event.target.value);
+                      setError('');
+                    }}
+                  />
+                  <TextInput
+                    id="column-max"
+                    variant="compact"
+                    label="Lớn nhất"
+                    inputMode="decimal"
+                    disabled={busy}
+                    value={max}
+                    onChange={(event) => {
+                      setMax(event.target.value);
+                      setError('');
+                    }}
+                  />
+                </div>
+              )}
+              {maxLengthLimit(type) !== undefined && (
+                <TextInput
+                  id="column-max-length"
+                  variant="compact"
+                  label="Độ dài tối đa"
+                  inputMode="numeric"
+                  disabled={busy}
+                  value={maxLength}
+                  onChange={(event) => {
+                    setMaxLength(event.target.value);
+                    setError('');
+                  }}
+                />
+              )}
+            </fieldset>
           )}
 
           {isChoice(type) && (

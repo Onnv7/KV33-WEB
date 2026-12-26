@@ -106,11 +106,18 @@ export function customDraft(
   return draft;
 }
 
-function parseVietnameseNumber(raw: string): number | null {
+export function parseVietnameseNumber(raw: string): number | null {
   if (!NUMBER_PATTERN.test(raw)) return null;
   const normalized = raw.replace(/\./g, '').replace(',', '.');
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function formatVietnameseNumber(value: number): string {
+  return value.toLocaleString('vi-VN', {
+    useGrouping: false,
+    maximumFractionDigits: 20,
+  });
 }
 
 function numberProblem(type: ColumnType | null, value: number) {
@@ -180,9 +187,36 @@ export function parseCustomDraft(
           ? 'số không hợp lệ'
           : numberProblem(column.type, parsed);
       if (problem) return { values, error: `${column.label}: ${problem}` };
+      if (
+        parsed !== null &&
+        column.rules?.min !== undefined &&
+        parsed < column.rules.min
+      )
+        return {
+          values,
+          error: `${column.label}: nhỏ nhất là ${formatVietnameseNumber(column.rules.min)}`,
+        };
+      if (
+        parsed !== null &&
+        column.rules?.max !== undefined &&
+        parsed > column.rules.max
+      )
+        return {
+          values,
+          error: `${column.label}: lớn nhất là ${formatVietnameseNumber(column.rules.max)}`,
+        };
       values[column.id] = parsed;
       continue;
     }
+
+    if (
+      column.rules?.maxLength !== undefined &&
+      Array.from(text).length > column.rules.maxLength
+    )
+      return {
+        values,
+        error: `${column.label}: tối đa ${column.rules.maxLength} ký tự`,
+      };
 
     const problem = textProblem(column.type, text);
     if (problem) return { values, error: `${column.label}: ${problem}` };

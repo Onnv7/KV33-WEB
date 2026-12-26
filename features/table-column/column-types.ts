@@ -81,3 +81,11 @@ export const isChoice = oneOf(
   'MULTI_SELECT',
   'MULTI_DROPLIST',
 );
+
+export const supportsUnique = oneOf('TEXT', 'PHONE', 'EMAIL', 'URL', 'INTEGER');
+export const supportsMinMax = isNumeric;
+export function maxLengthLimit(type: ColumnType | null): number | undefined {
+  if (type === 'TEXT') return 255;
+  if (type === 'LONG_TEXT') return 2000;
+  return undefined;
+}

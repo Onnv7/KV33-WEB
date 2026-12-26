@@ -13,12 +13,6 @@ import TextInput from '@/shared/ui/text-input';
 import { catalogApi } from '../catalog.api';
 import type { AdminCatalogItem, Catalog } from '../types/catalog.types';
 
-const catalogLabels = {
-  'inspection-types': 'Loại kiểm tra',
-  'coordinating-agencies': 'Cơ quan phối hợp',
-} satisfies Record<Catalog, string>;
-
-const catalogs = Object.keys(catalogLabels) as Catalog[];
 const primaryButton =
   'whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white disabled:opacity-50';
 const secondaryButton =
@@ -28,45 +22,8 @@ type CatalogAction =
   | { kind: 'edit'; item?: AdminCatalogItem }
   | { kind: 'delete'; item: AdminCatalogItem };
 
-export default function CatalogSettings() {
-  const [catalog, setCatalog] = useState<Catalog>('inspection-types');
+export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
   const [busy, setBusy] = useState(false);
-
-  return (
-    <div className="space-y-3">
-      <div role="group" aria-label="Danh mục" className="flex flex-wrap gap-2">
-        {catalogs.map((option) => (
-          <button
-            key={option}
-            type="button"
-            className={catalog === option ? primaryButton : secondaryButton}
-            aria-pressed={catalog === option}
-            disabled={busy}
-            onClick={() => setCatalog(option)}
-          >
-            {catalogLabels[option]}
-          </button>
-        ))}
-      </div>
-      <CatalogTable
-        key={catalog}
-        catalog={catalog}
-        busy={busy}
-        setBusy={setBusy}
-      />
-    </div>
-  );
-}
-
-function CatalogTable({
-  catalog,
-  busy,
-  setBusy,
-}: {
-  catalog: Catalog;
-  busy: boolean;
-  setBusy: (busy: boolean) => void;
-}) {
   const items = useResource('admin-catalog:' + catalog, () =>
     catalogApi.listAll(catalog),
   );

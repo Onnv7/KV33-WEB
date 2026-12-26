@@ -13,10 +13,6 @@ const sections = [
     href: RouteConstant.dashboard.settings.dailyReport,
   },
   {
-    label: 'Cấu hình danh mục',
-    href: RouteConstant.dashboard.settings.catalogs,
-  },
-  {
     label: 'Cột dữ liệu',
     href: RouteConstant.dashboard.settings.columns,
   },

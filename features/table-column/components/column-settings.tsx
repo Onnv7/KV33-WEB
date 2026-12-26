@@ -1,7 +1,17 @@
 'use client';
 
-import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Eye,
+  EyeOff,
+  ListChecks,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
+import CatalogSettings from '@/features/catalog/components/catalog-settings';
+import type { Catalog } from '@/features/catalog/types/catalog.types';
 import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
 import { Badge } from '@/shared/ui/badge';
@@ -24,6 +34,10 @@ const tableLabels: Record<ManagedTable, string> = {
 };
 
 const tables = Object.keys(tableLabels) as ManagedTable[];
+
+const columnCatalogs: Partial<Record<ManagedTable, Record<string, Catalog>>> = {
+  report: { type: 'inspection-types', agency: 'coordinating-agencies' },
+};
 
 const primaryButton =
   'whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white disabled:opacity-50';
@@ -86,6 +100,7 @@ function ColumnList({
     { onSuccess: setRows },
   );
   const [action, setAction] = useState<ColumnAction | null>(null);
+  const [openCatalog, setOpenCatalog] = useState<string | null>(null);
   const submitting = useRef(false);
   const toast = useToast();
 
@@ -170,6 +185,10 @@ function ColumnList({
         <ul className="border-border divide-border bg-card divide-y rounded-xl border">
           {list.map((column, index) => {
             const hasUsage = column.usageCount > 0;
+            const catalog = column.builtin
+              ? columnCatalogs[table]?.[column.id]
+              : undefined;
+            const catalogOpen = openCatalog === column.id;
             return (
               <li
                 key={column.id}
@@ -189,6 +208,9 @@ function ColumnList({
                       </Badge>
                     )}
                     {column.required && <Badge tone="amber">Bắt buộc</Badge>}
+                    {column.rules?.unique && (
+                      <Badge tone="amber">Duy nhất</Badge>
+                    )}
                     {column.hidden && <Badge tone="neutral">Đang ẩn</Badge>}
                   </div>
                   {!column.builtin && (
@@ -200,6 +222,20 @@ function ColumnList({
                   )}
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
+                  {catalog && (
+                    <button
+                      type="button"
+                      className={`${secondaryButton} mr-2 inline-flex items-center gap-1.5`}
+                      aria-expanded={catalogOpen}
+                      aria-label={`Các mục của ${column.label}`}
+                      onClick={() =>
+                        setOpenCatalog(catalogOpen ? null : column.id)
+                      }
+                    >
+                      <ListChecks size={16} aria-hidden="true" />
+                      Các mục
+                    </button>
+                  )}
                   <RowAction
                     icon={ArrowUp}
                     label={`Đưa ${column.label} lên`}
@@ -250,6 +286,11 @@ function ColumnList({
                     />
                   )}
                 </div>
+                {catalog && catalogOpen && (
+                  <div className="border-border w-full border-t pt-3">
+                    <CatalogSettings catalog={catalog} />
+                  </div>
+                )}
               </li>
             );
           })}
