@@ -1,5 +1,7 @@
 import { facetChart } from './facet-charts';
-import type { Metric } from './facets';
+import { formatMetric, type Metric } from './facets';
+import { sumMetric } from './sum-metrics';
+import type { SumColumn } from './sum-metrics';
 import type { Facet, FacetRow } from './types/facet.types';
 import { chartColors } from './summary-charts';
 import type {
@@ -187,18 +189,52 @@ export function inspectionDatasets(
   const grouping = defaultGrouping(range.from, range.to, today);
   return [
     trendDataset(data, range, today, grouping),
-    ...metrics.map((metric) =>
-      facetChart({
-        facet,
-        rows,
-        totals,
-        metric,
-        metrics,
-        columnFacets: data.columnFacets,
-      }),
+    ...data.sumColumns.map((column) =>
+      sumTrendDataset(data, range, today, grouping, column),
     ),
+    ...(rows.length === 0
+      ? []
+      : metrics.map((metric) =>
+          facetChart({
+            facet,
+            rows,
+            totals,
+            metric,
+            metrics,
+            columnFacets: data.columnFacets,
+            money: 'money' in metric && Boolean(metric.money),
+          }),
+        )),
     ...categoryDatasets(data),
-  ];
+  ].filter((dataset) => dataset.points.length > 0);
+}
+
+function sumTrendDataset(
+  data: ReportSummary,
+  range: DateRange,
+  today: string,
+  grouping: ChartGrouping,
+  column: SumColumn,
+): ChartDataset {
+  const metric = sumMetric<ReportSummary>(column);
+  return {
+    id: `trend-sum:${column.id}`,
+    title: `${column.label} theo thời gian`,
+    kinds: ['column', 'area'],
+    grouping,
+    money: metric.money,
+    headline: formatMetric(metric, data),
+    series: [{ id: column.id, label: column.label, color: chartColors.blue }],
+    points: timePoints(
+      data.byDay,
+      range,
+      today,
+      grouping,
+      (row) => [row.sums[column.id] ?? 0],
+      1,
+    ),
+    regroup: (next) => sumTrendDataset(data, range, today, next, column),
+  };
 }
 
 function categoryDatasets(data: ReportSummary): ChartDataset[] {
@@ -207,28 +243,31 @@ function categoryDatasets(data: ReportSummary): ChartDataset[] {
       id: 'bought',
       label: 'Đã mua',
       fullLabel: 'Đã mua',
-      values: [data.insuranceBought],
+      values: [data.insurance?.bought ?? 0],
       color: pointColors[0],
     },
     {
       id: 'missing',
       label: 'Chưa mua',
       fullLabel: 'Chưa mua',
-      values: [data.insuranceMissing],
+      values: [data.insurance?.missing ?? 0],
       color: pointColors[1],
     },
   ];
   const typePoints = pointsFromRows(data.byType, data.byType.length <= 5);
-  const agencyPoints = pointsFromRows(data.byAgency);
 
   return [
-    totalDataset(
-      'insurance',
-      'Bảo hiểm cháy, nổ bắt buộc',
-      ['donut', 'bar', 'column'],
-      insurancePoints,
-      'Tính trên các lượt kiểm tra cơ sở thuộc diện mua bảo hiểm.',
-    ),
+    ...(data.insurance
+      ? [
+          totalDataset(
+            'insurance',
+            'Bảo hiểm cháy, nổ bắt buộc',
+            ['donut', 'bar', 'column'],
+            insurancePoints,
+            'Tính trên các lượt kiểm tra cơ sở thuộc diện mua bảo hiểm.',
+          ),
+        ]
+      : []),
     {
       ...totalDataset(
         'types',
@@ -241,13 +280,6 @@ function categoryDatasets(data: ReportSummary): ChartDataset[] {
       facet: 'type',
       shareTotal: data.visits,
     },
-    totalDataset(
-      'agencies',
-      'Cơ quan phối hợp',
-      ['bar', 'column'],
-      agencyPoints,
-      'Một lượt kiểm tra có thể có nhiều cơ quan phối hợp.',
-    ),
   ];
 }
 

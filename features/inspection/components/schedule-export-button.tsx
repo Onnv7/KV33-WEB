@@ -1,3 +1,4 @@
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import {
@@ -16,7 +17,10 @@ export function ScheduleExport({
 }) {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  const layout = useTableLayout('report');
   async function download() {
+    if (busy || disabled || layout.loading || layout.error || !layout.data)
+      return;
     let generating = false;
     setBusy(true);
     try {
@@ -34,7 +38,7 @@ export function ScheduleExport({
       const { downloadExcelWorkbook } =
         await import('@/shared/excel/excel-export');
       await downloadExcelWorkbook(
-        buildScheduleExport(rows),
+        buildScheduleExport(rows, layout.data),
         'lich-kiem-tra-' + filters.from + '_' + filters.to + '.xlsx',
       );
     } catch (error) {
@@ -55,7 +59,13 @@ export function ScheduleExport({
     <button
       type="button"
       className="border-border hover:bg-muted inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium disabled:opacity-50"
-      disabled={disabled || busy}
+      disabled={
+        disabled ||
+        busy ||
+        layout.loading ||
+        !layout.data ||
+        Boolean(layout.error)
+      }
       onClick={download}
     >
       <Download size={16} aria-hidden />

@@ -22,7 +22,7 @@ import {
   ReportSearch,
   validRange,
 } from './report-controls';
-import { agencyNames, reportText, yesNo } from '../report-values';
+import { reportText, yesNo } from '../report-values';
 import { ReportExport } from './report-export';
 
 const reportColumns: ColumnDef<Report>[] = [
@@ -98,26 +98,6 @@ const reportColumns: ColumnDef<Report>[] = [
         {facilityStatusMap[row.facilityStatus]}
       </Badge>
     ),
-  },
-  {
-    id: 'insurance',
-    header: 'Đã mua bảo hiểm',
-    cell: (row) => yesNo(row.hasInsurance),
-  },
-  {
-    id: 'agency',
-    header: 'Cơ quan phối hợp',
-    width: '21rem',
-    cell: (row) => (
-      <span className="block max-w-84 wrap-anywhere whitespace-normal">
-        {agencyNames(row.coordinatingAgencies)}
-      </span>
-    ),
-  },
-  {
-    id: 'guidelines',
-    header: 'Số hướng dẫn',
-    cell: (row) => row.guidelineCount || 'Không',
   },
 ];
 
@@ -224,7 +204,9 @@ export function ReportList({
           <ReportExport
             filters={filters}
             layout={layout.data}
-            disabled={!valid}
+            disabled={
+              !valid || layout.loading || !layout.data || Boolean(layout.error)
+            }
           />
         </div>
       </div>

@@ -38,14 +38,18 @@ export function compositionBars(data: ReportSummary): ChartBar[] {
       [totalLabels.group2, data.group2],
       'Không thuộc nhóm',
     ),
-    split(
-      'insurance',
-      'Cơ sở thuộc diện mua bảo hiểm',
-      data.insuranceRequired,
-      ['Đã mua', data.insuranceBought],
-      ['Chưa mua', data.insuranceMissing],
-      'Khác',
-    ),
+    ...(data.insurance
+      ? [
+          split(
+            'insurance',
+            'Cơ sở thuộc diện mua bảo hiểm',
+            data.insurance.required,
+            ['Đã mua', data.insurance.bought],
+            ['Chưa mua', data.insurance.missing],
+            'Khác',
+          ),
+        ]
+      : []),
   ];
 }
 

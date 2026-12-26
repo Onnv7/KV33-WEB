@@ -4,7 +4,7 @@ import {
   ClipboardList,
   TriangleAlert,
 } from 'lucide-react';
-import { customValueText } from '@/features/table-column/custom-values';
+import { sumMetric } from './sum-metrics';
 import {
   formatCount,
   formatMetric,
@@ -14,6 +14,8 @@ import {
 import type { PenaltySumColumn, PenaltyTotals } from './types/penalty.types';
 
 export type PenaltyMetric = Metric<PenaltyTotals> & { money?: boolean };
+
+export const penaltySumMetric = sumMetric<PenaltyTotals>;
 
 export const penaltyFacilities: PenaltyMetric = {
   key: 'facilities',
@@ -26,28 +28,6 @@ export const penaltyVisits: PenaltyMetric = {
   label: 'Lượt xử phạt',
   value: (row) => row.penalties,
 };
-
-export function penaltySumMetric(column: PenaltySumColumn): PenaltyMetric {
-  return {
-    key: `sum:${column.id}`,
-    label: column.label,
-    value: (row) => row.sums[column.id] ?? 0,
-    money: column.type === 'MONEY',
-    format: (value) =>
-      customValueText(
-        {
-          ...column,
-          builtin: false,
-          required: false,
-          rules: {},
-          options: [],
-          hidden: false,
-          locked: false,
-        },
-        value,
-      ),
-  };
-}
 
 export function primaryPenaltyMetric(columns: PenaltySumColumn[]) {
   const column = columns.find(({ type }) => type === 'MONEY') ?? columns[0];

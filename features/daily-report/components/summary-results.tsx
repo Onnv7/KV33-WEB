@@ -12,13 +12,16 @@ import {
   facetRows,
   facetName,
   formatCount,
+  formatMetric,
   type Headline,
   type Metric,
 } from '../facets';
 import type { useReportSummary } from '../hooks/use-report-summary';
 import type { ChartPointSelect } from '../types/chart.types';
+import { sumMetric } from '../sum-metrics';
 import { compositionBars } from '../summary-charts';
 import {
+  insuranceLabels,
   officerCountKeys,
   officerCountLabels,
   summaryBreakdowns,
@@ -61,11 +64,6 @@ type View = keyof typeof views;
 const metrics: [Metric<InspectionTotals>, ...Metric<InspectionTotals>[]] = [
   { key: 'visits', label: 'Lượt kiểm tra', value: (row) => row.visits },
   { key: 'facilities', label: 'Cơ sở', value: (row) => row.facilities },
-  {
-    key: 'guidelineCount',
-    label: 'Số hướng dẫn',
-    value: (row) => row.guidelineCount,
-  },
 ];
 
 const headlines: Headline<InspectionTotals>[] = [
@@ -76,7 +74,6 @@ const headlines: Headline<InspectionTotals>[] = [
     icon: Building2,
     tone: 'bg-blue-50 text-blue-900',
   },
-  { ...metrics[2], icon: Lightbulb, tone: 'bg-emerald-50 text-emerald-900' },
 ];
 
 function scheduleCards(data: ReportSummary): HeadlineCard[] {
@@ -113,12 +110,27 @@ export function SummaryResults({
     filters: SummaryFilter;
   } | null>(null);
   const { facet, filters } = summary;
+  const insurance = data.insurance;
   const rows = facetRows(data, facet);
   const totals = {
     visits: data.visits,
     facilities: data.facets.ward.reduce((sum, row) => sum + row.facilities, 0),
-    guidelineCount: data.guidelines,
+    sums: data.sums,
   };
+
+  const sumMetrics = data.sumColumns.map(sumMetric<InspectionTotals>);
+  const summaryMetrics: [
+    Metric<InspectionTotals>,
+    ...Metric<InspectionTotals>[],
+  ] = [...metrics, ...sumMetrics];
+  const summaryHeadlines: Headline<InspectionTotals>[] = [
+    ...headlines,
+    ...sumMetrics.map((metric) => ({
+      ...metric,
+      icon: Lightbulb,
+      tone: 'bg-emerald-50 text-emerald-900',
+    })),
+  ];
 
   function openDetail(title: string, patch: Partial<SummaryFilter>) {
     setDetail({ title, filters: { ...filters, ...patch } });
@@ -135,7 +147,17 @@ export function SummaryResults({
     <div className="space-y-3">
       <FacetHeadlines
         cards={[
-          ...facetHeadlineCards(headlines, totals, rows, facet),
+          ...facetHeadlineCards(summaryHeadlines, totals, rows, facet),
+          ...(insurance
+            ? Object.entries(insuranceLabels).map(([key, label]) => ({
+                id: `insurance:${key}`,
+                label,
+                value: formatCount(insurance[key as keyof typeof insurance]),
+                icon: ClipboardCheck,
+                tone: 'bg-sky-50 text-sky-900',
+                lines: [],
+              }))
+            : []),
           ...scheduleCards(data),
         ]}
       />
@@ -145,7 +167,7 @@ export function SummaryResults({
         note={summary.dimensions.find(({ key }) => key === facet)?.note}
         rows={rows}
         totals={totals}
-        metrics={metrics}
+        metrics={summaryMetrics}
         activeId={filters[facet]}
         onOpen={(row) => openDetail(facetName(facet, row), { [facet]: row.id })}
         onFilter={summary.applyItem}
@@ -177,7 +199,7 @@ export function SummaryResults({
             facet,
             rows,
             totals,
-            headlines.slice(0, 2),
+            summaryMetrics,
           )}
           onPointSelect={selectPoint}
         />
@@ -235,15 +257,28 @@ function SummaryTables({ data }: { data: ReportSummary }) {
                 <th scope="col" className="text-right">
                   Lượt kiểm tra
                 </th>
+                {data.sumColumns.map((column) => (
+                  <th key={column.id} scope="col" className="text-right">
+                    {column.label}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {[...data.byDay].reverse().map(({ day, visits }) => (
-                <tr key={day}>
-                  <td className="py-1.5">{`${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`}</td>
-                  <td className="text-right tabular-nums">{visits}</td>
-                </tr>
-              ))}
+              {[...data.byDay].reverse().map((row) => {
+                const { day, visits } = row;
+                return (
+                  <tr key={day}>
+                    <td className="py-1.5">{`${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`}</td>
+                    <td className="text-right tabular-nums">{visits}</td>
+                    {data.sumColumns.map((column) => (
+                      <td key={column.id} className="text-right tabular-nums">
+                        {formatMetric(sumMetric(column), row)}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           {data.byDay.length === 0 && (
@@ -267,7 +302,19 @@ function SummaryTables({ data }: { data: ReportSummary }) {
       <div className="h-72">
         <DataTable
           tableId="daily-report-summary-officers"
-          columns={officerColumns}
+          columns={[
+            ...officerColumns,
+            ...data.sumColumns.map((column) => {
+              const metric =
+                sumMetric<ReportSummary['officers'][number]>(column);
+              return {
+                id: String(metric.key),
+                header: metric.label,
+                cell: (row: ReportSummary['officers'][number]) =>
+                  formatMetric(metric, row),
+              };
+            }),
+          ]}
           data={data.officers}
           getRowId={(row) => row.officerId}
           emptyMessage="Chưa có số liệu theo cán bộ."

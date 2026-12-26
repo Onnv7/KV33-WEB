@@ -52,10 +52,6 @@ export function ReportFormModal({
     insuranceRequired: report
       ? Boolean(report.insuranceRequired)
       : row.facility.inAppendix7,
-    hasInsurance: report?.hasInsurance ?? false,
-    coordinatingAgencyIds:
-      report?.coordinatingAgencies.map(({ id }) => id) ?? [],
-    guidelineCount: String(report?.guidelineCount ?? 0),
     note: report?.note ?? '',
   });
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -63,14 +59,24 @@ export function ReportFormModal({
   const reportLayout = useTableLayout('report');
   const penaltyLayout = useTableLayout('penalty');
   const { busy, run } = useReportAction(onSaved);
-  const reportCustomColumns = reportLayout.data
-    ? editableColumns(reportLayout.data)
-    : [];
+  const insuranceColumns = (reportLayout.data ?? []).filter(
+    (column) =>
+      !column.builtin &&
+      column.role === 'insurance' &&
+      column.type === 'BOOLEAN',
+  );
+  const insuranceColumn = insuranceColumns.find((column) => !column.hidden);
+  const reportColumns = (reportLayout.data ?? []).filter(
+    (column) =>
+      fields.insuranceRequired ||
+      !insuranceColumns.some(({ id }) => id === column.id),
+  );
+  const reportCustomColumns = editableColumns(reportColumns);
   const penaltyCustomColumns = penaltyLayout.data
     ? editableColumns(penaltyLayout.data)
     : [];
   const reportCustomDraft: CustomDraft = {
-    ...customDraft(reportLayout.data ?? [], report?.customValues),
+    ...customDraft(reportColumns, report?.customValues),
     ...reportCustomEdits,
   };
   const penaltyCustomDraft: CustomDraft = {
@@ -82,6 +88,8 @@ export function ReportFormModal({
   const layoutLoading =
     !postponing &&
     (reportLayout.loading || (penaltyEditable && penaltyLayout.loading));
+  const reportLayoutUnavailable =
+    !postponing && (!reportLayout.data || Boolean(reportLayout.error));
   const penaltyLayoutUnavailable =
     !postponing &&
     penaltyEditable &&
@@ -92,6 +100,12 @@ export function ReportFormModal({
     value: (typeof fields)[K],
   ) {
     setFields((current) => ({ ...current, [key]: value }));
+    if (key === 'insuranceRequired' && !value && insuranceColumn) {
+      setReportCustomEdits((current) => ({
+        ...current,
+        [insuranceColumn.id]: '',
+      }));
+    }
     setError('');
   }
 
@@ -102,41 +116,37 @@ export function ReportFormModal({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || disabled || layoutLoading || penaltyLayoutUnavailable) return;
+    if (
+      busy ||
+      disabled ||
+      layoutLoading ||
+      reportLayoutUnavailable ||
+      penaltyLayoutUnavailable
+    )
+      return;
     if (postponing) {
       setConfirmation({ kind: 'postpone' });
       return;
     }
-    const guidelineCount = Number(fields.guidelineCount);
     if (!fields.facilityStatus) {
       setError('Vui lòng chọn trạng thái cơ sở.');
-      return;
-    }
-    if (
-      !fields.guidelineCount ||
-      !Number.isSafeInteger(guidelineCount) ||
-      guidelineCount < 0
-    ) {
-      setError('Số hướng dẫn phải là số nguyên không âm.');
       return;
     }
     const values: ReportFields = {
       ...fields,
       facilityStatus: fields.facilityStatus as FacilityStatus,
-      hasInsurance: fields.insuranceRequired && fields.hasInsurance,
-      guidelineCount,
+      customValues: {},
       note: fields.note.trim(),
     };
-    if (reportLayout.data && reportCustomColumns.length > 0) {
-      const parsedCustom = parseCustomDraft(
-        reportLayout.data,
-        reportCustomDraft,
-      );
-      if (parsedCustom.error) {
-        setError(parsedCustom.error);
-        return;
-      }
-      values.customValues = parsedCustom.values;
+    const parsedCustom = parseCustomDraft(reportColumns, reportCustomDraft);
+    if (parsedCustom.error) {
+      setError(parsedCustom.error);
+      return;
+    }
+    values.customValues = parsedCustom.values;
+    if (!fields.insuranceRequired) {
+      for (const column of insuranceColumns)
+        values.customValues[column.id] = null;
     }
     if (penaltyEditable) {
       if (!penaltyLayout.data || penaltyLayout.error) return;
@@ -238,11 +248,16 @@ export function ReportFormModal({
                 fields={fields}
                 update={update}
                 inAppendix7={row.facility.inAppendix7}
-                savedAgencies={report?.coordinatingAgencies}
+                showInsurance={Boolean(insuranceColumn)}
               />
-              {reportLayout.error ? (
+              {reportLayout.loading ? (
+                <p role="status">
+                  Đang tải các cột báo cáo. Vui lòng chờ trước khi lưu.
+                </p>
+              ) : reportLayout.error || !reportLayout.data ? (
                 <p className="text-destructive flex items-center gap-2 text-sm">
-                  Không tải được các cột tự thêm.
+                  Không tải được các cột báo cáo. Vui lòng thử lại trước khi
+                  lưu.
                   <button
                     type="button"
                     className="underline"
@@ -255,13 +270,20 @@ export function ReportFormModal({
                 reportLayout.data &&
                 reportCustomColumns.length > 0 && (
                   <CustomValueFields
-                    columns={reportLayout.data}
+                    columns={reportColumns}
                     draft={reportCustomDraft}
                     onChange={setReportCustomEdits}
                     disabled={busy || disabled}
                   />
                 )
               )}
+              {insuranceColumn &&
+                fields.insuranceRequired &&
+                reportCustomDraft[insuranceColumn.id] !== 'true' && (
+                  <p role="alert" className="text-amber-700">
+                    Cơ sở thuộc diện mua bảo hiểm nhưng chưa mua bảo hiểm.
+                  </p>
+                )}
               <button
                 type="button"
                 className={secondaryButton}
@@ -345,7 +367,11 @@ export function ReportFormModal({
           <button
             type="submit"
             disabled={
-              busy || disabled || layoutLoading || penaltyLayoutUnavailable
+              busy ||
+              disabled ||
+              layoutLoading ||
+              reportLayoutUnavailable ||
+              penaltyLayoutUnavailable
             }
             className={primaryButton}
           >

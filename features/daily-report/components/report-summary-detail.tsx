@@ -1,3 +1,5 @@
+import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import {
   FacilityAppendix,
   facilityStatusMap,
@@ -8,7 +10,6 @@ import {
 import { Badge } from '@/shared/ui/badge';
 import type { ColumnDef } from '@/shared/ui/data-table';
 import { reportDate } from '../date-ranges';
-import { formatCount } from '../facets';
 import { useReportPage } from '../hooks/use-report-page';
 import { reportService } from '../report.service';
 import { reportText, yesNo } from '../report-values';
@@ -84,12 +85,6 @@ function detailColumns(appendix?: string): ColumnDef<Report>[] {
       ),
     },
     {
-      id: 'guidelines',
-      header: 'Số hướng dẫn',
-      align: 'right',
-      cell: (row) => formatCount(row.guidelineCount ?? 0),
-    },
-    {
       id: 'penalty',
       header: 'Xử phạt',
       cell: (row) => (
@@ -110,6 +105,7 @@ export function ReportSummaryDetail({
   filters: ReportFilter;
   onClose: () => void;
 }) {
+  const layout = useTableLayout('report');
   const list = useReportPage(
     'report-summary-detail',
     () => filters,
@@ -120,7 +116,7 @@ export function ReportSummaryDetail({
     <SummaryDetail
       title={title}
       onClose={onClose}
-      columns={detailColumns(filters.appendix)}
+      columns={arrangeColumns(detailColumns(filters.appendix), layout.data)}
       list={list}
       tableId="report-summary-detail"
       getRowId={(row) => row.id}

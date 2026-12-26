@@ -1,3 +1,4 @@
+import type { SumColumn } from '../sum-metrics';
 import type { ColumnFacet, FacetFilters, FacetRows } from './facet.types';
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
 import type {
@@ -34,17 +35,12 @@ export type PendingReport = Officer & {
   canReport: boolean;
 };
 
-export type ReportAgency = CatalogItem;
-
 export type ReportFields = {
   facilityStatus: FacilityStatus;
   insuranceRequired: boolean;
-  hasInsurance: boolean;
-  coordinatingAgencyIds: string[];
-  guidelineCount: number;
   note: string;
   penalty?: PenaltySaveBody;
-  customValues?: CustomValueChanges;
+  customValues: CustomValueChanges;
 };
 
 export type Report = PendingReport & {
@@ -52,9 +48,6 @@ export type Report = PendingReport & {
   late: boolean;
   facilityStatus: FacilityStatus;
   insuranceRequired: boolean | null;
-  hasInsurance: boolean | null;
-  coordinatingAgencies: ReportAgency[];
-  guidelineCount: number | null;
   note: string | null;
   hasPenalty: boolean;
   penalty: ReportPenalty | null;
@@ -66,31 +59,34 @@ export type Report = PendingReport & {
 };
 
 export type OfficerCounts = {
+  sums: Record<string, number>;
   visits: number;
   late: number;
-  guidelines: number;
   postponed: number;
   pending: number;
 };
 
 export type InspectionTotals = {
+  sums: Record<string, number>;
   visits: number;
   facilities: number;
-  guidelineCount: number;
 };
 
 export type ReportSummary = OfficerCounts & {
   facets: FacetRows<InspectionTotals>;
   columnFacets?: ColumnFacet<InspectionTotals>[];
-  byDay: { day: string; visits: number; late: number }[];
+  byDay: {
+    day: string;
+    visits: number;
+    late: number;
+    sums: Record<string, number>;
+  }[];
   byType: (CatalogItem & { visits: number })[];
   group1: number;
   group2: number;
-  insuranceRequired: number;
-  insuranceBought: number;
-  insuranceMissing: number;
+  insurance: { required: number; bought: number; missing: number } | null;
+  sumColumns: SumColumn[];
   byFacilityStatus: Partial<Record<FacilityStatus, number>>;
-  byAgency: (ReportAgency & { visits: number })[];
   officers: (Officer & OfficerCounts)[];
 };
 

@@ -22,7 +22,7 @@ import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Modal } from '@/shared/ui/modal';
 import { reportDate, vietnamTime } from '../date-ranges';
-import { agencyNames, reportText, yesNo } from '../report-values';
+import { reportText, yesNo } from '../report-values';
 import type { Report } from '../types/report.types';
 
 function DetailSection({
@@ -179,15 +179,6 @@ export function ReportDetail({
           </DetailRow>
           <DetailRow label="Thuộc diện mua bảo hiểm">
             <BooleanBadge value={row.insuranceRequired} tone="sky" />
-          </DetailRow>
-          <DetailRow label="Đã mua bảo hiểm">
-            <BooleanBadge value={row.hasInsurance} />
-          </DetailRow>
-          <DetailRow label="Cơ quan phối hợp">
-            {agencyNames(row.coordinatingAgencies)}
-          </DetailRow>
-          <DetailRow label="Số hướng dẫn">
-            {row.guidelineCount || 'Không'}
           </DetailRow>
           <DetailRow label="Có xử phạt">
             <BooleanBadge value={row.hasPenalty} tone="red" />

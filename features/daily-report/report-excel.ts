@@ -13,11 +13,12 @@ import {
   styleExportSheet,
 } from '@/shared/excel/excel-export';
 import { dateOnly } from './date-ranges';
-import { agencyNames, reportText, yesNo } from './report-values';
+import { facetDimensions, facetRows, facetName } from './facets';
+import { reportText, yesNo } from './report-values';
 import {
+  insuranceLabels,
   officerCountKeys,
   officerCountLabels,
-  summaryBreakdowns,
   totalKeys,
   totalLabels,
 } from './summary-labels';
@@ -67,9 +68,6 @@ export function buildReportWorkbook(
     { header: 'Báo cáo trễ hạn', width: 12 },
     { header: 'Trạng thái cơ sở', width: 26 },
     { header: 'Thuộc diện mua bảo hiểm', width: 24 },
-    { header: 'Đã mua bảo hiểm', width: 20 },
-    { header: 'Cơ quan phối hợp', width: 38 },
-    { header: 'Số hướng dẫn', width: 16 },
     { header: 'Ghi chú', width: 44 },
     { header: 'Có xử phạt', width: 15 },
     ...(hasLastUpdate
@@ -82,7 +80,11 @@ export function buildReportWorkbook(
           },
         ]
       : []),
-    ...customColumns.map((column) => ({ header: column.label, width: 24 })),
+    ...customColumns.map((column) => ({
+      header: column.label,
+      width: 24,
+      style: column.type === 'MONEY' ? { numFmt: '#,##0' } : {},
+    })),
   ];
   for (const row of reports) {
     const { facility } = row;
@@ -101,9 +103,6 @@ export function buildReportWorkbook(
       yesNo(row.late),
       facilityStatusMap[row.facilityStatus],
       yesNo(row.insuranceRequired),
-      yesNo(row.hasInsurance),
-      agencyNames(row.coordinatingAgencies),
-      row.guidelineCount ?? 0,
       reportText(row.note),
       yesNo(row.hasPenalty),
       ...(hasLastUpdate
@@ -123,11 +122,10 @@ export function buildReportWorkbook(
   const totals = workbook.addWorksheet('Tổng hợp');
   totals.columns = [
     { width: 37 },
-    { width: 22 },
-    { width: 18 },
-    { width: 18 },
-    { width: 18 },
-    { width: 18 },
+    ...Array.from(
+      { length: officerCountKeys.length + summary.sumColumns.length },
+      () => ({ width: 22 }),
+    ),
   ];
   totals.addRow(['Chỉ tiêu', 'Giá trị']);
   totals.addRow(['Từ ngày', dateCell(filters.from)]).getCell(2).numFmt =
@@ -143,21 +141,69 @@ export function buildReportWorkbook(
     ]);
   }
   for (const key of totalKeys) totals.addRow([totalLabels[key], summary[key]]);
-  for (const { title, rows } of summaryBreakdowns(summary)) {
-    totals.addRow([]);
-    totals.addRow([title, 'Số lượt']).font = { bold: true };
-    for (const { label, value } of rows) totals.addRow([label, value]);
+  if (summary.insurance) {
+    for (const [key, label] of Object.entries(insuranceLabels)) {
+      totals.addRow([
+        label,
+        summary.insurance[key as keyof typeof summary.insurance],
+      ]);
+    }
   }
+  for (const column of summary.sumColumns) {
+    const row = totals.addRow([column.label, summary.sums[column.id] ?? 0]);
+    if (column.type === 'MONEY') row.getCell(2).numFmt = '#,##0';
+  }
+
   totals.addRow([]);
   totals.addRow([
     'Cán bộ',
     ...officerCountKeys.map((key) => officerCountLabels[key]),
+    ...summary.sumColumns.map(({ label }) => label),
   ]).font = { bold: true };
   for (const officer of summary.officers) {
-    totals.addRow([
+    const row = totals.addRow([
       officer.officerName,
       ...officerCountKeys.map((key) => officer[key]),
+      ...summary.sumColumns.map(({ id }) => officer.sums[id] ?? 0),
     ]);
+    summary.sumColumns.forEach((column, index) => {
+      if (column.type === 'MONEY')
+        row.getCell(index + officerCountKeys.length + 2).numFmt = '#,##0';
+    });
+  }
+  const addSumRows = (
+    label: string,
+    rows: { name: string; visits: number; sums: Record<string, number> }[],
+  ) => {
+    totals.addRow([]);
+    totals.addRow([
+      label,
+      totalLabels.visits,
+      ...summary.sumColumns.map(({ label }) => label),
+    ]).font = { bold: true };
+    for (const figures of rows) {
+      const row = totals.addRow([
+        figures.name,
+        figures.visits,
+        ...summary.sumColumns.map(({ id }) => figures.sums[id] ?? 0),
+      ]);
+      summary.sumColumns.forEach((column, index) => {
+        if (column.type === 'MONEY') row.getCell(index + 3).numFmt = '#,##0';
+      });
+    }
+  };
+  addSumRows(
+    'Theo ngày báo cáo',
+    summary.byDay.map((row) => ({ ...row, name: row.day })),
+  );
+  for (const { key, label } of facetDimensions(summary)) {
+    addSumRows(
+      label,
+      facetRows(summary, key).map((row) => ({
+        ...row,
+        name: facetName(key, row),
+      })),
+    );
   }
 
   styleExportSheet(list);

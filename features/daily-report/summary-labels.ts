@@ -5,38 +5,28 @@ import {
 } from '@/shared/constants/enum.constant';
 import { type OfficerCounts, type ReportSummary } from './types/report.types';
 
+export const insuranceLabels = {
+  required: 'Thuộc diện mua bảo hiểm',
+  bought: 'Đã mua bảo hiểm',
+  missing: 'Chưa mua bảo hiểm',
+};
+
 export const officerCountLabels = {
   visits: 'Lượt kiểm tra',
   late: 'Báo cáo trễ hạn',
-  guidelines: 'Số hướng dẫn',
   postponed: 'Đã dời lịch',
   pending: 'Chưa báo cáo',
-} satisfies Record<keyof OfficerCounts, string>;
+} satisfies Record<Exclude<keyof OfficerCounts, 'sums'>, string>;
 
 export const officerCountKeys = Object.keys(
   officerCountLabels,
-) as (keyof OfficerCounts)[];
+) as (keyof typeof officerCountLabels)[];
 
 export const totalLabels = {
   ...officerCountLabels,
   group1: 'Nhóm I',
   group2: 'Nhóm II',
-  insuranceRequired: 'Thuộc diện mua bảo hiểm',
-  insuranceBought: 'Đã mua bảo hiểm',
-  insuranceMissing: 'Chưa mua bảo hiểm',
-} satisfies Record<
-  Exclude<
-    keyof ReportSummary,
-    | 'facets'
-    | 'columnFacets'
-    | 'byFacilityStatus'
-    | 'byAgency'
-    | 'byType'
-    | 'byDay'
-    | 'officers'
-  >,
-  string
->;
+};
 
 export const totalKeys = Object.keys(
   totalLabels,
@@ -64,14 +54,14 @@ export function summaryBreakdowns(summary: ReportSummary) {
         value: summary.byFacilityStatus[id] ?? 0,
       })),
     },
-    {
-      title: 'Cơ quan phối hợp',
-      rows: summary.byAgency.map(({ id, name, visits }) => ({
+    ...(summary.columnFacets ?? []).map((column) => ({
+      title: column.label,
+      rows: column.rows.map(({ id, name, visits }) => ({
         id,
         label: name,
         value: visits,
         tone: undefined,
       })),
-    },
+    })),
   ];
 }

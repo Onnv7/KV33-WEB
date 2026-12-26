@@ -1,3 +1,4 @@
+import type { SumColumn } from '../sum-metrics';
 import type { ColumnFacet, FacetFilters, FacetRows } from './facet.types';
 import type { LastUpdate } from '@/shared/types/last-update';
 import type {
@@ -50,11 +51,7 @@ export type PenaltyTotals = {
   sums: Record<string, number>;
 };
 
-export type PenaltySumColumn = {
-  id: string;
-  label: string;
-  type: 'INTEGER' | 'NUMBER' | 'MONEY';
-};
+export type PenaltySumColumn = SumColumn;
 
 export type PenaltySummary = PenaltyTotals & {
   sumColumns: PenaltySumColumn[];

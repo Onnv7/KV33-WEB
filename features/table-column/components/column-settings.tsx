@@ -36,7 +36,7 @@ const tableLabels: Record<ManagedTable, string> = {
 const tables = Object.keys(tableLabels) as ManagedTable[];
 
 const columnCatalogs: Partial<Record<ManagedTable, Record<string, Catalog>>> = {
-  report: { type: 'inspection-types', agency: 'coordinating-agencies' },
+  report: { type: 'inspection-types' },
 };
 
 const primaryButton =

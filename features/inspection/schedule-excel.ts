@@ -1,3 +1,8 @@
+import {
+  customValueText,
+  editableColumns,
+} from '@/features/table-column/custom-values';
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
 import { defaultInspectionType } from './inspection-type';
 import { Workbook } from 'exceljs';
@@ -12,10 +17,14 @@ function excelDate(day?: string | null) {
   return day ? new Date(day + 'T00:00:00Z') : null;
 }
 
-export function buildScheduleExport(rows: InspectionSchedule[]) {
+export function buildScheduleExport(
+  rows: InspectionSchedule[],
+  layout: TableColumn[] = [],
+) {
   const workbook = new Workbook();
+  const customColumns = editableColumns(layout);
   const sheet = workbook.addWorksheet('Lịch kiểm tra');
-  sheet.columns = [7, 18, 36, 18, 44, 26, 20, 20, 12, 26, 14, 17, 34, 34].map(
+  sheet.columns = [7, 18, 36, 18, 44, 26, 20, 20, 12, 26, 34, 34].map(
     (width) => ({ width }),
   );
   sheet.addRow([
@@ -29,10 +38,9 @@ export function buildScheduleExport(rows: InspectionSchedule[]) {
     'Trạng thái',
     'Báo bù',
     'Trạng thái cơ sở',
-    'Bảo hiểm',
-    'Số hướng dẫn',
     'Ghi chú đăng ký',
     'Ghi chú báo cáo',
+    ...customColumns.map(({ label }) => label),
   ]);
   rows.forEach(({ facility, result, ...item }, index) => {
     sheet.addRow([
@@ -46,11 +54,21 @@ export function buildScheduleExport(rows: InspectionSchedule[]) {
       inspectionStatusLabels[item.inspectionStatus],
       item.late ? 'Có' : 'Không',
       result ? facilityStatusMap[result.facilityStatus] : null,
-      result ? (result.hasInsurance ? 'Có' : 'Không') : null,
-      result?.guidelineCount,
       item.registrationNote,
       result?.note,
+      ...customColumns.map((column) => {
+        if (!result) return null;
+        const value = result.customValues?.[column.id];
+        return typeof value === 'number'
+          ? value
+          : customValueText(column, value);
+      }),
     ]);
+  });
+  customColumns.forEach((column, index) => {
+    const target = sheet.getColumn(index + 13);
+    target.width = 24;
+    if (column.type === 'MONEY') target.numFmt = '#,##0';
   });
   styleExportSheet(sheet);
   sheet.getColumn(2).numFmt = 'dd/mm/yyyy';

@@ -1,3 +1,4 @@
+import type { CustomValues } from '@/features/table-column/types/table-column.types';
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
 import type { LastUpdate } from '@/shared/types/last-update';
 import type { FacilityStatus } from '@/shared/constants/enum.constant';
@@ -34,10 +35,10 @@ export type InspectionSchedule = {
   inspectionStatus: InspectionStatus;
   lastUpdate?: LastUpdate;
   result: {
+    insuranceRequired: boolean | null;
+    customValues?: CustomValues | null;
     inspectedOn: string | null;
     facilityStatus: FacilityStatus;
-    hasInsurance: boolean;
-    guidelineCount: number;
     note: string | null;
   } | null;
 };
