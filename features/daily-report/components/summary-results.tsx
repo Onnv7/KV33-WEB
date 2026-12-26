@@ -2,13 +2,12 @@ import { useState } from 'react';
 import {
   CalendarClock,
   ClipboardCheck,
-  Clock,
   Hourglass,
   Lightbulb,
 } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
-import { compositionBars, percent } from '../summary-charts';
+import { compositionBars } from '../summary-charts';
 import {
   officerCountKeys,
   officerCountLabels,
@@ -21,11 +20,13 @@ import { SummaryPanel } from './summary-chart';
 
 const officerColumns: ColumnDef<ReportSummary['officers'][number]>[] = [
   { id: 'officer', header: 'Cán bộ', accessorKey: 'officerName' },
-  ...officerCountKeys.map((key) => ({
-    id: key,
-    header: officerCountLabels[key],
-    accessorKey: key,
-  })),
+  ...officerCountKeys
+    .filter((key) => key !== 'late')
+    .map((key) => ({
+      id: key,
+      header: officerCountLabels[key],
+      accessorKey: key,
+    })),
 ];
 
 const views = {
@@ -34,7 +35,7 @@ const views = {
 } as const;
 type View = keyof typeof views;
 
-function headlines(data: ReportSummary) {
+function headlines() {
   return [
     {
       key: 'visits',
@@ -47,12 +48,6 @@ function headlines(data: ReportSummary) {
       icon: Hourglass,
       tone: 'bg-red-500/10 text-red-800',
       note: 'Lịch tới hạn chưa có kết quả',
-    },
-    {
-      key: 'late',
-      icon: Clock,
-      tone: 'bg-amber-500/10 text-amber-800',
-      note: `${percent(data.late, data.visits)}% lượt kiểm tra`,
     },
     {
       key: 'postponed',
@@ -79,8 +74,8 @@ export function SummaryResults({
   const [view, setView] = useState<View>('chart');
   return (
     <div className="space-y-3">
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {headlines(data).map(({ key, icon: Icon, tone, note }) => (
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {headlines().map(({ key, icon: Icon, tone, note }) => (
           <div key={key} className={`rounded-xl p-3 ${tone}`}>
             <dt className="flex items-center gap-2 text-sm font-medium">
               <Icon size={18} aria-hidden />
@@ -163,17 +158,13 @@ function SummaryTables({ data }: { data: ReportSummary }) {
                 <th scope="col" className="text-right">
                   Lượt kiểm tra
                 </th>
-                <th scope="col" className="text-right">
-                  Báo bù
-                </th>
               </tr>
             </thead>
             <tbody>
-              {[...data.byDay].reverse().map(({ day, visits, late }) => (
+              {[...data.byDay].reverse().map(({ day, visits }) => (
                 <tr key={day}>
                   <td className="py-1.5">{`${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`}</td>
                   <td className="text-right tabular-nums">{visits}</td>
-                  <td className="text-right tabular-nums">{late}</td>
                 </tr>
               ))}
             </tbody>

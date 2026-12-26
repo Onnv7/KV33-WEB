@@ -327,6 +327,18 @@ export function categoryDatasets(data: ReportSummary): ChartDataset[] {
   ];
 }
 
+export function mergeSeries(dataset: ChartDataset): ChartDataset {
+  if (dataset.series.length === 1) return dataset;
+  return {
+    ...dataset,
+    series: totalSeries,
+    points: dataset.points.map((point) => ({
+      ...point,
+      values: [point.values.reduce((sum, value) => sum + value, 0)],
+    })),
+  };
+}
+
 export function pointTotal(
   point: ChartPoint,
   hidden: ReadonlySet<string>,

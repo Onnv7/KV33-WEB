@@ -4,6 +4,7 @@ import { todayInVietnam } from '@/features/inspection/schedule-month';
 import {
   categoryDatasets,
   defaultGrouping,
+  mergeSeries,
   pointTotal,
   trendDataset,
 } from '../chart-datasets';
@@ -31,12 +32,13 @@ export function ChartGrid({
     ),
     ...categoryDatasets(data),
   ];
+  const overview = datasets.map(mergeSeries);
   const selected = datasets.find((dataset) => dataset.id === opened);
   const hidden = new Set<string>();
   return (
     <>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {datasets.map((dataset, index) => {
+        {overview.map((dataset, index) => {
           const sorted = [...dataset.points].sort(
             (a, b) =>
               pointTotal(b, hidden, dataset.series) -

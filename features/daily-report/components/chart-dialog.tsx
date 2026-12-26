@@ -8,7 +8,12 @@ import {
 } from 'lucide-react';
 import { Modal } from '@/shared/ui/modal';
 import { useToast } from '@/shared/toast/use-toast';
-import { pointTotal, sortPoints, trendDataset } from '../chart-datasets';
+import {
+  mergeSeries,
+  pointTotal,
+  sortPoints,
+  trendDataset,
+} from '../chart-datasets';
 import { downloadChartImage } from '../chart-image';
 import type {
   ChartDataset,
@@ -49,13 +54,15 @@ export function ChartDialog({
   );
   const [sort, setSort] = useState<ChartSort>('value');
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [split, setSplit] = useState(false);
   const [table, setTable] = useState(false);
   const [exporting, setExporting] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const toast = useToast();
-  const dataset = initial.grouping
+  const detailed = initial.grouping
     ? trendDataset(data, range, today, grouping)
     : initial;
+  const dataset = split ? detailed : mergeSeries(detailed);
   const total = (point: (typeof dataset.points)[number]) =>
     pointTotal(point, hidden, dataset.series);
   const points = initial.grouping
@@ -141,7 +148,20 @@ export function ChartDialog({
               </select>
             )
           )}
-          <div className="ml-auto flex gap-1">
+          <div className="ml-auto flex flex-wrap gap-1">
+            {detailed.series.length > 1 && (
+              <button
+                type="button"
+                aria-pressed={split}
+                onClick={() => {
+                  setSplit(!split);
+                  setHidden(new Set());
+                }}
+                className={`${button} border-border border ${split ? 'bg-muted' : ''}`}
+              >
+                Tách báo bù
+              </button>
+            )}
             <button
               type="button"
               aria-pressed={table}

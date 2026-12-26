@@ -1,10 +1,6 @@
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
-import {
-  inspectionStatusTones,
-  lateBadgeTone,
-  lateBadgeLabel,
-} from '@/features/inspection/labels';
+import { inspectionStatusTones } from '@/features/inspection/labels';
 import { Badge } from '@/shared/ui/badge';
 import {
   facilityStatusMap,
@@ -32,11 +28,10 @@ const reportColumns: ColumnDef<Report>[] = [
     id: 'facility',
     header: 'Cơ sở',
     width: '18rem',
-    cell: ({ facility, late }) => (
-      <div className="space-y-1 whitespace-normal">
-        <p className="font-medium">{reportText(facility.name)}</p>
-        {late && <Badge tone={lateBadgeTone}>{lateBadgeLabel}</Badge>}
-      </div>
+    cell: ({ facility }) => (
+      <p className="font-medium whitespace-normal">
+        {reportText(facility.name)}
+      </p>
     ),
   },
   {
