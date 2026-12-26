@@ -113,7 +113,6 @@ function DailyReport({
           : 'flex h-full min-w-0 flex-col gap-3 [&>*]:shrink-0'
       }
     >
-      <h1 className="text-2xl font-bold">Báo cáo ngày</h1>
       <WindowBar
         data={windowResource.data}
         error={windowResource.error}
@@ -131,7 +130,7 @@ function DailyReport({
       <div
         role="tablist"
         aria-label="Báo cáo ngày"
-        className="border-border flex flex-wrap gap-1 border-b"
+        className="bg-muted inline-flex w-fit max-w-full flex-wrap gap-1 rounded-lg p-1"
       >
         {tabOrder.map((tab, index) => (
           <button
@@ -142,10 +141,10 @@ function DailyReport({
             aria-selected={activeTab === tab}
             aria-controls={`report-panel-${tab}`}
             tabIndex={activeTab === tab ? 0 : -1}
-            className={`border-b-2 px-3 py-2 text-sm font-medium transition ${
+            className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
               activeTab === tab
-                ? 'border-primary text-primary'
-                : 'text-muted-foreground hover:text-foreground border-transparent'
+                ? 'bg-card text-primary shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
             onClick={() => setActiveTab(tab)}
             onKeyDown={(event) => {

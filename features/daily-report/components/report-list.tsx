@@ -52,9 +52,26 @@ const reportColumns: ColumnDef<Report>[] = [
     ),
   },
   {
-    id: 'scheduled',
-    header: 'Ngày đăng ký kiểm tra',
-    cell: (row) => reportDate(row.scheduledOn),
+    id: 'report-dates',
+    header: 'Ngày đăng ký / báo cáo',
+    cell: (row) => (
+      <div className="space-y-0.5 whitespace-nowrap tabular-nums">
+        <div>
+          <span className="text-muted-foreground inline-block w-14 text-xs">
+            Đăng ký
+          </span>
+          <span className="text-muted-foreground">
+            {reportDate(row.scheduledOn)}
+          </span>
+        </div>
+        <div>
+          <span className="inline-block w-14 text-xs font-medium">Báo cáo</span>
+          <span className="text-foreground font-semibold">
+            {reportDate(row.reportedOn)}
+          </span>
+        </div>
+      </div>
+    ),
   },
   {
     id: 'postponed',
@@ -66,11 +83,6 @@ const reportColumns: ColumnDef<Report>[] = [
         {yesNo(row.postponed)}
       </Badge>
     ),
-  },
-  {
-    id: 'reported',
-    header: 'Ngày báo cáo',
-    cell: (row) => reportDate(row.reportedOn),
   },
   {
     id: 'status',

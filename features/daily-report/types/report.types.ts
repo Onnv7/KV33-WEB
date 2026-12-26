@@ -62,6 +62,7 @@ export type OfficerCounts = {
 };
 
 export type ReportSummary = OfficerCounts & {
+  byDay: { day: string; visits: number; late: number }[];
   byType: (CatalogItem & { visits: number })[];
   group1: number;
   group2: number;

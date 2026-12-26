@@ -43,7 +43,7 @@ export function getDashboardMenu(role: Role | null) {
     {
       label: 'Báo cáo ngày',
       icon: ClipboardList,
-      href: RouteConstant.dashboard.dailyReport,
+      href: RouteConstant.dashboard.dailyReport.route,
     },
     {
       label: 'Đăng ký lịch kiểm tra',

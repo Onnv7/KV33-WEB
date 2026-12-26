@@ -97,3 +97,45 @@ export function barTotal({ parts }: ChartBar) {
 export function percent(value: number, total: number) {
   return total === 0 ? 0 : Math.round((value / total) * 100);
 }
+
+export function dayColumns(
+  byDay: ReportSummary['byDay'],
+  from: string,
+  to: string,
+  today: string,
+) {
+  const end = to < today ? to : today;
+  const startTime = Date.parse(`${from}T00:00:00Z`);
+  const endTime = Date.parse(`${end}T00:00:00Z`);
+  const days = Math.floor((endTime - startTime) / 86_400_000) + 1;
+  const monthly = days > 62;
+  const values = new Map(byDay.map((item) => [item.day, item]));
+  const columns: {
+    day: string;
+    label: string;
+    visits: number;
+    late: number;
+  }[] = [];
+  for (let time = startTime; time <= endTime; time += 86_400_000) {
+    const day = new Date(time).toISOString().slice(0, 10);
+    const key = monthly ? day.slice(0, 7) : day;
+    let column = columns[columns.length - 1];
+    if (!column || column.day !== key) {
+      column = {
+        day: key,
+        label: monthly
+          ? `${day.slice(5, 7)}/${day.slice(0, 4)}`
+          : `${day.slice(8, 10)}/${day.slice(5, 7)}`,
+        visits: 0,
+        late: 0,
+      };
+      columns.push(column);
+    }
+    const value = values.get(day);
+    if (value) {
+      column.visits += value.visits;
+      column.late += value.late;
+    }
+  }
+  return { columns, monthly };
+}

@@ -21,7 +21,8 @@ import {
   summaryBreakdowns,
   totalLabels,
 } from '../summary-labels';
-import type { ReportSummary } from '../types/report.types';
+import type { DateRange, ReportSummary } from '../types/report.types';
+import { DailyChart } from './daily-chart';
 import { primaryButton, secondaryButton } from './report-controls';
 import {
   BarList,
@@ -39,7 +40,11 @@ const officerColumns: ColumnDef<ReportSummary['officers'][number]>[] = [
   })),
 ];
 
-const views = { chart: 'Biểu đồ', table: 'Bảng số liệu' } as const;
+const views = {
+  day: 'Theo ngày',
+  chart: 'Tỉ lệ',
+  table: 'Bảng số liệu',
+} as const;
 type View = keyof typeof views;
 
 function headlines(data: ReportSummary) {
@@ -77,8 +82,14 @@ function headlines(data: ReportSummary) {
   ] as const;
 }
 
-export function SummaryResults({ data }: { data: ReportSummary }) {
-  const [view, setView] = useState<View>('chart');
+export function SummaryResults({
+  data,
+  range,
+}: {
+  data: ReportSummary;
+  range: DateRange;
+}) {
+  const [view, setView] = useState<View>('day');
   return (
     <div className="space-y-3">
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
@@ -108,7 +119,9 @@ export function SummaryResults({ data }: { data: ReportSummary }) {
           </button>
         ))}
       </div>
-      {view === 'chart' ? (
+      {view === 'day' ? (
+        <DailyChart data={data} range={range} />
+      ) : view === 'chart' ? (
         <SummaryCharts data={data} />
       ) : (
         <SummaryTables data={data} />
@@ -184,6 +197,37 @@ function SummaryTables({ data }: { data: ReportSummary }) {
           </SummaryPanel>
         ))}
       </div>
+      <SummaryPanel title="Theo ngày báo cáo">
+        <div className="max-h-72 overflow-y-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left">
+                <th scope="col">Ngày</th>
+                <th scope="col" className="text-right">
+                  Lượt kiểm tra
+                </th>
+                <th scope="col" className="text-right">
+                  Báo bù
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...data.byDay].reverse().map(({ day, visits, late }) => (
+                <tr key={day}>
+                  <td className="py-1.5">{`${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`}</td>
+                  <td className="text-right tabular-nums">{visits}</td>
+                  <td className="text-right tabular-nums">{late}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {data.byDay.length === 0 && (
+            <p className="text-muted-foreground py-2 text-sm">
+              Chưa có số liệu theo ngày.
+            </p>
+          )}
+        </div>
+      </SummaryPanel>
       <h2 className="text-sm font-semibold">Kết quả theo cán bộ</h2>
       <div className="h-72">
         <DataTable

@@ -10,6 +10,16 @@ import { type DragEndEvent } from '@dnd-kit/core';
 
 import { arrayMove } from '@dnd-kit/sortable';
 
+function mergeColumnOrder(savedOrder: string[], columnIds: string[]) {
+  const order = savedOrder.filter((id) => columnIds.includes(id));
+  columnIds.forEach((id, index) => {
+    if (order.includes(id)) return;
+    const previous = index === 0 ? -1 : order.indexOf(columnIds[index - 1]);
+    order.splice(previous + 1, 0, id);
+  });
+  return order;
+}
+
 export function useTableColumns<T>(
   tableId: string,
   columns: DataTableProps<T>['columns'],
@@ -24,7 +34,10 @@ export function useTableColumns<T>(
   const [loadedTableId, setLoadedTableId] = useState<string | null>(null);
 
   const columnIdsKey = columns.map((column) => column.id).join('|');
-  const columnIds = useMemo(() => columns.map((column) => column.id), [columnIdsKey]);
+  const columnIds = useMemo(
+    () => columns.map((column) => column.id),
+    [columnIdsKey],
+  );
 
   const defaultVisibleIds = useMemo(
     () => columns.filter((column) => !column.hidden).map((column) => column.id),
@@ -66,15 +79,10 @@ export function useTableColumns<T>(
         const parsed = JSON.parse(savedOrder);
 
         if (Array.isArray(parsed)) {
-          const validSavedOrder = parsed.filter(
-            (id): id is string =>
-              typeof id === 'string' && columnIds.includes(id),
+          nextOrder = mergeColumnOrder(
+            parsed.filter((id): id is string => typeof id === 'string'),
+            columnIds,
           );
-
-          nextOrder = [
-            ...validSavedOrder,
-            ...columnIds.filter((id) => !validSavedOrder.includes(id)),
-          ];
         }
       }
 
@@ -92,12 +100,7 @@ export function useTableColumns<T>(
     if (loadedTableId !== tableId) return;
 
     setColumnOrder((prev) => {
-      const validIds = prev.filter((id) => columnIds.includes(id));
-
-      const next = [
-        ...validIds,
-        ...columnIds.filter((id) => !validIds.includes(id)),
-      ];
+      const next = mergeColumnOrder(prev, columnIds);
 
       return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
     });
@@ -124,9 +127,7 @@ export function useTableColumns<T>(
       localStorage.setItem(visibleStorageKey, JSON.stringify(visibleColumnIds));
 
       localStorage.setItem(orderStorageKey, JSON.stringify(columnOrder));
-    } catch {
-
-    }
+    } catch {}
   }, [tableId, loadedTableId, visibleColumnIds, columnOrder]);
 
   const orderedColumns = useMemo(() => {

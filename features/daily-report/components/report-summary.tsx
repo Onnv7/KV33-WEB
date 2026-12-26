@@ -57,7 +57,7 @@ export function ReportSummary({
           Đang tải số liệu tổng hợp…
         </p>
       )}
-      {summary.data && <SummaryResults data={summary.data} />}
+      {summary.data && <SummaryResults data={summary.data} range={filters} />}
     </div>
   );
 }
