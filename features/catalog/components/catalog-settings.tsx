@@ -1,5 +1,7 @@
 'use client';
 
+import { RowAction } from '@/shared/ui/row-action';
+import { Eye, EyeOff, Pencil, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
@@ -150,17 +152,18 @@ function CatalogTable({
       hideable: false,
       cell: (item) => (
         <div className="flex gap-2">
-          <button
-            type="button"
-            className={secondaryButton}
+          <RowAction
+            icon={Pencil}
+            label={`Đổi tên ${item.name}`}
+            hint="Đổi tên"
             disabled={busy}
             onClick={() => edit(item)}
-          >
-            Đổi tên
-          </button>
-          <button
-            type="button"
-            className={secondaryButton}
+          />
+          <RowAction
+            icon={item.isActive ? EyeOff : Eye}
+            label={`${item.isActive ? 'Ẩn' : 'Hiện'} ${item.name}`}
+            hint={item.isActive ? 'Ẩn' : 'Hiện'}
+            tone="warning"
             disabled={busy}
             onClick={() =>
               void run(
@@ -171,22 +174,19 @@ function CatalogTable({
                 item.isActive ? 'Đã ẩn mục' : 'Đã hiện mục',
               )
             }
-          >
-            {item.isActive ? 'Ẩn' : 'Hiện'}
-          </button>
-          <button
-            type="button"
-            className={secondaryButton + ' text-destructive'}
-            disabled={busy || item.inUse}
-            title={
+          />
+          <RowAction
+            icon={Trash2}
+            label={`Xóa ${item.name}`}
+            hint={
               item.inUse
                 ? 'Mục đang được dùng nên không xóa được, bạn có thể ẩn đi.'
-                : undefined
+                : 'Xóa'
             }
+            tone="danger"
+            disabled={busy || item.inUse}
             onClick={() => setAction({ kind: 'delete', item })}
-          >
-            Xóa
-          </button>
+          />
         </div>
       ),
     },

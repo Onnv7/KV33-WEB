@@ -1,5 +1,6 @@
+import { RowAction } from '@/shared/ui/row-action';
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
-import { Eye, Pencil, Trash2 } from 'lucide-react';
+import { Eye, Gavel, Lock, Pencil, Trash2 } from 'lucide-react';
 import { inspectionStatusTones } from '@/features/inspection/labels';
 import { Badge } from '@/shared/ui/badge';
 import {
@@ -17,7 +18,6 @@ import {
   OfficerFilter,
   type OfficerResource,
   ReportSearch,
-  secondaryButton,
   validRange,
 } from './report-controls';
 import { agencyNames, reportText, yesNo } from '../report-values';
@@ -147,47 +147,44 @@ export function ReportList({
       header: 'Thao tác',
       hideable: false,
       cell: (row) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-0.5">
           {canWrite &&
             (windowClosed ||
               (!row.canEdit && !row.canDelete && !row.canPenalize)) && (
-              <Badge>Đã khóa</Badge>
+              <RowAction icon={Lock} label="Đã khóa" disabled />
             )}
-          <button
-            type="button"
-            className={secondaryButton}
-            aria-label="Xem chi tiết"
-            title="Xem chi tiết"
+          <RowAction
+            icon={Eye}
+            label={`Xem chi tiết ${row.facility.name}`}
+            hint="Xem chi tiết"
+            tone="neutral"
             onClick={() => onDetail(row)}
-          >
-            <Eye size={16} aria-hidden />
-          </button>
+          />
           {canWrite && !windowClosed && row.canEdit && (
-            <button
-              type="button"
-              className={secondaryButton + ' text-primary'}
+            <RowAction
+              icon={Pencil}
+              label={`Sửa báo cáo ${row.facility.name}`}
+              hint="Sửa báo cáo"
               onClick={() => onEdit(row)}
-            >
-              <Pencil size={14} aria-hidden /> Sửa
-            </button>
+            />
           )}
           {canWrite && !windowClosed && row.canPenalize && (
-            <button
-              type="button"
-              className={secondaryButton}
+            <RowAction
+              icon={Gavel}
+              label={`${row.penalty ? 'Sửa xử phạt' : 'Xử phạt'} ${row.facility.name}`}
+              hint={row.penalty ? 'Sửa xử phạt' : 'Xử phạt'}
+              tone="warning"
               onClick={() => onPenalty(row)}
-            >
-              {row.penalty ? 'Sửa xử phạt' : 'Xử phạt'}
-            </button>
+            />
           )}
           {canWrite && !windowClosed && row.canDelete && (
-            <button
-              type="button"
-              className={secondaryButton + ' text-destructive'}
+            <RowAction
+              icon={Trash2}
+              label={`Xóa báo cáo ${row.facility.name}`}
+              hint="Xóa báo cáo"
+              tone="danger"
               onClick={() => onDelete(row)}
-            >
-              <Trash2 size={14} aria-hidden /> Xóa
-            </button>
+            />
           )}
         </div>
       ),

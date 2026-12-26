@@ -1,3 +1,4 @@
+import { RowAction } from '@/shared/ui/row-action';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
@@ -15,7 +16,6 @@ import {
   type OfficerResource,
   primaryButton,
   ReportSearch,
-  secondaryButton,
   validRange,
 } from './report-controls';
 import { PenaltyExport } from './penalty-export';
@@ -62,24 +62,23 @@ export function PenaltyList({
       header: 'Thao tác',
       hideable: false,
       cell: (row) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-0.5">
           {canWrite && !windowClosed && row.canEdit && (
-            <button
-              type="button"
-              className={secondaryButton + ' text-primary'}
+            <RowAction
+              icon={Pencil}
+              label={`Sửa xử phạt ${row.facility.name}`}
+              hint="Sửa"
               onClick={() => onEdit(row)}
-            >
-              <Pencil size={14} aria-hidden /> Sửa
-            </button>
+            />
           )}
           {canWrite && !windowClosed && row.canDelete && (
-            <button
-              type="button"
-              className={secondaryButton + ' text-destructive'}
+            <RowAction
+              icon={Trash2}
+              label={`Xóa xử phạt ${row.facility.name}`}
+              hint="Xóa"
+              tone="danger"
               onClick={() => onDelete(row)}
-            >
-              <Trash2 size={14} aria-hidden /> Xóa
-            </button>
+            />
           )}
         </div>
       ),

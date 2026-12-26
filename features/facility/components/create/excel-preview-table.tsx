@@ -1,3 +1,4 @@
+import { RowAction } from '@/shared/ui/row-action';
 import { AlertCircle, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/shared/ui/badge';
@@ -181,14 +182,13 @@ export function ExcelPreviewTable({
                   )}
                 </td>
                 <td className="px-3 py-3">
-                  <button
-                    type="button"
+                  <RowAction
+                    icon={Trash2}
+                    label={`Xóa dòng ${row.excelRow}`}
+                    hint="Xóa dòng"
+                    tone="danger"
                     onClick={() => onDeleteRow(row.id)}
-                    title="Xóa dòng"
-                    className="text-muted-foreground hover:text-red-500"
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  />
                 </td>
               </tr>
             ))}

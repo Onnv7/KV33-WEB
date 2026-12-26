@@ -1,3 +1,4 @@
+import { RowAction } from '@/shared/ui/row-action';
 import { formatDate } from '@/shared/format-date';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Lock, Pencil, Trash2 } from 'lucide-react';
@@ -85,39 +86,32 @@ export function getBatchColumns({
           <div className="flex w-full items-center justify-center gap-1">
             {isOpen && (
               <>
-                <button
-                  type="button"
-                  title="Đổi tên"
-                  aria-label={`Đổi tên đợt ${row.name}`}
+                <RowAction
+                  icon={Pencil}
+                  label={`Đổi tên đợt ${row.name}`}
+                  hint="Đổi tên"
                   disabled={isSubmitting}
                   onClick={() => onRename(row)}
-                  className="text-muted-foreground hover:bg-primary/10 hover:text-primary rounded-lg p-2 transition disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <Pencil size={17} />
-                </button>
-                <button
-                  type="button"
-                  title="Đóng đợt"
-                  aria-label={`Đóng đợt ${row.name}`}
+                />
+                <RowAction
+                  icon={Lock}
+                  label={`Đóng đợt ${row.name}`}
+                  hint="Đóng đợt"
+                  tone="warning"
                   disabled={isSubmitting}
                   onClick={() => onClose(row)}
-                  className="text-muted-foreground rounded-lg p-2 transition hover:bg-amber-500/10 hover:text-amber-600 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <Lock size={17} />
-                </button>
+                />
               </>
             )}
             {canDelete && (
-              <button
-                type="button"
-                title="Xóa"
-                aria-label={`Xóa đợt ${row.name}`}
+              <RowAction
+                icon={Trash2}
+                label={`Xóa đợt ${row.name}`}
+                hint="Xóa"
+                tone="danger"
                 disabled={isSubmitting}
                 onClick={() => onDelete(row)}
-                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive rounded-lg p-2 transition disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Trash2 size={17} />
-              </button>
+              />
             )}
           </div>
         );

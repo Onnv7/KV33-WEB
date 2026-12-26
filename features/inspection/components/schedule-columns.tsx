@@ -1,3 +1,4 @@
+import { RowAction } from '@/shared/ui/row-action';
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import { formatDate } from '@/shared/format-date';
 import { Badge } from '@/shared/ui/badge';
@@ -138,28 +139,23 @@ export function getInspectionColumns({
         return (
           <div className="flex w-full items-center justify-center gap-1">
             {item.canEdit && (
-              <button
-                type="button"
-                title="Sửa lịch"
-                aria-label={`Sửa lịch ${item.facility.name}`}
+              <RowAction
+                icon={Pencil}
+                label={`Sửa lịch ${item.facility.name}`}
+                hint="Sửa lịch"
                 disabled={isDeleting}
                 onClick={() => onEdit(item)}
-                className="text-muted-foreground hover:bg-primary/10 hover:text-primary rounded-lg p-2 transition disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Pencil size={16} aria-hidden />
-              </button>
+              />
             )}
             {item.canDelete && (
-              <button
-                type="button"
-                title="Xóa lịch"
-                aria-label={`Xóa lịch ${item.facility.name}`}
+              <RowAction
+                icon={Trash2}
+                label={`Xóa lịch ${item.facility.name}`}
+                hint="Xóa lịch"
+                tone="danger"
                 disabled={isDeleting}
                 onClick={() => onDelete(item)}
-                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive rounded-lg p-2 transition disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Trash2 size={16} aria-hidden />
-              </button>
+              />
             )}
           </div>
         );

@@ -1,3 +1,4 @@
+import { RowAction } from '@/shared/ui/row-action';
 import { Pencil, Eye } from 'lucide-react';
 import { ColumnDef } from '@/shared/ui/data-table';
 import { Badge } from '@/shared/ui/badge';
@@ -63,15 +64,12 @@ export const getMyFacilityColumns = ({
     hideable: false,
     cell: (row) => (
       <div className="flex w-full items-center justify-center gap-1">
-        <button
-          type="button"
-          title="Chỉnh sửa"
-          aria-label="Chỉnh sửa"
+        <RowAction
+          icon={Pencil}
+          label={`Chỉnh sửa ${row.name}`}
+          hint="Chỉnh sửa"
           onClick={() => onEdit(row.id)}
-          className="text-muted-foreground hover:bg-primary/10 hover:text-primary rounded-lg p-2 transition"
-        >
-          <Pencil size={17} />
-        </button>
+        />
       </div>
     ),
   });
@@ -91,25 +89,20 @@ export const getAllFacilityColumns = ({
     hideable: false,
     cell: (row) => (
       <div className="flex w-full items-center justify-center gap-1">
-        <button
-          type="button"
-          title="Xem chi tiết"
-          aria-label="Xem chi tiết"
+        <RowAction
+          icon={Eye}
+          label={`Xem chi tiết ${row.name}`}
+          hint="Xem chi tiết"
+          tone="neutral"
           onClick={() => onView(row.id)}
-          className="text-muted-foreground hover:bg-primary/10 hover:text-primary rounded-lg p-2 transition"
-        >
-          <Eye size={17} />
-        </button>
+        />
         {onEdit && (
-          <button
-            type="button"
-            title="Chỉnh sửa"
-            aria-label="Chỉnh sửa"
+          <RowAction
+            icon={Pencil}
+            label={`Chỉnh sửa ${row.name}`}
+            hint="Chỉnh sửa"
             onClick={() => onEdit(row.id)}
-            className="text-muted-foreground hover:bg-primary/10 hover:text-primary rounded-lg p-2 transition"
-          >
-            <Pencil size={17} />
-          </button>
+          />
         )}
       </div>
     ),

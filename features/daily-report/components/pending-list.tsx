@@ -1,3 +1,5 @@
+import { RowAction } from '@/shared/ui/row-action';
+import { CalendarX2, ClipboardPen } from 'lucide-react';
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
@@ -13,7 +15,6 @@ import {
   OfficerFilter,
   type OfficerResource,
   ReportSearch,
-  secondaryButton,
 } from './report-controls';
 
 function PendingBadge({ row }: { row: PendingReport }) {
@@ -85,21 +86,20 @@ export function PendingList({
       cell: (row) =>
         row.canReport && (
           <div className="flex gap-2">
-            <button
-              type="button"
-              className={secondaryButton + ' text-primary'}
+            <RowAction
+              icon={ClipboardPen}
+              label={`Báo cáo ${row.facility.name}`}
+              hint="Báo cáo"
               onClick={() => onReport(row)}
-            >
-              Báo cáo
-            </button>
+            />
             {row.postponed && (
-              <button
-                type="button"
-                className={secondaryButton}
+              <RowAction
+                icon={CalendarX2}
+                label={`Bỏ dời lịch ${row.facility.name}`}
+                hint="Bỏ dời lịch"
+                tone="warning"
                 onClick={() => onClearPostponed(row)}
-              >
-                Bỏ dời lịch
-              </button>
+              />
             )}
           </div>
         ),
