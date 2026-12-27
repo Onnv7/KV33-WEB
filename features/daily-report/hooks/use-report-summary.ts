@@ -20,7 +20,11 @@ type Selection = {
 
 export function useReportSummary<
   T extends { columnFacets?: ColumnFacet<unknown>[] },
->(key: string | null, load: (filters: SummaryFilter) => Promise<T>) {
+>(
+  key: string | null,
+  load: (filters: SummaryFilter) => Promise<T>,
+  allowed?: (facet: Facet) => boolean,
+) {
   const [range, setRange] = useState<SummaryFilter>(() => dateRange('today'));
   const [selection, setSelection] = useState<Selection>({
     facet: undefined,
@@ -29,7 +33,7 @@ export function useReportSummary<
   const [previous, setPrevious] = useState<{ key: string | null; data: T }>();
   const dimensions = facetDimensions(
     previous?.key === key ? previous.data : undefined,
-  );
+  ).filter(({ key }) => !allowed || allowed(key));
   const facilityLayout = useTableLayout('facility');
   const appendix = facilityRoleColumn(facilityLayout.data ?? [], 'appendix');
   const preferred = appendix ? (`column:${appendix.id}` as Facet) : undefined;
@@ -58,7 +62,9 @@ export function useReportSummary<
     {
       onSuccess: (data) => {
         setPrevious({ key, data });
-        const available = facetDimensions(data).map(({ key }) => key);
+        const available = facetDimensions(data)
+          .map(({ key }) => key)
+          .filter((key) => !allowed || allowed(key));
         setSelection((current) => ({
           facet:
             current.facet && available.includes(current.facet)

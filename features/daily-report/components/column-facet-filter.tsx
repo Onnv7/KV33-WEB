@@ -4,6 +4,7 @@ import DropList from '@/shared/ui/drop-list';
 import { facetDimensions, facetRows, facetName, facets } from '../facets';
 import { reportApi } from '../report.api';
 import { penaltyApi } from '../penalty.api';
+import { outreachApi } from '../outreach.api';
 import type { Facet } from '../types/facet.types';
 import type { SummaryFilter } from '../types/report.types';
 import { LoadError, validRange } from './report-controls';
@@ -15,7 +16,7 @@ export function ColumnFacetFilter({
   resourceKey,
 }: {
   filters: SummaryFilter;
-  source: 'report' | 'penalty';
+  source: 'report' | 'penalty' | 'outreach';
   changeFilters: (patch: Partial<SummaryFilter>) => void;
   resourceKey: string;
 }) {
@@ -37,10 +38,39 @@ export function ColumnFacetFilter({
     async () =>
       source === 'report'
         ? reportApi.summary(range)
-        : penaltyApi.summary(range),
+        : source === 'penalty'
+          ? penaltyApi.summary(range)
+          : outreachApi
+              .summary(range)
+              .then((data) => ({
+                ...data,
+                facets: {
+                  field: [],
+                  industry: [],
+                  type: [],
+                  officer: data.byOfficer.map((row) => ({
+                    ...row,
+                    id: row.officerId ?? 'none',
+                    name: row.officerName ?? '',
+                  })),
+                  ward: data.byWard.map((row) => ({
+                    ...row,
+                    id: row.ward ?? 'none',
+                    name: row.ward ?? 'Chưa phân loại',
+                  })),
+                },
+              })),
     {
       onSuccess: (data) => {
-        const available = facetDimensions<unknown>(data).map(({ key }) => key);
+        const available = facetDimensions<unknown>(data)
+          .filter(
+            ({ key }) =>
+              source !== 'outreach' ||
+              key === 'ward' ||
+              key === 'officer' ||
+              key.startsWith('column:'),
+          )
+          .map(({ key }) => key);
         const hidden = Object.keys(filters).filter(
           (key) =>
             key.startsWith('column:') && !available.includes(key as Facet),
@@ -59,10 +89,17 @@ export function ColumnFacetFilter({
   );
   const items =
     facet && options.data
-      ? facetRows<unknown>(options.data, facet).map((row) => ({
-          value: row.id,
-          label: facetName(facet, row),
-        }))
+      ? facetRows<unknown>(options.data, facet)
+          .filter(
+            (row) =>
+              source !== 'outreach' ||
+              (facet !== 'officer' && facet !== 'ward') ||
+              row.id !== 'none',
+          )
+          .map((row) => ({
+            value: row.id,
+            label: facetName(facet, row),
+          }))
       : [];
 
   return (
@@ -77,14 +114,27 @@ export function ColumnFacetFilter({
           showSearch={false}
           options={[
             { value: '', label: 'Tất cả phân loại' },
-            ...facetDimensions<unknown>(options.data).map(({ key, label }) => ({
-              value: key,
-              label,
-            })),
+            ...facetDimensions<unknown>(options.data)
+              .filter(
+                ({ key }) =>
+                  source !== 'outreach' ||
+                  key === 'ward' ||
+                  key === 'officer' ||
+                  key.startsWith('column:'),
+              )
+              .map(({ key, label }) => ({
+                value: key,
+                label,
+              })),
           ]}
           onChange={(value) => {
             if (value === (facet ?? '')) return;
-            if (facet) changeFilters({ [facet]: undefined });
+            if (facet)
+              changeFilters(
+                facet === 'officer' && source === 'outreach'
+                  ? { officerId: undefined }
+                  : { [facet]: undefined },
+              );
             setFacet(
               facetDimensions<unknown>(options.data).find(
                 ({ key }) => key === value,
@@ -100,7 +150,11 @@ export function ColumnFacetFilter({
         </label>
         <DropList
           id={itemId}
-          value={(facet && filters[facet]) ?? ''}
+          value={
+            (facet === 'officer' && source === 'outreach'
+              ? filters.officerId
+              : facet && filters[facet]) ?? ''
+          }
           selectedLabel={
             items.find(({ value }) => facet && filters[facet] === value)
               ?.label ?? selectedLabel
@@ -113,7 +167,11 @@ export function ColumnFacetFilter({
           onChange={(value) => {
             if (!facet) return;
             setSelectedLabel(items.find((item) => item.value === value)?.label);
-            changeFilters({ [facet]: value || undefined });
+            changeFilters(
+              facet === 'officer' && source === 'outreach'
+                ? { officerId: value || undefined }
+                : { [facet]: value || undefined },
+            );
           }}
         />
       </div>

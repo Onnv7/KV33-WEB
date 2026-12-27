@@ -1,4 +1,4 @@
-export type ManagedTable = 'facility' | 'report' | 'penalty';
+export type ManagedTable = 'facility' | 'report' | 'penalty' | 'outreach';
 
 export type ColumnType =
   | 'TEXT'
@@ -64,6 +64,7 @@ export type TableColumn = {
     | 'appendix'
     | 'approval'
     | 'facilityStatus'
+    | 'outreachAddress'
     | null;
   linkedRole: 'ownerType' | 'appendix' | 'facilityStatus' | null;
   label: string;

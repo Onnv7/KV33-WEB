@@ -1,6 +1,7 @@
 'use client';
 
 import DropList from '@/shared/ui/drop-list';
+import { wardOptions } from '../../wards';
 
 import { FieldTitleForm } from '@/shared/ui/field-title-form';
 import { SectionTitleForm } from '@/shared/ui/section-title-form';
@@ -84,11 +85,7 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
                   shouldDirty: true,
                 })
               }
-              options={clearable(ward, rules.ward.required, [
-                { value: 'Dĩ An', label: 'Dĩ An' },
-                { value: 'Tân Đông Hiệp', label: 'Tân Đông Hiệp' },
-                { value: 'Đông Hòa', label: 'Đông Hòa' },
-              ])}
+              options={clearable(ward, rules.ward.required, wardOptions)}
               placeholder="Chọn phường"
               className="w-full"
             />

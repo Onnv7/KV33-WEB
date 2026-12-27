@@ -23,6 +23,13 @@ const builtinTypeLabels: Record<ManagedTable, Record<string, string>> = {
     postponed: 'Có/Không',
     status: 'Droplist',
   },
+  outreach: {
+    officer: 'Cán bộ',
+    organisation: 'Chữ ngắn',
+    ward: 'Droplist',
+    date: 'Ngày',
+    updated: 'Ngày giờ',
+  },
   penalty: {
     facility: 'Cơ sở',
     owner: 'Droplist',

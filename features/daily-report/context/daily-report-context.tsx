@@ -24,6 +24,7 @@ type DailyReportContextValue = {
   accountId: string;
   isAdmin: boolean;
   canWrite: boolean;
+  canWriteOutreach: boolean;
   canFilterOfficers: boolean;
   windowClosed: boolean;
   resourceKey: string;
@@ -50,9 +51,10 @@ export function DailyReportProvider({ children }: { children: ReactNode }) {
   const role = user?.role;
   const isAdmin = role === Role.ADMIN;
   const canWrite = isAdmin || role === Role.INSPECTION_OFFICER;
+  const canWriteOutreach = canWrite || role === Role.FIREFIGHTING_OFFICER;
   const canFilterOfficers =
     isAdmin || role === Role.LEADER || role === Role.DEPUTY;
-  if (!user || (!canWrite && !canFilterOfficers))
+  if (!user || (!canWriteOutreach && !canFilterOfficers))
     return <p className="text-sm">Bạn không có quyền xem báo cáo ngày.</p>;
   return (
     <DailyReportState
@@ -60,6 +62,7 @@ export function DailyReportProvider({ children }: { children: ReactNode }) {
       accountId={user.accountId}
       isAdmin={isAdmin}
       canWrite={canWrite}
+      canWriteOutreach={canWriteOutreach}
       canFilterOfficers={canFilterOfficers}
     >
       {children}
@@ -72,12 +75,14 @@ function DailyReportState({
   accountId,
   isAdmin,
   canWrite,
+  canWriteOutreach,
   canFilterOfficers,
 }: {
   children: ReactNode;
   accountId: string;
   isAdmin: boolean;
   canWrite: boolean;
+  canWriteOutreach: boolean;
   canFilterOfficers: boolean;
 }) {
   const [version, setVersion] = useState(0);
@@ -92,6 +97,7 @@ function DailyReportState({
     accountId,
     isAdmin,
     canWrite,
+    canWriteOutreach,
     canFilterOfficers,
     windowClosed: !isAdmin && windowResource.data?.isOpen === false,
     resourceKey,

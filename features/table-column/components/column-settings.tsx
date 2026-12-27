@@ -56,6 +56,7 @@ const tableLabels: Record<ManagedTable, string> = {
   facility: 'Cơ sở',
   report: 'Công tác kiểm tra',
   penalty: 'Xử phạt vi phạm',
+  outreach: 'Tuyên truyền',
 };
 
 const tables = Object.keys(tableLabels) as ManagedTable[];
