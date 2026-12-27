@@ -3,33 +3,29 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
-import { Badge } from '@/shared/ui/badge';
-import { columnTypeInfo } from '../column-types';
-import type { ManagedTableColumn } from '../types/table-column.types';
+import type {
+  ManagedTable,
+  ManagedTableColumn,
+} from '../types/table-column.types';
+import {
+  ConstraintCell,
+  NameCell,
+  RequiredCell,
+  TypeCell,
+  UsageCell,
+  VisibilityCell,
+} from './column-table-cells';
 
-export function ColumnGroupRowContent({
-  column,
-}: {
-  column: ManagedTableColumn;
-}) {
-  return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-      <span className="text-foreground text-sm font-medium wrap-anywhere">
-        {column.label}
-      </span>
-      {column.type && (
-        <Badge tone="neutral">{columnTypeInfo[column.type].label}</Badge>
-      )}
-      {column.hidden && <Badge tone="neutral">Đang ẩn</Badge>}
-    </div>
-  );
-}
+export const groupRowLayout =
+  'grid grid-cols-[2rem_minmax(12rem,2fr)_minmax(10rem,1.2fr)_minmax(5.5rem,0.8fr)_minmax(8rem,1fr)_5rem_5rem] items-center gap-x-3 px-4';
 
 export function ColumnGroupRow({
+  table,
   column,
   disabled,
   droppableDisabled,
 }: {
+  table: ManagedTable;
   column: ManagedTableColumn;
   disabled: boolean;
   droppableDisabled: boolean;
@@ -49,27 +45,35 @@ export function ColumnGroupRow({
   });
 
   return (
-    <li
+    <div
+      role="row"
       ref={setNodeRef}
       style={{
         transform: CSS.Translate.toString(transform && { ...transform, x: 0 }),
         transition,
       }}
-      className={`flex items-center gap-3 px-4 py-2 ${isDragging ? 'opacity-40' : ''}`}
+      className={`${groupRowLayout} hover:bg-muted/40 py-2 ${isDragging ? 'opacity-40' : ''}`}
     >
-      <button
-        ref={setActivatorNodeRef}
-        type="button"
-        {...attributes}
-        {...listeners}
-        disabled={disabled}
-        aria-label={`Di chuyển cột ${column.label}`}
-        title="Kéo để đổi vị trí"
-        className="text-muted-foreground hover:text-foreground hover:bg-muted -ml-2 cursor-grab touch-none rounded-md p-1.5 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <GripVertical size={18} aria-hidden="true" />
-      </button>
-      <ColumnGroupRowContent column={column} />
-    </li>
+      <div role="cell">
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          {...attributes}
+          {...listeners}
+          disabled={disabled}
+          aria-label={`Di chuyển cột ${column.label}`}
+          title="Kéo để đổi vị trí"
+          className="text-muted-foreground hover:text-foreground hover:bg-muted -ml-2 cursor-grab touch-none rounded-md p-1.5 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <GripVertical size={18} aria-hidden="true" />
+        </button>
+      </div>
+      <NameCell column={column} />
+      <TypeCell table={table} column={column} />
+      <RequiredCell column={column} />
+      <ConstraintCell column={column} />
+      <UsageCell column={column} />
+      <VisibilityCell column={column} />
+    </div>
   );
 }

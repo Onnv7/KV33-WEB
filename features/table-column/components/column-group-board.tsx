@@ -32,7 +32,17 @@ import type {
   ManagedTableColumn,
 } from '../types/table-column.types';
 import { SortableGroupCard, UngroupedCard } from './column-group-card';
-import { ColumnGroupRowContent } from './column-group-row';
+import { groupRowLayout } from './column-group-row';
+import { ColumnTableHeader } from './column-table-cells';
+
+const groupColumnTitles = [
+  'Tên cột',
+  'Kiểu dữ liệu',
+  'Bắt buộc',
+  'Ràng buộc khác',
+  'Dữ liệu',
+  'Hiển thị',
+];
 
 const savedPart = (containers: ColumnGroupLayout[]) =>
   JSON.stringify(containers.filter(({ id }) => id !== UNGROUPED_ID));
@@ -174,40 +184,48 @@ export function ColumnGroupBoard({
       onDragEnd={handleDragEnd}
       onDragCancel={reset}
     >
-      <div className="space-y-3">
-        <SortableContext
-          items={orderedGroups.map(({ id }) => id)}
-          strategy={verticalListSortingStrategy}
+      <div className="border-border bg-card overflow-x-auto rounded-xl border">
+        <div
+          role="table"
+          aria-label="Các cột theo nhóm"
+          className="divide-border min-w-[60rem] divide-y"
         >
-          {orderedGroups.map((group) => (
-            <SortableGroupCard
-              key={group.id}
-              group={group}
-              columns={columnsOf(group.id)}
-              disabled={disabled}
-              draggingGroup={draggingGroup}
-              draggingColumn={Boolean(activeColumn)}
-              onRename={() => onRename(group)}
-              onDelete={() => onDelete(group)}
-            />
-          ))}
-        </SortableContext>
-        <UngroupedCard
-          columns={columnsOf(UNGROUPED_ID)}
-          disabled={disabled}
-          draggingGroup={draggingGroup}
-        />
+          <ColumnTableHeader
+            layout={groupRowLayout}
+            titles={groupColumnTitles}
+          />
+          <SortableContext
+            items={orderedGroups.map(({ id }) => id)}
+            strategy={verticalListSortingStrategy}
+          >
+            {orderedGroups.map((group) => (
+              <SortableGroupCard
+                key={group.id}
+                table={table}
+                group={group}
+                columns={columnsOf(group.id)}
+                disabled={disabled}
+                draggingGroup={draggingGroup}
+                draggingColumn={Boolean(activeColumn)}
+                onRename={() => onRename(group)}
+                onDelete={() => onDelete(group)}
+              />
+            ))}
+          </SortableContext>
+          <UngroupedCard
+            table={table}
+            columns={columnsOf(UNGROUPED_ID)}
+            disabled={disabled}
+            draggingGroup={draggingGroup}
+          />
+        </div>
       </div>
       <DragOverlay>
         {(activeColumn || activeGroup) && (
           <div className="border-primary/40 bg-card flex items-center rounded-lg border px-4 py-2 shadow-lg">
-            {activeColumn ? (
-              <ColumnGroupRowContent column={activeColumn} />
-            ) : (
-              <span className="text-foreground text-sm font-semibold">
-                {activeGroup?.name}
-              </span>
-            )}
+            <span className="text-foreground text-sm font-semibold">
+              {activeColumn?.label ?? activeGroup?.name}
+            </span>
           </div>
         )}
       </DragOverlay>

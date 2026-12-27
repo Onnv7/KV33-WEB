@@ -12,6 +12,7 @@ import { RowAction } from '@/shared/ui/row-action';
 import { UNGROUPED_ID, UNGROUPED_TITLE } from '../group-layout';
 import type {
   ColumnGroup,
+  ManagedTable,
   ManagedTableColumn,
 } from '../types/table-column.types';
 import { ColumnGroupRow } from './column-group-row';
@@ -19,6 +20,7 @@ import { ColumnGroupRow } from './column-group-row';
 export const emptyDropId = (containerId: string) => `empty:${containerId}`;
 
 type ContainerProps = {
+  table: ManagedTable;
   columns: ManagedTableColumn[];
   disabled: boolean;
   draggingGroup: boolean;
@@ -58,9 +60,9 @@ export function SortableGroupCard({
         transform: CSS.Translate.toString(transform && { ...transform, x: 0 }),
         transition,
       }}
-      className={`border-border bg-card rounded-xl border ${isDragging ? 'opacity-40' : ''}`}
+      className={`bg-card ${isDragging ? 'opacity-40' : ''}`}
     >
-      <header className="border-border flex items-center gap-3 border-b px-4 py-2">
+      <header className="border-border bg-muted flex items-center gap-3 border-b px-4 py-1.5">
         <button
           ref={setActivatorNodeRef}
           type="button"
@@ -99,11 +101,8 @@ export function SortableGroupCard({
 
 export function UngroupedCard(container: ContainerProps) {
   return (
-    <section
-      aria-label={UNGROUPED_TITLE}
-      className="border-border bg-card rounded-xl border"
-    >
-      <header className="border-border border-b px-4 py-3">
+    <section aria-label={UNGROUPED_TITLE} className="bg-card">
+      <header className="border-border bg-muted border-b py-3 pr-4 pl-[3.125rem]">
         <h3 className="text-foreground text-sm font-semibold">
           {UNGROUPED_TITLE}
         </h3>
@@ -115,6 +114,7 @@ export function UngroupedCard(container: ContainerProps) {
 
 function ColumnDropList({
   id,
+  table,
   columns,
   disabled,
   draggingGroup,
@@ -127,16 +127,17 @@ function ColumnDropList({
       {columns.length === 0 ? (
         <EmptyDropArea id={id} disabled={draggingGroup} />
       ) : (
-        <ul className="divide-border divide-y">
+        <div role="rowgroup" className="divide-border divide-y">
           {columns.map((column) => (
             <ColumnGroupRow
               key={column.id}
+              table={table}
               column={column}
               disabled={disabled}
               droppableDisabled={draggingGroup}
             />
           ))}
-        </ul>
+        </div>
       )}
     </SortableContext>
   );

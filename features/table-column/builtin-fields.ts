@@ -51,14 +51,3 @@ export function parseFieldDrafts(
   }
   return { changes };
 }
-
-export function changedFieldLabels(fields: ColumnField[]): string[] {
-  return fields.flatMap((field) => {
-    const suffix = fields.length > 1 ? `: ${field.label}` : '';
-    const labels: string[] = [];
-    if (!field.required) labels.push(`Không bắt buộc${suffix}`);
-    if (field.maxLength !== null && field.maxLength !== defaultFieldMaxLength)
-      labels.push(`Tối đa ${field.maxLength} ký tự${suffix}`);
-    return labels;
-  });
-}
