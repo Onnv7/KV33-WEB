@@ -1,6 +1,6 @@
 import { useReportSummary } from '../hooks/use-report-summary';
 import { reportService } from '../report.service';
-import { FacetControls } from './facet-controls';
+import { FacetControls, FacetPicker } from './facet-controls';
 import {
   DateRangeFilter,
   filterPanel,
@@ -35,6 +35,7 @@ export function ReportSummary({
               summary.changeRange({ officerId: officerId || undefined })
             }
           />
+          <FacetPicker summary={summary} />
           <ReportExport
             filters={filters}
             disabled={!valid || resourceKey === null}

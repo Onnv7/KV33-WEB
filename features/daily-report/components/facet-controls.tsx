@@ -1,9 +1,43 @@
+import { useId } from 'react';
 import { X } from 'lucide-react';
+import DropList from '@/shared/ui/drop-list';
 import type { useReportSummary } from '../hooks/use-report-summary';
 import { LoadError } from './report-controls';
 
 export const segmentClass = (selected: boolean) =>
   `rounded-lg px-2.5 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary ${selected ? 'bg-card text-primary shadow-sm' : 'text-foreground hover:bg-card/60'}`;
+
+export function FacetPicker({
+  summary,
+}: {
+  summary: ReturnType<typeof useReportSummary>;
+}) {
+  const id = useId();
+  return (
+    <div className="w-full sm:w-64">
+      <div className="mb-1.5 flex justify-between gap-2 text-sm">
+        <label htmlFor={id} className="font-medium">
+          Xem theo
+        </label>
+        <span className="text-muted-foreground" role="status">
+          {summary.loading && 'Đang tải…'}
+        </span>
+      </div>
+      <DropList
+        id={id}
+        value={summary.facet}
+        options={summary.dimensions.map(({ key, label }) => ({
+          value: key,
+          label,
+        }))}
+        onChange={(value) => {
+          const dimension = summary.dimensions.find(({ key }) => key === value);
+          if (dimension) summary.selectFacet(dimension.key);
+        }}
+      />
+    </div>
+  );
+}
 
 export function FacetControls({
   summary,
@@ -12,29 +46,6 @@ export function FacetControls({
 }) {
   return (
     <>
-      <div className="flex flex-wrap items-baseline gap-2">
-        <span className="text-sm font-semibold">Xem theo</span>
-        <div
-          role="group"
-          aria-label="Xem theo"
-          className="bg-muted flex flex-wrap gap-1 rounded-xl p-1"
-        >
-          {summary.dimensions.map(({ key: facet, label }) => (
-            <button
-              key={facet}
-              type="button"
-              aria-pressed={facet === summary.facet}
-              className={segmentClass(facet === summary.facet)}
-              onClick={() => summary.selectFacet(facet)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <span className="text-muted-foreground text-sm" role="status">
-          {summary.loading && 'Đang tải…'}
-        </span>
-      </div>
       {summary.active.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {summary.active.map(({ facet, name }) => (

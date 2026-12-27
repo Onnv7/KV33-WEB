@@ -16,6 +16,12 @@ function chartSpan(index: number, count: number) {
   return 'xl:col-span-4';
 }
 
+function chartHeight(dataset: ChartDataset) {
+  if (dataset.grouping) return 150;
+  if (dataset.kinds[0] === 'donut') return 128;
+  return Math.max(76, Math.min(5, dataset.points.length) * 26 + 24);
+}
+
 export function ChartGrid({
   range,
   datasets,
@@ -55,7 +61,7 @@ export function ChartGrid({
           return (
             <article
               key={dataset.id}
-              className={`border-border bg-card min-w-0 rounded-2xl border p-4 shadow-sm ${chartSpan(index, overview.length)}`}
+              className={`border-border bg-card min-w-0 rounded-xl border p-3 shadow-sm ${chartSpan(index, overview.length)}`}
             >
               <button
                 ref={(element) => {
@@ -81,7 +87,7 @@ export function ChartGrid({
                   aria-hidden
                 />
               </button>
-              <div className="mt-3 h-[180px]">
+              <div className="mt-2" style={{ height: chartHeight(dataset) }}>
                 <ChartCanvas
                   dataset={dataset}
                   kind={index === 0 ? 'area' : dataset.kinds[0]}

@@ -12,7 +12,7 @@ import type { ChartPoint } from '../types/chart.types';
 import type { PenaltyFilter } from '../types/penalty.types';
 import { ChartGrid } from './chart-grid';
 import { FacetBreakdown } from './facet-breakdown';
-import { FacetControls } from './facet-controls';
+import { FacetControls, FacetPicker } from './facet-controls';
 import { FacetHeadlines, facetHeadlineCards } from './facet-headlines';
 import { PenaltyDetailModal } from './penalty-detail-modal';
 import {
@@ -55,13 +55,16 @@ export function PenaltySummary({
             onChange={(range) => summary.changeRange(range)}
           />
         </div>
-        <OfficerFilter
-          resource={officers}
-          value={filters.officerId}
-          onChange={(officerId) =>
-            summary.changeRange({ officerId: officerId || undefined })
-          }
-        />
+        <div className="flex flex-wrap items-end gap-3">
+          <OfficerFilter
+            resource={officers}
+            value={filters.officerId}
+            onChange={(officerId) =>
+              summary.changeRange({ officerId: officerId || undefined })
+            }
+          />
+          <FacetPicker summary={summary} />
+        </div>
       </div>
       <FacetControls summary={summary} />
       {data && (

@@ -13,8 +13,12 @@ export type HeadlineCard = {
 
 const lineLimit = 4;
 const columns: Record<number, string> = {
+  3: 'md:grid-cols-3',
   4: 'lg:grid-cols-4',
   5: 'md:grid-cols-3 xl:grid-cols-5',
+  6: 'md:grid-cols-3',
+  7: 'lg:grid-cols-4',
+  8: 'lg:grid-cols-4',
 };
 
 export function facetHeadlineCards<T>(
@@ -47,11 +51,15 @@ export function FacetHeadlines({
   cards: HeadlineCard[];
   onSelect?: (title: string) => void;
 }) {
+  const ordered = [
+    ...cards.filter(({ lines }) => lines.length > 0),
+    ...cards.filter(({ lines }) => lines.length === 0),
+  ];
   return (
     <div
-      className={`grid gap-3 min-[400px]:grid-cols-2 ${columns[cards.length] ?? ''}`}
+      className={`grid gap-3 min-[400px]:grid-cols-2 ${columns[cards.length] ?? (cards.length > 8 ? 'md:grid-cols-3 xl:grid-cols-5' : '')}`}
     >
-      {cards.map((card) => {
+      {ordered.map((card) => {
         const className = `min-w-0 rounded-xl p-3 text-left ${card.tone}`;
         return onSelect ? (
           <button
