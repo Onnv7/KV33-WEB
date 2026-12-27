@@ -78,9 +78,6 @@ export const facilityService = {
   ) => {
     const { fieldId, ...body } = {
       ...data,
-      commandCenter: {
-        code: data.commandCenter?.code ?? '',
-      },
       customValues: customValues ?? {},
       batchId,
       accountId,
@@ -101,9 +98,6 @@ export const facilityService = {
     const facilityList = facilitySchemaList.map((facility) => ({
       ...facility,
       customValues: facility.customValues ?? {},
-      commandCenter: {
-        code: facility.commandCenter?.code ?? '',
-      },
     }));
 
     const response = await facilityApi.createFacilityList({

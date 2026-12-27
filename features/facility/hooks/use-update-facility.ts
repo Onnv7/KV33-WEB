@@ -48,7 +48,7 @@ export function useUpdateFacility({
   >(undefined);
   const [customEdits, setCustomEdits] = useState<CustomDraft>({});
   const layout = useTableLayout('facility');
-  const model = useFacilityForm('update');
+  const model = useFacilityForm('update', layout.data);
   const { handleSubmit, reset } = model.form;
   const customColumns = layout.data ? editableColumns(layout.data) : [];
   const mergedCustomDraft: CustomDraft = layout.data

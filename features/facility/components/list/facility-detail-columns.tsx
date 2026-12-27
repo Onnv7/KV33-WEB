@@ -43,7 +43,7 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
       <div className="w-full min-w-[180px] text-left">
         <p>{row.streetName || '—'}</p>
         <p className="text-muted-foreground mt-1 text-xs">
-          {row.neighborhood || '—'}, {row.ward || '—'}
+          {[row.neighborhood, row.ward].filter(Boolean).join(', ') || '—'}
         </p>
       </div>
     ),

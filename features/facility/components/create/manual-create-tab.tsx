@@ -42,7 +42,7 @@ export function ManualCreateTab({
   const [customDraftState, setCustomDraftState] = useState<CustomDraft>({});
   const customColumns = layout.data ? editableColumns(layout.data) : [];
   const formColumns = facilityFormColumns(layout.data ?? [], customDraftState);
-  const model = useFacilityForm('create');
+  const model = useFacilityForm('create', layout.data);
   const {
     form: {
       handleSubmit,

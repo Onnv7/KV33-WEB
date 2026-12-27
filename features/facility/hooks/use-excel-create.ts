@@ -11,7 +11,11 @@ import { excelService } from '@/features/facility/export/facility-excel.service'
 import { useToast } from '@/shared/toast/use-toast';
 import { facilityService } from '@/features/facility/facility.service';
 import { type ExcelRow } from '@/features/facility/import/excel-row';
-import { isValidFacilityDraft } from '@/features/facility/import/excel-validation';
+import { createFacilitySchema } from '@/features/facility/schemas/facility-create.schema';
+import {
+  defaultFacilityFieldRules,
+  facilityFieldRules,
+} from '@/features/facility/facility-field-rules';
 import { readFacilityWorkbook } from '@/features/facility/import/read-facility-workbook';
 
 type ExcelCreateTabProps = {
@@ -32,6 +36,7 @@ export function useExcelCreate({
   const [fileName, setFileName] = useState('');
   const [rows, setRows] = useState<ExcelRow[]>([]);
   const [columns, setColumns] = useState<TableColumn[]>([]);
+  const [rules, setRules] = useState(defaultFacilityFieldRules);
   const [isReading, setIsReading] = useState(false);
 
   const [isUploading, setIsUploading] = useState(false);
@@ -86,17 +91,19 @@ export function useExcelCreate({
 
       const industryGroups = await industryApi.getIndustryList();
 
-      const visibleColumns = editableColumns(
-        await tableColumnApi.list('facility'),
-      );
+      const layout = await tableColumnApi.list('facility');
+      const visibleColumns = editableColumns(layout);
+      const fieldRules = facilityFieldRules(layout);
       const buffer = await file.arrayBuffer();
 
       const parsedRows = readFacilityWorkbook(
         buffer,
         industryGroups,
         visibleColumns,
+        fieldRules,
       );
       setColumns(visibleColumns);
+      setRules(fieldRules);
       setRows(parsedRows);
       setFileName(file.name);
 
@@ -159,11 +166,14 @@ export function useExcelCreate({
       return;
     }
 
-    const facilityList = rows.map((row) => ({
-      ...row.data,
-      customValues: row.customValues,
-    }));
-    if (!facilityList.every(isValidFacilityDraft)) {
+    const schema = createFacilitySchema(rules);
+    const facilityList = rows.flatMap((row) => {
+      const result = schema.safeParse(row.data);
+      return result.success
+        ? [{ ...result.data, customValues: row.customValues }]
+        : [];
+    });
+    if (facilityList.length !== rows.length) {
       return;
     }
 

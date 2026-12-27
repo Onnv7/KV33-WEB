@@ -28,6 +28,23 @@ export type ColumnRules = {
   maxLength?: number;
 };
 
+export type ColumnConstraint = 'required' | 'maxLength';
+
+export type ColumnField = {
+  key: string;
+  label: string;
+  required: boolean;
+  unique: boolean;
+  maxLength: number | null;
+  editable: ColumnConstraint[];
+};
+
+export type ColumnFieldChange = {
+  key: string;
+  required?: boolean;
+  maxLength?: number | null;
+};
+
 export type TableColumn = {
   id: string;
   builtin: boolean;
@@ -40,6 +57,7 @@ export type TableColumn = {
   options: ColumnOption[];
   hidden: boolean;
   locked: boolean;
+  fields: ColumnField[];
 };
 
 export type ManagedTableColumn = TableColumn & {
@@ -56,7 +74,10 @@ export type ColumnDraft = {
   options: { id?: string; label: string; hidden: boolean }[];
 };
 
-export type ColumnChange = Partial<ColumnDraft> & { hidden?: boolean };
+export type ColumnChange = Partial<ColumnDraft> & {
+  hidden?: boolean;
+  fields?: ColumnFieldChange[];
+};
 
 export type CustomValue = string | number | boolean | string[];
 export type CustomValues = Record<string, CustomValue>;

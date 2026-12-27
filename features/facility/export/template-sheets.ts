@@ -4,6 +4,10 @@ import type { TableColumn } from '@/features/table-column/types/table-column.typ
 import { isMultiple } from '@/features/table-column/column-types';
 import ExcelJS from 'exceljs';
 import { customColumnExample } from './template-custom-example';
+import type {
+  FacilityFieldKey,
+  FacilityFieldRules,
+} from '../facility-field-rules';
 
 import { facilityStatusMap } from '@/shared/constants/enum.constant';
 
@@ -17,24 +21,41 @@ interface ExcelColumn {
   header: string;
   key: string;
   width: number;
+  field?: FacilityFieldKey;
 }
 
 const headers: ExcelColumn[] = [
-  { header: 'Tên cơ sở *', key: 'name', width: 30 },
-  { header: 'Mã hồ sơ PC07 *', key: 'pc07RecordCode', width: 22 },
-
+  { header: 'Tên cơ sở', key: 'name', width: 30, field: 'name' },
   {
-    header: 'Mã trung tâm chỉ huy (13 số) *',
-    key: 'commandCenterCode',
-    width: 27,
+    header: 'Mã hồ sơ PC07',
+    key: 'pc07RecordCode',
+    width: 22,
+    field: 'pc07RecordCode',
   },
 
-  { header: 'Tên đường *', key: 'streetName', width: 22 },
-  { header: 'Khu phố *', key: 'neighborhood', width: 18 },
-  { header: 'Phường *', key: 'ward', width: 20 },
-  { header: 'Lĩnh vực hoạt động *', key: 'field', width: 35 },
-  { header: 'Ngành nghề hoạt động *', key: 'industry', width: 45 },
-  { header: 'Trạng thái cơ sở *', key: 'facilityStatus', width: 24 },
+  {
+    header: 'Mã trung tâm chỉ huy (13 số)',
+    key: 'commandCenterCode',
+    width: 27,
+    field: 'commandCenterCode',
+  },
+
+  { header: 'Tên đường', key: 'streetName', width: 22, field: 'streetName' },
+  { header: 'Khu phố', key: 'neighborhood', width: 18, field: 'neighborhood' },
+  { header: 'Phường', key: 'ward', width: 20, field: 'ward' },
+  {
+    header: 'Lĩnh vực hoạt động',
+    key: 'field',
+    width: 35,
+    field: 'industryId',
+  },
+  {
+    header: 'Ngành nghề hoạt động',
+    key: 'industry',
+    width: 45,
+    field: 'industryId',
+  },
+  { header: 'Trạng thái cơ sở', key: 'facilityStatus', width: 24 },
 ];
 
 export function createMainWorksheet(
@@ -42,9 +63,10 @@ export function createMainWorksheet(
   fields: GetIndustryListResponse['field'][],
   industries: ExcelIndustryWithField[],
   columns: TableColumn[],
+  rules: FacilityFieldRules,
 ): void {
   worksheet.columns = headers.map((item) => ({
-    header: item.header,
+    header: `${item.header}${!item.field || rules[item.field].required ? ' *' : ''}`,
     key: item.key,
     width: item.width,
   }));

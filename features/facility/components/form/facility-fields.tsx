@@ -11,6 +11,7 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
   const {
     editing,
     form,
+    rules,
     selectedFieldId,
     setSelectedFieldId,
     selectedIndustryId,
@@ -24,6 +25,16 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
     setValue,
     formState: { errors },
   } = form;
+  const ward = watch('ward') ?? '';
+  const industryId = (editing ? selectedIndustryId : watch('industryId')) ?? '';
+  const clearable = (
+    value: string,
+    required: boolean,
+    options: { label: string; value: string }[],
+  ) =>
+    !required && value
+      ? [{ label: '-- Bỏ chọn --', value: '' }, ...options]
+      : options;
   return (
     <>
       <FacilityInformationSection model={model} />
@@ -36,11 +47,12 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <FieldTitleForm
             label="Tên đường"
-            required
+            required={rules.streetName.required}
             error={errors.streetName?.message}
           >
             <input
               {...register('streetName')}
+              maxLength={rules.streetName.maxLength ?? undefined}
               className={inputClass(!!errors.streetName)}
               placeholder="Nhập tên đường"
             />
@@ -48,30 +60,35 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
 
           <FieldTitleForm
             label="Khu phố"
-            required
+            required={rules.neighborhood.required}
             error={errors.neighborhood?.message}
           >
             <input
               {...register('neighborhood')}
+              maxLength={rules.neighborhood.maxLength ?? undefined}
               className={inputClass(!!errors.neighborhood)}
               placeholder="Nhập khu phố"
             />
           </FieldTitleForm>
 
-          <FieldTitleForm label="Phường" required error={errors.ward?.message}>
+          <FieldTitleForm
+            label="Phường"
+            required={rules.ward.required}
+            error={errors.ward?.message}
+          >
             <DropList
-              value={editing ? (watch('ward') ?? '') : watch('ward')}
+              value={ward}
               onChange={(value) =>
                 setValue('ward', value, {
                   shouldValidate: true,
                   shouldDirty: true,
                 })
               }
-              options={[
+              options={clearable(ward, rules.ward.required, [
                 { value: 'Dĩ An', label: 'Dĩ An' },
                 { value: 'Tân Đông Hiệp', label: 'Tân Đông Hiệp' },
                 { value: 'Đông Hòa', label: 'Đông Hòa' },
-              ]}
+              ])}
               placeholder="Chọn phường"
               className="w-full"
             />
@@ -88,7 +105,7 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <FieldTitleForm
             label="Lĩnh vực hoạt động"
-            required
+            required={rules.industryId.required}
             error={editing ? errors.fieldId?.message : undefined}
           >
             <DropList
@@ -117,22 +134,22 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
 
           <FieldTitleForm
             label="Ngành nghề hoạt động"
-            required
+            required={rules.industryId.required}
             error={errors.industryId?.message}
           >
             <DropList
-              value={
-                editing
-                  ? (selectedIndustryId ?? '')
-                  : (watch('industryId') ?? '')
-              }
+              value={industryId}
               onChange={(value) =>
                 setValue('industryId', value, {
                   shouldValidate: true,
                   shouldDirty: true,
                 })
               }
-              options={industryOptions}
+              options={clearable(
+                industryId,
+                rules.industryId.required,
+                industryOptions,
+              )}
               placeholder={
                 editing && industryLoading
                   ? 'Đang tải ngành nghề...'

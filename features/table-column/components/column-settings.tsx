@@ -32,6 +32,7 @@ import type {
   ManagedTableColumn,
 } from '../types/table-column.types';
 import { columnTypeInfo } from '../column-types';
+import { changedFieldLabels } from '../builtin-fields';
 import { ColumnFormModal } from './column-form-modal';
 import { SortableColumnRow } from './sortable-column-row';
 
@@ -254,9 +255,14 @@ function ColumnList({
                             {columnTypeInfo[column.type].label}
                           </Badge>
                         )}
-                        {column.required && (
+                        {column.required && column.fields.length === 0 && (
                           <Badge tone="amber">Bắt buộc</Badge>
                         )}
+                        {changedFieldLabels(column.fields).map((text) => (
+                          <Badge key={text} tone="amber">
+                            {text}
+                          </Badge>
+                        ))}
                         {column.rules?.unique && (
                           <Badge tone="amber">Duy nhất</Badge>
                         )}

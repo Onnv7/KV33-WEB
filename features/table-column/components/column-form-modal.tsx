@@ -13,6 +13,8 @@ import {
   supportsMinMax,
   supportsUnique,
 } from '../column-types';
+import { fieldDrafts, parseFieldDrafts } from '../builtin-fields';
+import { BuiltinFieldSettings } from './builtin-field-settings';
 import {
   formatVietnameseNumber,
   parseVietnameseNumber,
@@ -123,6 +125,9 @@ function ColumnForm({
   });
   const [nextOptionKey, setNextOptionKey] = useState(1);
   const [error, setError] = useState('');
+  const [builtinDrafts, setBuiltinDrafts] = useState(() =>
+    fieldDrafts(column?.fields ?? []),
+  );
 
   function addOption() {
     if (options.length >= maxOptions) return;
@@ -171,8 +176,16 @@ function ColumnForm({
       return;
     }
 
-    if (builtin) {
-      void onSubmit({ label: trimmedLabel });
+    if (column?.builtin) {
+      const parsed = parseFieldDrafts(column.fields, builtinDrafts);
+      if (parsed.error) {
+        setError(parsed.error);
+        return;
+      }
+      void onSubmit({
+        label: trimmedLabel,
+        ...(parsed.changes.length ? { fields: parsed.changes } : {}),
+      });
       return;
     }
     if (!type) {
@@ -276,6 +289,18 @@ function ColumnForm({
           setError('');
         }}
       />
+
+      {column?.builtin && (
+        <BuiltinFieldSettings
+          column={column}
+          drafts={builtinDrafts}
+          disabled={busy}
+          onChange={(key, draft) => {
+            setBuiltinDrafts((current) => ({ ...current, [key]: draft }));
+            setError('');
+          }}
+        />
+      )}
 
       {!builtin && (
         <>

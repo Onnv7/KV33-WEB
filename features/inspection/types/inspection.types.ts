@@ -15,9 +15,9 @@ export type InspectionFacility = {
   id: string;
   name: string;
   pc07RecordCode: string | null;
-  streetName?: string;
-  neighborhood?: string;
-  ward?: string;
+  streetName?: string | null;
+  neighborhood?: string | null;
+  ward?: string | null;
 };
 
 export type InspectionSchedule = {

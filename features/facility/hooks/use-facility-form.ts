@@ -1,15 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
-  facilitySchema,
+  createFacilitySchema,
   type FacilityFormInput,
   type FacilityFormSchema,
 } from '@/features/facility/schemas/facility-create.schema';
 
+import { facilityFieldRules } from '@/features/facility/facility-field-rules';
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import { FacilityRecordStatus } from '@/shared/constants/enum.constant';
 
 import {
@@ -31,16 +33,21 @@ export function facilityDefaults(mode: Mode) {
     facilityStatus: undefined,
     facilityRecordStatus:
       mode === 'create' ? FacilityRecordStatus.NEW : undefined,
-    ...(mode === 'update' ? { fieldId: '' } : {}),
+    fieldId: '',
     industryId: '',
   };
 }
-export function useFacilityForm(mode: Mode) {
+export function useFacilityForm(mode: Mode, columns?: TableColumn[]) {
   const editing = mode === 'update';
+  const rules = useMemo(() => facilityFieldRules(columns), [columns]);
+  const resolver = useMemo(
+    () => zodResolver(createFacilitySchema(rules)),
+    [rules],
+  );
   const [field, setSelectedFieldId] = useState('');
   const { fieldOptions, industryLoading } = useAppData();
   const form = useForm<FacilityFormInput, unknown, FacilityFormSchema>({
-    resolver: zodResolver(facilitySchema),
+    resolver,
     defaultValues: facilityDefaults(mode),
     mode: 'onBlur',
   });
@@ -63,6 +70,7 @@ export function useFacilityForm(mode: Mode) {
   return {
     editing,
     form,
+    rules,
     selectedFieldId,
     setSelectedFieldId,
     selectedIndustryId,

@@ -51,7 +51,7 @@ export function getInspectionColumns({
         <>
           <p className="font-medium">{facility.name}</p>
           <p className="text-muted-foreground text-xs">
-            {formatFacilityAddress(facility)}
+            {formatFacilityAddress(facility) || '—'}
           </p>
           <FacilityRoleValues values={facilityValues} />
         </>

@@ -9,21 +9,21 @@ export type FacilityItemType = {
   name: string;
   facilityStatus: FacilityStatus;
   facilityRecordStatus: FacilityRecordStatus;
-  pc07RecordCode: string;
+  pc07RecordCode: string | null;
   commandCenter: {
-    code: string;
+    code: string | null;
   };
-  streetName: string;
-  neighborhood: string;
-  ward: string;
+  streetName: string | null;
+  neighborhood: string | null;
+  ward: string | null;
   industry: {
     id: string;
     name: string;
-  };
+  } | null;
   field: {
     id: string;
     name: string;
-  };
+  } | null;
   lastUpdate?: LastUpdate;
   customValues?: CustomValues | null;
   managementOfficer: string;
@@ -57,21 +57,21 @@ export type GetFacilityResponse = {
   name: string;
   facilityStatus: FacilityStatus;
   facilityRecordStatus: FacilityRecordStatus;
-  pc07RecordCode: string;
+  pc07RecordCode: string | null;
   commandCenter: {
-    code: string;
+    code: string | null;
   };
-  streetName: string;
-  neighborhood: string;
-  ward: string;
+  streetName: string | null;
+  neighborhood: string | null;
+  ward: string | null;
   industry: {
     id: string;
     name: string;
-  };
+  } | null;
   field: {
     id: string;
     name: string;
-  };
+  } | null;
   lastUpdate?: LastUpdate;
   customValues?: CustomValues | null;
   managementOfficer: string;

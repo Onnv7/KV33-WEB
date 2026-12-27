@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 
 import { GetIndustryListResponse } from '@/features/industry/types/industry-response.types';
 import { MAX_ROWS, LOOKUP_SHEET_NAME } from './template-settings';
+import type { FacilityFieldRules } from '../facility-field-rules';
 export function addCommandCenterCodeValidation(
   worksheet: ExcelJS.Worksheet,
   startRow: number,
@@ -35,9 +36,10 @@ export function createDropdowns(
   worksheet: ExcelJS.Worksheet,
   industryGroups: GetIndustryListResponse[],
   columns: TableColumn[],
+  rules: FacilityFieldRules,
 ): void {
-  addDropdown(worksheet, 'F', 'WardLabels');
-  addDropdown(worksheet, 'G', 'FieldLabels');
+  addDropdown(worksheet, 'F', 'WardLabels', !rules.ward.required);
+  addDropdown(worksheet, 'G', 'FieldLabels', !rules.industryId.required);
   addDropdown(worksheet, 'I', 'FacilityStatusLabels');
 
   addDependentIndustryDropdown(worksheet, industryGroups);

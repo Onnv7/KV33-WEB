@@ -15,10 +15,15 @@ import {
   type ExcelRow,
 } from '@/features/facility/import/excel-row';
 import { validateExcelRow } from '@/features/facility/import/excel-validation';
+import {
+  defaultFacilityFieldRules,
+  type FacilityFieldRules,
+} from '../facility-field-rules';
 export function readFacilityWorkbook(
   buffer: ArrayBuffer,
   industryGroups: Awaited<ReturnType<typeof industryApi.getIndustryList>>,
   columns: TableColumn[] = [],
+  rules: FacilityFieldRules = defaultFacilityFieldRules,
 ) {
   const workbook = XLSX.read(buffer, {
     type: 'array',
@@ -87,7 +92,7 @@ export function readFacilityWorkbook(
       Boolean(workbook.Workbook?.WBProps?.date1904),
     );
     const errors = [
-      ...validateExcelRow(raw, data),
+      ...validateExcelRow(raw, data, rules),
       ...custom.errors,
       ...legacy.errors,
     ];

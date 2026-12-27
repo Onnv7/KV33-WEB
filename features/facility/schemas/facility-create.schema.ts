@@ -3,34 +3,84 @@ import {
   FacilityRecordStatus,
   FacilityStatus,
 } from '@/shared/constants/enum.constant';
+import type {
+  FacilityFieldRule,
+  FacilityFieldRules,
+} from '../facility-field-rules';
 
-export const facilitySchema = z.object({
-  name: z.string().trim().min(1, 'Vui lòng nhập tên cơ sở'),
-  facilityStatus: z.enum(FacilityStatus, {
-    error: 'Vui lòng chọn trạng thái cơ sở',
-  }),
-  facilityRecordStatus: z.enum(FacilityRecordStatus, {
-    error: 'Vui lòng chọn trạng thái hồ sơ',
-  }),
+function textField(
+  { required, maxLength }: FacilityFieldRule,
+  requiredMessage: string,
+) {
+  return z
+    .string()
+    .trim()
+    .superRefine((value, context) => {
+      if (!value) {
+        if (required)
+          context.addIssue({ code: 'custom', message: requiredMessage });
+        return;
+      }
+      if (maxLength !== null && Array.from(value).length > maxLength)
+        context.addIssue({
+          code: 'custom',
+          message: `Tối đa ${maxLength} ký tự`,
+        });
+    });
+}
 
-  pc07RecordCode: z.string().trim().min(1, 'Vui lòng nhập mã hồ sơ PC07'),
+function optionalText(rule: FacilityFieldRule, requiredMessage: string) {
+  return textField(rule, requiredMessage).transform((value) => value || null);
+}
 
-  commandCenter: z.object({
-    code: z
-      .string()
-      .trim()
-      .length(13, 'Mã trung tâm chỉ huy phải gồm 13 chữ số')
-      .regex(/^\d{13}$/, 'Mã trung tâm chỉ huy chỉ được chứa chữ số'),
-  }),
+export function createFacilitySchema(rules: FacilityFieldRules) {
+  const commandCenterMessage = 'Mã trung tâm chỉ huy phải gồm 13 chữ số';
 
-  streetName: z.string().trim().min(1, 'Vui lòng nhập tên đường'),
+  return z.object({
+    name: textField(rules.name, 'Vui lòng nhập tên cơ sở'),
+    facilityStatus: z.enum(FacilityStatus, {
+      error: 'Vui lòng chọn trạng thái cơ sở',
+    }),
+    facilityRecordStatus: z.enum(FacilityRecordStatus, {
+      error: 'Vui lòng chọn trạng thái hồ sơ',
+    }),
 
-  neighborhood: z.string().trim().min(1, 'Vui lòng nhập khu phố'),
+    pc07RecordCode: optionalText(
+      rules.pc07RecordCode,
+      'Vui lòng nhập mã hồ sơ PC07',
+    ),
 
-  ward: z.string().trim().min(1, 'Vui lòng nhập phường'),
+    commandCenter: z.object({
+      code: textField(rules.commandCenterCode, commandCenterMessage)
+        .superRefine((value, context) => {
+          if (!value) return;
+          if (value.length !== 13)
+            context.addIssue({
+              code: 'custom',
+              message: commandCenterMessage,
+            });
+          if (!/^\d+$/.test(value))
+            context.addIssue({
+              code: 'custom',
+              message: 'Mã trung tâm chỉ huy chỉ được chứa chữ số',
+            });
+        })
+        .transform((value) => value || null),
+    }),
 
-  fieldId: z.string().trim().min(1, 'Vui lòng chọn lĩnh vực'),
-  industryId: z.string().trim().min(1, 'Vui lòng chọn ngành nghề'),
-});
-export type FacilityFormInput = z.input<typeof facilitySchema>;
-export type FacilityFormSchema = z.output<typeof facilitySchema>;
+    streetName: optionalText(rules.streetName, 'Vui lòng nhập tên đường'),
+
+    neighborhood: optionalText(rules.neighborhood, 'Vui lòng nhập khu phố'),
+
+    ward: optionalText(rules.ward, 'Vui lòng nhập phường'),
+
+    fieldId: optionalText(
+      { required: rules.industryId.required, maxLength: null },
+      'Vui lòng chọn lĩnh vực',
+    ),
+    industryId: optionalText(rules.industryId, 'Vui lòng chọn ngành nghề'),
+  });
+}
+type FacilitySchema = ReturnType<typeof createFacilitySchema>;
+export type FacilityFormInput = z.input<FacilitySchema>;
+export type FacilityFormSchema = z.output<FacilitySchema>;

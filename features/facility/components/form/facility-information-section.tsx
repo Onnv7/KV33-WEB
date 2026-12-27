@@ -26,6 +26,7 @@ export function FacilityInformationSection({
       setValue,
       formState: { errors },
     },
+    rules,
     recordStatus,
     savedRecordStatus,
     isEnding,
@@ -36,9 +37,14 @@ export function FacilityInformationSection({
       description="Thông tin định danh và quản lý hồ sơ cơ sở."
     >
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <FieldTitleForm label="Tên cơ sở" required error={errors.name?.message}>
+        <FieldTitleForm
+          label="Tên cơ sở"
+          required={rules.name.required}
+          error={errors.name?.message}
+        >
           <input
             {...register('name')}
+            maxLength={rules.name.maxLength ?? undefined}
             className={inputClass(!!errors.name)}
             placeholder="Nhập tên cơ sở"
           />
@@ -105,23 +111,24 @@ export function FacilityInformationSection({
         </FieldTitleForm>
         <FieldTitleForm
           label="Mã hồ sơ PC07"
-          required
+          required={rules.pc07RecordCode.required}
           error={errors.pc07RecordCode?.message}
         >
           <input
             {...register('pc07RecordCode')}
+            maxLength={rules.pc07RecordCode.maxLength ?? undefined}
             className={inputClass(!!errors.pc07RecordCode)}
             placeholder="Nhập mã hồ sơ PC07"
           />
         </FieldTitleForm>
         <FieldTitleForm
           label="Mã trung tâm chỉ huy"
-          required
+          required={rules.commandCenterCode.required}
           error={errors.commandCenter?.code?.message}
         >
           <input
             {...register('commandCenter.code')}
-            maxLength={13}
+            maxLength={Math.min(13, rules.commandCenterCode.maxLength ?? 13)}
             inputMode="numeric"
             className={inputClass(!!errors.commandCenter?.code)}
             placeholder="Nhập mã gồm 13 chữ số"

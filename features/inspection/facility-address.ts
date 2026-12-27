@@ -1,7 +1,7 @@
 export function formatFacilityAddress(facility: {
-  streetName?: string;
-  neighborhood?: string;
-  ward?: string;
+  streetName?: string | null;
+  neighborhood?: string | null;
+  ward?: string | null;
 }) {
   return [facility.streetName, facility.neighborhood, facility.ward]
     .filter(Boolean)

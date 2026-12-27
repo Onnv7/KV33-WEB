@@ -100,7 +100,7 @@ function FacilityList({
                   {item.name} · {item.pc07RecordCode || '—'}
                 </p>
                 <p className="text-muted-foreground">
-                  {formatFacilityAddress(item)}
+                  {formatFacilityAddress(item) || '—'}
                 </p>
               </li>
             ))}

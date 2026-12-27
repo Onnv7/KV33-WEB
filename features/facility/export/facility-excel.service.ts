@@ -19,6 +19,7 @@ import {
   createDropdowns,
   addCommandCenterCodeValidation,
 } from './template-validation';
+import { facilityFieldRules } from '../facility-field-rules';
 const EXCEL_FILE_NAME = 'Mau_tao_co_so.xlsx';
 class ExcelService {
   async downloadFacilityTemplate(
@@ -56,8 +57,9 @@ class ExcelService {
       columns,
     );
 
-    createMainWorksheet(worksheet, fields, industries, columns);
-    createDropdowns(worksheet, industryGroups, columns);
+    const rules = facilityFieldRules(allColumns);
+    createMainWorksheet(worksheet, fields, industries, columns, rules);
+    createDropdowns(worksheet, industryGroups, columns, rules);
     createInstructionsSheet(workbook, columns);
 
     addCommandCenterCodeValidation(worksheet, 2, MAX_ROWS);

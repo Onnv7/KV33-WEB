@@ -16,19 +16,13 @@ export const facilityMapper = {
       facilityRecordStatus: facility.facilityRecordStatus,
       pc07RecordCode: facility.pc07RecordCode,
       commandCenter: {
-        code: facility.commandCenter?.code ?? '',
+        code: facility.commandCenter?.code ?? null,
       },
       streetName: facility.streetName,
       neighborhood: facility.neighborhood,
       ward: facility.ward,
-      industry: {
-        id: facility.industry.id,
-        name: facility.industry.name,
-      },
-      field: {
-        id: facility.field.id,
-        name: facility.field.name,
-      },
+      industry: facility.industry,
+      field: facility.field,
       lastUpdate: facility.lastUpdate,
       customValues: facility.customValues,
       managementOfficer: facility.managementOfficer,
@@ -52,7 +46,7 @@ export const facilityMapper = {
       neighborhood: facility.neighborhood ?? '',
       ward: facility.ward ?? '',
       facilityRecordStatus: facility.facilityRecordStatus,
-      fieldId: facility.field.id ?? '',
+      fieldId: facility.field?.id ?? '',
       industryId: facility.industry?.id ?? '',
     };
   },
@@ -66,7 +60,7 @@ export const facilityMapper = {
       facilityRecordStatus: formData.facilityRecordStatus,
       pc07RecordCode: formData.pc07RecordCode,
       commandCenter: {
-        code: formData.commandCenter?.code ?? '',
+        code: formData.commandCenter.code,
       },
       streetName: formData.streetName,
       neighborhood: formData.neighborhood,
