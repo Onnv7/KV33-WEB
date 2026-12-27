@@ -18,10 +18,8 @@ function listParams({
   batchId,
   key = '',
   status,
-  ownerType,
-  fireSafetyApprovalStatus,
-  facilityAppendixList,
   industry,
+  columns,
 }: FacilityListOptions): FacilityListParams {
   return {
     page,
@@ -29,10 +27,8 @@ function listParams({
     batchId,
     key,
     status,
-    ownerType,
-    fireSafetyApprovalStatus,
-    facilityAppendixList,
     industry,
+    columns,
   };
 }
 
@@ -57,11 +53,11 @@ export const facilityService = {
   },
 
   getFacilityStatistics: async (batchId: string, accountId?: string) => {
-    const facilityStatistics = (await facilityApi.getFacilityStatistics(
-      batchId,
-      accountId,
-    )) as unknown as FacilityStatisticsType;
-    return facilityStatistics;
+    const data = await facilityApi.getFacilityStatistics(batchId, accountId);
+    return {
+      totalFacilities: data.totalFacilities,
+      columns: data.columns,
+    } satisfies FacilityStatisticsType;
   },
 
   getMyFacilityList: async (
@@ -85,9 +81,6 @@ export const facilityService = {
       commandCenter: {
         code: data.commandCenter?.code ?? '',
       },
-      ...(data.fireSafetyApprovalStatus
-        ? { fireSafetyApprovalStatus: data.fireSafetyApprovalStatus }
-        : {}),
       customValues: customValues ?? {},
       batchId,
       accountId,
@@ -111,7 +104,6 @@ export const facilityService = {
       commandCenter: {
         code: facility.commandCenter?.code ?? '',
       },
-      fireSafetyApprovalStatus: facility.fireSafetyApprovalStatus ?? undefined,
     }));
 
     const response = await facilityApi.createFacilityList({

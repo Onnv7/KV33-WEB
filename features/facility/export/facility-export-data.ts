@@ -5,11 +5,8 @@ import {
 } from '@/features/table-column/custom-values';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import {
-  approvalStatusMap,
-  facilityAppendixMap,
   facilityRecordStatusMap,
   facilityStatusMap,
-  ownerTypeMap,
 } from '@/shared/constants/enum.constant';
 
 export const facilityExportHeaders = [
@@ -17,7 +14,6 @@ export const facilityExportHeaders = [
   'Tên cơ sở',
   'Trạng thái cơ sở',
   'Trạng thái hồ sơ',
-  'Loại chủ sở hữu',
   'Mã hồ sơ PC07',
   'Mã trung tâm chỉ huy',
   'Số nhà/đường',
@@ -25,8 +21,6 @@ export const facilityExportHeaders = [
   'Phường/xã',
   'Lĩnh vực',
   'Ngành nghề',
-  'Phân loại',
-  'Thẩm duyệt/nghiệm thu',
   'Cán bộ quản lý',
 ];
 
@@ -40,7 +34,6 @@ export function buildFacilityExportRows(
     facility.name ?? '',
     facilityStatusMap[facility.facilityStatus] ?? '',
     facilityRecordStatusMap[facility.facilityRecordStatus] ?? '',
-    ownerTypeMap[facility.ownerType] ?? '',
     String(facility.pc07RecordCode ?? ''),
     String(facility.commandCenter?.code ?? ''),
     facility.streetName ?? '',
@@ -48,10 +41,6 @@ export function buildFacilityExportRows(
     facility.ward ?? '',
     facility.field?.name ?? '',
     facility.industry?.name ?? '',
-    (facility.facilityAppendixList ?? [])
-      .map((appendix) => facilityAppendixMap[appendix] ?? '')
-      .join(', '),
-    approvalStatusMap[facility.fireSafetyApprovalStatus] ?? '',
     facility.managementOfficer ?? '',
     ...customColumns.map((column) => {
       const value = facility.customValues?.[column.id];

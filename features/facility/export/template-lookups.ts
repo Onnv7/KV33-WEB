@@ -1,15 +1,7 @@
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import ExcelJS from 'exceljs';
 
-import {
-  OwnerType,
-  ownerTypeMap,
-  FacilityAppendix,
-  facilityAppendixMap,
-  FireSafetyApprovalStatus,
-  approvalStatusMap,
-  facilityStatusMap,
-} from '@/shared/constants/enum.constant';
+import { facilityStatusMap } from '@/shared/constants/enum.constant';
 
 import { GetIndustryListResponse } from '@/features/industry/types/industry-response.types';
 import {
@@ -39,18 +31,6 @@ export function createLookupData(
   addLookupList(
     workbook,
     sheet,
-    1,
-    'OwnerType',
-    (Object.values(OwnerType) as OwnerType[]).map((value) => ({
-      label: ownerTypeMap[value],
-      value,
-    })),
-    'OwnerTypeLabels',
-  );
-
-  addLookupList(
-    workbook,
-    sheet,
     3,
     'Ward',
     wards.map((value) => ({
@@ -60,40 +40,8 @@ export function createLookupData(
     'WardLabels',
   );
 
-  const appendixIIOptions = [
-    FacilityAppendix.APPENDIX_2_GROUP_1,
-    FacilityAppendix.APPENDIX_2_GROUP_2,
-  ];
-
-  addLookupList(
-    workbook,
-    sheet,
-    5,
-    'AppendixII',
-    appendixIIOptions.map((value) => ({
-      label: facilityAppendixMap[value],
-      value,
-    })),
-    'AppendixIILabels',
-  );
-
   addLookupList(workbook, sheet, 7, 'Boolean', yesNoOptions, 'YesNoLabels');
 
-  addLookupList(
-    workbook,
-    sheet,
-    9,
-    'ApprovalStatus',
-    (Object.values(FireSafetyApprovalStatus) as FireSafetyApprovalStatus[]).map(
-      (value) => ({
-        label: approvalStatusMap[value],
-        value,
-      }),
-    ),
-    'ApprovalStatusLabels',
-  );
-
-  // K–M: Fields
   sheet.getCell('K1').value = 'Lĩnh vực - Label';
   sheet.getCell('L1').value = 'Lĩnh vực - ID';
   sheet.getCell('M1').value = 'Lĩnh vực - Code';
@@ -109,8 +57,6 @@ export function createLookupData(
   if (fields.length > 0) {
     addNamedRange(workbook, 'FieldLabels', 'K', fields.length);
   }
-
-  // N–P: Industries
   sheet.getCell('N1').value = 'Ngành nghề - Label';
   sheet.getCell('O1').value = 'Ngành nghề - ID';
   sheet.getCell('P1').value = 'Lĩnh vực - ID';
@@ -122,8 +68,6 @@ export function createLookupData(
     sheet.getCell(`O${row}`).value = industry.id;
     sheet.getCell(`P${row}`).value = industry.fieldId;
   });
-
-  // S–T: Facility statuses
   addLookupList(
     workbook,
     sheet,
@@ -135,14 +79,10 @@ export function createLookupData(
     })),
     'FacilityStatusLabels',
   );
-
-  // U: Empty list for the dependent dropdown
   sheet.getCell('U1').value = 'Empty';
   sheet.getCell('U2').value = '';
 
   addNamedRange(workbook, 'EmptyLabels', 'U', 1);
-
-  // V onward: Industry lists by field
   createIndustryNamedRanges(workbook, sheet, industryGroups);
   columns.forEach((column, index) => {
     if (column.type !== 'SELECT' && column.type !== 'ENUM') return;

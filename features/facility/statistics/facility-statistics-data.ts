@@ -1,4 +1,4 @@
-import { Building2, ShieldCheck, Landmark, Layers, Users } from 'lucide-react';
+import { Building2, Layers } from 'lucide-react';
 import type { ElementType } from 'react';
 import type { FacilityStatisticsType } from '@/features/facility/types/facility.types';
 import { formatNumber } from '@/shared/format-number';
@@ -19,21 +19,21 @@ export function getSummaryStatistics(data: FacilityStatisticsType) {
     {
       title: 'Tổng số cơ sở',
       value: data.totalFacilities.total,
-      description: 'Cơ sở đang quản lý',
+      description: `${formatNumber(data.totalFacilities.active)} đang hoạt động`,
       icon: Building2,
     },
-    {
-      title: 'Đã nghiệm thu PCCC',
-      value: data.fireSafetyApprovalStatistics.approvedAndAccepted,
-      description: 'Đã thẩm duyệt và nghiệm thu',
-      icon: ShieldCheck,
-    },
-    {
-      title: 'Chủ thể tổ chức',
-      value: data.ownerTypeStatistics.organization,
-      description: `${formatNumber(data.ownerTypeStatistics.individual)} cá nhân`,
-      icon: Landmark,
-    },
+    ...data.columns.map((column) => ({
+      title: column.label,
+      value: Math.max(
+        0,
+        data.totalFacilities.total -
+          (column.rows.find((row) => row.id === 'none')?.count ?? 0),
+      ),
+      description: column.rows
+        .map((row) => `${row.name}: ${formatNumber(row.count)}`)
+        .join(', '),
+      icon: Layers,
+    })),
   ];
 }
 
@@ -45,82 +45,16 @@ export function getDetailedStatistics(
       title: 'Tình hình quản lý cơ sở',
       icon: Building2,
       items: [
-        {
-          label: 'Tổng số cơ sở',
-          value: data.totalFacilities.total,
-        },
-        {
-          label: 'Đang hiệu lực',
-          value: data.totalFacilities.active,
-        },
-        {
-          label: 'Cơ sở mới',
-          value: data.totalFacilities.new,
-        },
-        {
-          label: 'Đã kết thúc',
-          value: data.totalFacilities.ended,
-        },
+        { label: 'Tổng số cơ sở', value: data.totalFacilities.total },
+        { label: 'Đang hiệu lực', value: data.totalFacilities.active },
+        { label: 'Cơ sở mới', value: data.totalFacilities.new },
+        { label: 'Đã kết thúc', value: data.totalFacilities.ended },
       ],
     },
-    {
-      title: 'Phân loại cơ sở',
+    ...data.columns.map((column) => ({
+      title: column.label,
       icon: Layers,
-      items: [
-        {
-          label: 'Phụ lục II - Nhóm 1',
-          value: data.facilityAppendixStatistics.appendix2Group1,
-        },
-        {
-          label: 'Phụ lục II - Nhóm 2',
-          value: data.facilityAppendixStatistics.appendix2Group2,
-        },
-        {
-          label: 'Phụ lục III',
-          value: data.facilityAppendixStatistics.appendix3,
-        },
-        {
-          label: 'Phụ lục VII',
-          value: data.facilityAppendixStatistics.appendix4,
-        },
-      ],
-    },
-    {
-      title: 'Tình hình thẩm duyệt và nghiệm thu PCCC',
-      icon: ShieldCheck,
-      items: [
-        {
-          label: 'Không thuộc diện thẩm duyệt',
-          value: data.fireSafetyApprovalStatistics.notSubjectToApproval,
-        },
-        {
-          label: 'Đã thẩm duyệt và nghiệm thu',
-          value: data.fireSafetyApprovalStatistics.approvedAndAccepted,
-        },
-        {
-          label: 'Đã thẩm duyệt, chưa nghiệm thu',
-          value: data.fireSafetyApprovalStatistics.approvedNotAccepted,
-        },
-        {
-          label: 'Chưa thẩm duyệt, chưa nghiệm thu',
-          value: data.fireSafetyApprovalStatistics.notApprovedNotAccepted,
-        },
-      ],
-    },
-
-    {
-      title: 'Phân loại chủ thể quản lý',
-      icon: Users,
-      items: [
-        {
-          label: 'Cá nhân',
-          value: data.ownerTypeStatistics.individual,
-        },
-        {
-          label: 'Tổ chức',
-          value: data.ownerTypeStatistics.organization,
-        },
-      ],
-    },
+      items: column.rows.map((row) => ({ label: row.name, value: row.count })),
+    })),
   ];
 }

@@ -3,11 +3,9 @@
 import DropList from '@/shared/ui/drop-list';
 
 import {
-  OwnerType,
   FacilityRecordStatus,
   facilityRecordStatusMap,
   facilityStatusOptions,
-  ownerOptions,
   FacilityStatus,
 } from '@/shared/constants/enum.constant';
 
@@ -43,23 +41,6 @@ export function FacilityInformationSection({
             {...register('name')}
             className={inputClass(!!errors.name)}
             placeholder="Nhập tên cơ sở"
-          />
-        </FieldTitleForm>
-        <FieldTitleForm
-          label="Loại chủ sở hữu"
-          required
-          error={errors.ownerType?.message}
-        >
-          <DropList
-            value={editing ? (watch('ownerType') ?? '') : watch('ownerType')}
-            onChange={(value) =>
-              setValue('ownerType', value as OwnerType, {
-                shouldValidate: true,
-                shouldDirty: true,
-              })
-            }
-            options={ownerOptions}
-            placeholder="-- Chọn loại chủ sở hữu --"
           />
         </FieldTitleForm>
         {editing ? (

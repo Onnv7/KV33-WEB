@@ -2,12 +2,17 @@ export type IndustryStatisticType = {
   id: string;
   name: string;
   quantity: number;
+  counts: Record<string, number>;
+  appendixColumn?: {
+    id: string;
+    label: string;
+    options: { id: string; label: string; hidden?: boolean }[];
+  } | null;
   industryList: {
     id: string;
     name: string;
     quantity: number;
-    appendix2Group1Count: number;
-    appendix2Group2Count: number;
+    counts: Record<string, number>;
   }[];
 };
 

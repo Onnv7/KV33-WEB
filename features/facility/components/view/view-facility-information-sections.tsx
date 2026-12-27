@@ -3,7 +3,6 @@ import {
   Activity,
   Building2,
   ClipboardList,
-  BriefcaseBusiness,
   FileText,
   Hash,
   MapPin,
@@ -15,12 +14,10 @@ export type FacilityData = FacilityFormSchema;
 
 export function FacilityInformationSection({
   facility,
-  ownerLabel,
   statusLabel,
   facilityStatusLabel,
 }: {
   facility: FacilityData;
-  ownerLabel: ReactNode;
   statusLabel: ReactNode;
   facilityStatusLabel: ReactNode;
 }) {
@@ -32,12 +29,6 @@ export function FacilityInformationSection({
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <InfoItem label="Tên cơ sở" value={facility.name} icon={Building2} />
-
-        <InfoItem
-          label="Loại chủ sở hữu"
-          value={ownerLabel}
-          icon={BriefcaseBusiness}
-        />
 
         <InfoItem
           label="Trạng thái cơ sở"

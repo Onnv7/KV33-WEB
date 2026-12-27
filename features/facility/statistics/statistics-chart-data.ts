@@ -83,6 +83,7 @@ export function getItemTotal(items: ChartItem[]) {
 }
 
 export function getDonutGradient(items: ChartItem[], total: number) {
+  if (total <= 0) return '#e2e8f0 0% 100%';
   if (!total) return '#e2e8f0 0% 100%';
 
   let current = 0;
@@ -135,71 +136,6 @@ export function getActivityItems(
         (totalFacilities?.total ?? 0) - (totalFacilities?.active ?? 0),
       ),
       color: '#e2e8f0',
-    },
-  ];
-}
-
-export function getAppendixItems(facilityStats: FacilityStatisticsType) {
-  return [
-    {
-      label: 'Phụ lục II - Nhóm 1',
-      value: facilityStats.facilityAppendixStatistics.appendix2Group1,
-      color: '#2563eb',
-    },
-    {
-      label: 'Phụ lục II - Nhóm 2',
-      value: facilityStats.facilityAppendixStatistics.appendix2Group2,
-      color: '#8b5cf6',
-    },
-    {
-      label: 'Phụ lục III',
-      value: facilityStats.facilityAppendixStatistics.appendix3,
-      color: '#0d9488',
-    },
-    {
-      label: 'Phụ lục VII',
-      value: facilityStats.facilityAppendixStatistics.appendix4,
-      color: '#f59e0b',
-    },
-  ];
-}
-
-export function getApprovalItems(facilityStats: FacilityStatisticsType) {
-  return [
-    {
-      label: 'Không thuộc diện thẩm duyệt',
-      value: facilityStats.fireSafetyApprovalStatistics.notSubjectToApproval,
-      color: '#64748b',
-    },
-    {
-      label: 'Đã thẩm duyệt, nghiệm thu',
-      value: facilityStats.fireSafetyApprovalStatistics.approvedAndAccepted,
-      color: '#16a34a',
-    },
-    {
-      label: 'Đã thẩm duyệt, chưa nghiệm thu',
-      value: facilityStats.fireSafetyApprovalStatistics.approvedNotAccepted,
-      color: '#f59e0b',
-    },
-    {
-      label: 'Chưa thẩm duyệt, chưa nghiệm thu',
-      value: facilityStats.fireSafetyApprovalStatistics.notApprovedNotAccepted,
-      color: '#ef4444',
-    },
-  ];
-}
-
-export function getOwnerItems(facilityStats: FacilityStatisticsType) {
-  return [
-    {
-      label: 'Cá nhân',
-      value: facilityStats.ownerTypeStatistics.individual,
-      color: '#3b82f6',
-    },
-    {
-      label: 'Tổ chức',
-      value: facilityStats.ownerTypeStatistics.organization,
-      color: '#8b5cf6',
     },
   ];
 }

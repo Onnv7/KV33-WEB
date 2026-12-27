@@ -21,6 +21,7 @@ export type InspectionFacility = {
 };
 
 export type InspectionSchedule = {
+  facilityValues: CustomValues | null;
   id: string;
   accountId: string;
   officerName: string;

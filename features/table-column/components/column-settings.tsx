@@ -54,7 +54,16 @@ const secondaryButton =
 
 type ColumnAction =
   | { kind: 'edit'; column: ManagedTableColumn | null }
+  | { kind: 'hide'; column: ManagedTableColumn }
   | { kind: 'delete'; column: ManagedTableColumn };
+
+const roleRules = {
+  insurance: 'Tính bảo hiểm trong báo cáo',
+  ownerType: 'Cột Tổ chức/Cá nhân ở bảng Xử phạt',
+  appendix:
+    'Quy tắc phụ lục, thống kê ngành nghề theo phụ lục và cột Phụ lục ở bảng Xử phạt',
+  approval: 'Quy tắc chỉ áp dụng khi có Phụ lục III',
+};
 
 export default function ColumnSettings() {
   const [table, setTable] = useState<ManagedTable>('facility');
@@ -260,6 +269,11 @@ function ColumnList({
                             : 'Chưa có dữ liệu'}
                         </p>
                       )}
+                      {column.linkedRole && (
+                        <p className="text-muted-foreground text-xs">
+                          Lấy từ bảng Cơ sở
+                        </p>
+                      )}
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                       {catalog && (
@@ -290,13 +304,15 @@ function ColumnList({
                         tone="warning"
                         disabled={busy || column.locked}
                         onClick={() =>
-                          void run(
-                            () =>
-                              tableColumnApi.update(table, column.id, {
-                                hidden: !column.hidden,
-                              }),
-                            column.hidden ? 'Đã hiện cột' : 'Đã ẩn cột',
-                          )
+                          column.role && !column.hidden
+                            ? setAction({ kind: 'hide', column })
+                            : void run(
+                                () =>
+                                  tableColumnApi.update(table, column.id, {
+                                    hidden: !column.hidden,
+                                  }),
+                                column.hidden ? 'Đã hiện cột' : 'Đã ẩn cột',
+                              )
                         }
                       />
                       {!column.builtin && (
@@ -349,6 +365,37 @@ function ColumnList({
           }
         >
           Xóa cột <strong>{action.column.label}</strong>?
+          {action.column.role && (
+            <p className="mt-2">
+              Quy tắc sẽ ngừng áp dụng: {roleRules[action.column.role]}.
+            </p>
+          )}
+        </ConfirmModal>
+      )}
+      {action?.kind === 'hide' && (
+        <ConfirmModal
+          open
+          title="Ẩn cột dữ liệu"
+          confirmLabel="Ẩn"
+          loadingLabel="Đang ẩn…"
+          isLoading={busy}
+          onClose={close}
+          onConfirm={() =>
+            void run(
+              () =>
+                tableColumnApi.update(table, action.column.id, {
+                  hidden: true,
+                }),
+              'Đã ẩn cột',
+            )
+          }
+        >
+          Ẩn cột <strong>{action.column.label}</strong>?
+          {action.column.role && (
+            <p className="mt-2">
+              Quy tắc sẽ ngừng áp dụng: {roleRules[action.column.role]}.
+            </p>
+          )}
         </ConfirmModal>
       )}
     </div>

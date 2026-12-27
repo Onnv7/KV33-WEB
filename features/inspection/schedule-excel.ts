@@ -1,3 +1,4 @@
+import { facilityRoleColumn } from '@/features/facility/facility-column-rules';
 import {
   customValueText,
   editableColumns,
@@ -20,9 +21,14 @@ function excelDate(day?: string | null) {
 export function buildScheduleExport(
   rows: InspectionSchedule[],
   layout: TableColumn[] = [],
+  facilityLayout: TableColumn[] = [],
 ) {
   const workbook = new Workbook();
   const customColumns = editableColumns(layout);
+  const roleColumns = (['ownerType', 'appendix'] as const).flatMap((role) => {
+    const column = facilityRoleColumn(facilityLayout, role);
+    return column ? [column] : [];
+  });
   const sheet = workbook.addWorksheet('Lịch kiểm tra');
   sheet.columns = [7, 18, 36, 18, 44, 26, 20, 20, 12, 26, 34, 34].map(
     (width) => ({ width }),
@@ -56,6 +62,9 @@ export function buildScheduleExport(
       result ? facilityStatusMap[result.facilityStatus] : null,
       item.registrationNote,
       result?.note,
+      ...roleColumns.map((column) =>
+        customValueText(column, item.facilityValues?.[column.id]),
+      ),
       ...customColumns.map((column) => {
         if (!result) return null;
         const value = result.customValues?.[column.id];

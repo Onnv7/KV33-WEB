@@ -1,9 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import {
-  facilityAppendixMap,
-  facilityStatusMap,
-  ownerTypeMap,
-} from '@/shared/constants/enum.constant';
+import { facilityStatusMap } from '@/shared/constants/enum.constant';
 import type {
   ColumnFacet,
   Facet,
@@ -13,8 +9,6 @@ import type {
 } from './types/facet.types';
 
 export const facetLabels = {
-  appendix: 'Phụ lục',
-  ownerType: 'Tổ chức/Cá nhân',
   field: 'Lĩnh vực',
   industry: 'Ngành nghề',
   ward: 'Phường/xã',
@@ -24,9 +18,6 @@ export const facetLabels = {
 } satisfies Record<FixedFacet, string>;
 
 export const facets = Object.keys(facetLabels) as FixedFacet[];
-
-export const appendixNote =
-  'Một cơ sở có thể thuộc nhiều phụ lục nên cộng các mục có thể lớn hơn tổng chung.';
 
 export const multipleColumnNote =
   'Một dòng có thể chọn nhiều mục nên cộng các mục có thể lớn hơn tổng chung.';
@@ -38,7 +29,7 @@ export function facetDimensions<T>(summary?: {
     ...facets.map((key) => ({
       key: key as Facet,
       label: facetLabels[key],
-      note: key === 'appendix' ? appendixNote : undefined,
+      note: undefined as string | undefined,
     })),
     ...(summary?.columnFacets ?? []).map((column) => ({
       key: `column:${column.id}` as Facet,
@@ -75,8 +66,6 @@ export function facetParams(filters: object) {
 }
 
 const enumLabels: Partial<Record<Facet, Record<string, string>>> = {
-  appendix: facilityAppendixMap,
-  ownerType: ownerTypeMap,
   facilityStatus: facilityStatusMap,
 };
 
@@ -91,10 +80,6 @@ export function facetShortName(facet: Facet, item: FacetItem) {
     .replace(/^Phụ lục /, 'PL ')
     .replace(/^Lĩnh vực (cơ sở )?(?=\S)/, '')
     .replace(/^./, (letter) => letter.toLocaleUpperCase('vi'));
-}
-
-export function appendixName(id: string) {
-  return facetName('appendix', { id, name: id });
 }
 
 export const formatCount = (value: number) => value.toLocaleString('vi-VN');

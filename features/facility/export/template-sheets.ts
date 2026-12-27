@@ -1,15 +1,11 @@
+import { facilityRoleColumn } from '../facility-column-rules';
+import { parseCustomCells } from '../import/custom-columns';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import { isMultiple } from '@/features/table-column/column-types';
 import ExcelJS from 'exceljs';
 import { customColumnExample } from './template-custom-example';
 
-import {
-  OwnerType,
-  ownerTypeMap,
-  FacilityAppendix,
-  facilityAppendixMap,
-  facilityStatusMap,
-} from '@/shared/constants/enum.constant';
+import { facilityStatusMap } from '@/shared/constants/enum.constant';
 
 import { GetIndustryListResponse } from '@/features/industry/types/industry-response.types';
 import {
@@ -25,7 +21,6 @@ interface ExcelColumn {
 
 const headers: ExcelColumn[] = [
   { header: 'Tên cơ sở *', key: 'name', width: 30 },
-  { header: 'Loại chủ sở hữu *', key: 'ownerType', width: 22 },
   { header: 'Mã hồ sơ PC07 *', key: 'pc07RecordCode', width: 22 },
 
   {
@@ -37,14 +32,6 @@ const headers: ExcelColumn[] = [
   { header: 'Tên đường *', key: 'streetName', width: 22 },
   { header: 'Khu phố *', key: 'neighborhood', width: 18 },
   { header: 'Phường *', key: 'ward', width: 20 },
-  { header: 'Phụ lục II *', key: 'appendixII', width: 25 },
-  { header: 'Thuộc Phụ lục III? *', key: 'appendixIII', width: 22 },
-  { header: 'Thuộc Phụ lục VII? *', key: 'appendixVII', width: 22 },
-  {
-    header: 'Tình trạng thẩm duyệt, nghiệm thu',
-    key: 'fireSafetyApprovalStatus',
-    width: 35,
-  },
   { header: 'Lĩnh vực hoạt động *', key: 'field', width: 35 },
   { header: 'Ngành nghề hoạt động *', key: 'industry', width: 45 },
   { header: 'Trạng thái cơ sở *', key: 'facilityStatus', width: 24 },
@@ -98,7 +85,6 @@ export function createMainWorksheet(
 
   worksheet.addRow({
     name: 'Kho hàng A',
-    ownerType: ownerTypeMap[OwnerType.ORGANIZATION],
     pc07RecordCode: 'PC07-001',
 
     commandCenterCode: '1234567890123',
@@ -106,10 +92,6 @@ export function createMainWorksheet(
     streetName: 'Đường số 1',
     neighborhood: 'Khu phố 1',
     ward: 'Dĩ An',
-    appendixII: facilityAppendixMap[FacilityAppendix.APPENDIX_2_GROUP_1],
-    appendixIII: 'Không',
-    appendixVII: 'Không',
-    fireSafetyApprovalStatus: '',
     field: sampleField?.name ?? '',
     industry: sampleIndustry?.name ?? '',
 
@@ -119,13 +101,50 @@ export function createMainWorksheet(
       ],
   });
 
+  const examples = columns.map((column) =>
+    customColumnExample(
+      column.role === 'approval' && column.type === 'SELECT'
+        ? { ...column, required: false }
+        : column,
+    ),
+  );
+  const appendix = facilityRoleColumn(columns, 'appendix');
+  if (appendix?.type === 'MULTI_DROPLIST') {
+    const options = appendix.options.filter((option) => !option.hidden);
+    const group = options.find((option) =>
+      ['APPENDIX_2_GROUP_1', 'APPENDIX_2_GROUP_2'].includes(option.id),
+    );
+    const option =
+      group ??
+      options.find((option) => option.id !== 'APPENDIX_3') ??
+      options[0];
+    examples[columns.indexOf(appendix)] = option?.label ?? '';
+    const approval = facilityRoleColumn(columns, 'approval');
+    if (
+      approval?.type === 'SELECT' &&
+      options.some((option) => option.id === 'APPENDIX_3')
+    )
+      examples[columns.indexOf(approval)] =
+        option?.id === 'APPENDIX_3'
+          ? customColumnExample({
+              ...approval,
+              required: approval.options.some((option) => !option.hidden),
+            })
+          : '';
+  }
+  const validation = parseCustomCells(
+    examples,
+    columns,
+    new Map(columns.map((column, index) => [column.id, index])),
+    false,
+  );
+  if (validation.errors.length) throw new Error(validation.errors.join(' '));
   columns.forEach((column, index) => {
-    worksheet.getCell(2, headers.length + 1 + index).value =
-      customColumnExample(column);
+    worksheet.getCell(2, headers.length + 1 + index).value = examples[index];
   });
 
+  worksheet.getColumn('B').numFmt = '@';
   worksheet.getColumn('C').numFmt = '@';
-  worksheet.getColumn('D').numFmt = '@';
 
   const headerRow = worksheet.getRow(1);
 
@@ -188,23 +207,36 @@ export function createInstructionsSheet(
     ['2. Các cột có dấu * là thông tin bắt buộc.'],
     ['3. Các trường có danh sách lựa chọn phải chọn giá trị trong dropdown.'],
     ['4. Mã trung tâm chỉ huy phải gồm đúng 13 chữ số.'],
-    ['5. Phụ lục II bắt buộc chọn một trong hai nhóm.'],
-    ['6. Phụ lục III và Phụ lục VII chọn Có hoặc Không.'],
     [
-      '7. Tình trạng thẩm duyệt, nghiệm thu chỉ áp dụng khi cơ sở thuộc Phụ lục III.',
+      '5. Chọn lĩnh vực trước, sau đó chọn ngành nghề tương ứng với lĩnh vực đó.',
     ],
     [
-      '8. Chọn lĩnh vực trước, sau đó chọn ngành nghề tương ứng với lĩnh vực đó.',
+      '6. Trạng thái cơ sở phải được chọn trong danh sách dropdown. Hồ sơ tạo mới luôn có trạng thái hồ sơ là Mới.',
     ],
-    [
-      '9. Trạng thái cơ sở phải được chọn trong danh sách dropdown. Hồ sơ tạo mới luôn có trạng thái hồ sơ là Mới.',
-    ],
-    ['10. Giữ nguyên tiêu đề cột và các sheet trong file Excel.'],
+    ['7. Giữ nguyên tiêu đề cột và các sheet trong file Excel.'],
   ];
+
+  const appendix = facilityRoleColumn(columns, 'appendix');
+  if (appendix?.type === 'MULTI_DROPLIST') {
+    const options = appendix.options.filter((option) => !option.hidden);
+    const groups = options.filter((option) =>
+      ['APPENDIX_2_GROUP_1', 'APPENDIX_2_GROUP_2'].includes(option.id),
+    );
+    if (groups.length)
+      instructions.push([
+        `${appendix.label}: bắt buộc chọn một trong các mục ${groups.map((option) => option.label).join(', ')}.`,
+      ]);
+    const third = options.find((option) => option.id === 'APPENDIX_3');
+    const approval = facilityRoleColumn(columns, 'approval');
+    if (third && approval?.type === 'SELECT')
+      instructions.push([
+        `${approval.label}: chỉ nhập khi chọn ${third.label} trong cột ${appendix.label}.`,
+      ]);
+  }
 
   if (columns.some((column) => isMultiple(column.type))) {
     instructions.push([
-      '11. Với cột chọn nhiều mục, nhập các lựa chọn cách nhau bằng dấu chấm phẩy (;).',
+      'Với cột chọn nhiều mục, nhập các lựa chọn cách nhau bằng dấu chấm phẩy (;).',
     ]);
   }
 

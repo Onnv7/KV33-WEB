@@ -18,7 +18,7 @@ interface StatisticsChartTabProps {
   accountId?: string;
 }
 
-type ChartSection = 'overview' | 'appendix' | 'approval' | 'industry';
+type ChartSection = 'overview' | 'columns' | 'industry';
 
 export function useChartStatistics({
   batchId,

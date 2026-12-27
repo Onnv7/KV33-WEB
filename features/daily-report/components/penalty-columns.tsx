@@ -1,29 +1,8 @@
-import {
-  ownerTypeMap,
-  ownerTypeTones,
-  type OwnerType,
-} from '@/shared/constants/enum.constant';
-import { Badge } from '@/shared/ui/badge';
+import { FacilityRoleValues } from '@/features/facility/components/facility-role-values';
 import type { ColumnDef } from '@/shared/ui/data-table';
+import type { Penalty } from '../types/penalty.types';
 import { reportDate } from '../date-ranges';
 import { reportText } from '../report-values';
-import type { Penalty } from '../types/penalty.types';
-import { AppendixBadges } from './appendix-badges';
-
-function OwnerBadge({ ownerType }: { ownerType: OwnerType | null }) {
-  return ownerType ? (
-    <Badge tone={ownerTypeTones[ownerType]}>{ownerTypeMap[ownerType]}</Badge>
-  ) : (
-    'Chưa rõ loại'
-  );
-}
-
-const appendix: ColumnDef<Penalty> = {
-  id: 'appendix',
-  header: 'Phụ lục',
-  hidden: true,
-  cell: ({ facility }) => <AppendixBadges appendices={facility.appendices} />,
-};
 
 export function penaltyColumns(): ColumnDef<Penalty>[] {
   return [
@@ -40,12 +19,6 @@ export function penaltyColumns(): ColumnDef<Penalty>[] {
         </div>
       ),
     },
-    {
-      id: 'owner',
-      header: 'Tổ chức/Cá nhân',
-      cell: ({ facility }) => <OwnerBadge ownerType={facility.ownerType} />,
-    },
-    appendix,
     {
       id: 'officer',
       header: 'Cán bộ',
@@ -73,13 +46,12 @@ export const penaltyDetailColumns: ColumnDef<Penalty>[] = [
     id: 'facility',
     header: 'Cơ sở',
     width: '17rem',
-    cell: ({ facility }) => (
+    cell: ({ facility, facilityValues }) => (
       <div className="space-y-1 whitespace-normal">
         <p className="font-medium">{reportText(facility.name)}</p>
         <p className="text-muted-foreground">{reportText(facility.address)}</p>
         <div className="flex flex-wrap gap-1">
-          <AppendixBadges appendices={facility.appendices} />
-          <OwnerBadge ownerType={facility.ownerType} />
+          <FacilityRoleValues values={facilityValues} />
         </div>
       </div>
     ),

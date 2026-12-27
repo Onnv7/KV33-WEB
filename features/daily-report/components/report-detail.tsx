@@ -1,3 +1,4 @@
+import { FacilityRoleValues } from '@/features/facility/components/facility-role-values';
 import { editableColumns } from '@/features/table-column/custom-values';
 import { isNumeric } from '@/features/table-column/column-types';
 import { CustomValueView } from '@/features/table-column/components/custom-value';
@@ -10,13 +11,9 @@ import {
 } from '@/features/inspection/labels';
 import { useAuth } from '@/features/auth/context/use-auth';
 import {
-  FacilityAppendix,
   Role,
-  facilityAppendixTones,
   facilityStatusMap,
   facilityStatusTones,
-  ownerTypeMap,
-  ownerTypeTones,
 } from '@/shared/constants/enum.constant';
 import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
@@ -106,10 +103,6 @@ export function ReportDetail({
     ? editableColumns(reportLayout.data)
     : [];
   const { facility } = row;
-  const group =
-    facility.group === 1
-      ? FacilityAppendix.APPENDIX_2_GROUP_1
-      : FacilityAppendix.APPENDIX_2_GROUP_2;
   const reportedDate = reportDate(row.reportedOn);
   return (
     <Modal
@@ -127,24 +120,7 @@ export function ReportDetail({
           <DetailRow label="Mã hồ sơ PC07">
             {reportText(facility.pc07RecordCode)}
           </DetailRow>
-          <DetailRow label="Loại chủ sở hữu">
-            {facility.ownerType ? (
-              <Badge tone={ownerTypeTones[facility.ownerType]}>
-                {ownerTypeMap[facility.ownerType]}
-              </Badge>
-            ) : (
-              'Không'
-            )}
-          </DetailRow>
-          <DetailRow label="Nhóm">
-            {facility.group ? (
-              <Badge tone={facilityAppendixTones[group]}>
-                {facility.group === 1 ? 'Nhóm I' : 'Nhóm II'}
-              </Badge>
-            ) : (
-              'Không'
-            )}
-          </DetailRow>
+          <FacilityRoleValues values={row.facilityValues} />
         </DetailSection>
         <DetailSection title="Lịch kiểm tra">
           <DetailRow label="Cán bộ">{reportText(row.officerName)}</DetailRow>

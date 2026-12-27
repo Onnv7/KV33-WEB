@@ -1,5 +1,7 @@
 'use client';
 
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
+
 import { useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { isAxiosError } from 'axios';
@@ -72,6 +74,7 @@ export function PenaltyExport({
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const toast = useToast();
+  const facilityLayout = useTableLayout('facility');
 
   async function download() {
     if (lock.current || disabled) return;
@@ -84,7 +87,13 @@ export function PenaltyExport({
       if (!filters.keyword && summary.penalties !== rows.length) {
         throw new IncompletePenaltyListError();
       }
-      await downloadPenaltyWorkbook(filters, rows, summary, layout);
+      await downloadPenaltyWorkbook(
+        filters,
+        rows,
+        summary,
+        layout,
+        facilityLayout.data,
+      );
       toast.success({
         title: 'Đã xuất Excel',
         message: `Đã xuất ${rows.length} lượt xử phạt và số liệu tổng hợp.`,
@@ -107,7 +116,9 @@ export function PenaltyExport({
   return (
     <button
       type="button"
-      disabled={disabled || busy}
+      disabled={
+        disabled || busy || facilityLayout.loading || !!facilityLayout.error
+      }
       onClick={() => void download()}
       className={secondaryButton}
     >

@@ -39,7 +39,8 @@ export function UpdateFacilityModal({
     layout,
     customColumns,
     mergedCustomDraft,
-    setCustomEdits,
+    formColumns,
+    changeCustomDraft,
   } = useUpdateFacility({
     open,
     onClose,
@@ -109,9 +110,9 @@ export function UpdateFacilityModal({
                   Thông tin bổ sung
                 </h3>
                 <CustomValueFields
-                  columns={layout.data}
+                  columns={formColumns}
                   draft={mergedCustomDraft}
-                  onChange={setCustomEdits}
+                  onChange={changeCustomDraft}
                   disabled={isUpdating || isLoading}
                 />
               </section>

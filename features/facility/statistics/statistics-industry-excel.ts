@@ -5,6 +5,7 @@ import {
 import * as ExcelJS from 'exceljs';
 import type { IndustryStatisticType } from '@/features/industry/types/industry.types';
 import {
+  appendixOptions,
   getOverviewExportData,
   getDetailExportData,
 } from './statistics-industry-data';
@@ -18,40 +19,34 @@ export async function downloadIndustryExcel(
   workbook.creator = 'PCCC';
   workbook.created = new Date();
 
-  // --------------------------------
-  // Sheet 1: Overview
-  // --------------------------------
-
   const overviewSheet = workbook.addWorksheet('Tong quan');
 
   overviewSheet.columns = [
     { header: 'Tên lĩnh vực', key: 'fieldName', width: 40 },
-    { header: 'Số cơ sở nhóm I', key: 'group1', width: 20 },
-    { header: 'Số cơ sở nhóm II', key: 'group2', width: 20 },
+    ...appendixOptions(data).map((option) => ({
+      header: `${data[0].appendixColumn?.label}: ${option.label}`,
+      key: option.id,
+      width: 25,
+    })),
     { header: 'Tổng số cơ sở', key: 'total', width: 20 },
   ];
 
   overviewSheet.addRows(getOverviewExportData(data, filteredData));
-
-  // --------------------------------
-  // Sheet 2: Industry details
-  // --------------------------------
 
   const detailSheet = workbook.addWorksheet('Chi tiet nganh nghe');
 
   detailSheet.columns = [
     { header: 'Tên lĩnh vực', key: 'fieldName', width: 40 },
     { header: 'Tên ngành nghề', key: 'industryName', width: 45 },
-    { header: 'Số cơ sở nhóm I', key: 'group1', width: 20 },
-    { header: 'Số cơ sở nhóm II', key: 'group2', width: 20 },
+    ...appendixOptions(data).map((option) => ({
+      header: `${data[0].appendixColumn?.label}: ${option.label}`,
+      key: option.id,
+      width: 25,
+    })),
     { header: 'Tổng số cơ sở', key: 'total', width: 20 },
   ];
 
   detailSheet.addRows(getDetailExportData(filteredData));
-
-  // --------------------------------
-  // FORMAT EXCEL
-  // --------------------------------
 
   [overviewSheet, detailSheet].forEach(styleExportSheet);
 

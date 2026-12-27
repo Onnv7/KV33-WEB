@@ -5,9 +5,6 @@ import { Badge } from '@/shared/ui/badge';
 import {
   facilityRecordStatusMap,
   facilityRecordStatusTones,
-  ownerTypeMap,
-  ownerTypeTones,
-  OwnerType,
 } from '@/shared/constants/enum.constant';
 import { FacilityInRowType } from '@/features/facility/types/facility.types';
 
@@ -19,13 +16,6 @@ const nameColumn: ColumnDef<FacilityInRowType> = {
   cell: (row) => (
     <div className="w-full min-w-[220px] text-left">
       <p className="text-foreground font-semibold">{row.name}</p>
-      <div className="mt-1">
-        <Badge tone={ownerTypeTones[row.ownerType]}>
-          {row.ownerType !== OwnerType.ORGANIZATION
-            ? 'Cá nhân / Hộ kinh doanh'
-            : ownerTypeMap[row.ownerType]}
-        </Badge>
-      </div>
     </div>
   ),
 };

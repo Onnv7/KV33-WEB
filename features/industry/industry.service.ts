@@ -9,11 +9,10 @@ export const industryService = {
     return data;
   },
   getFieldStatistic: async (batchId: string, accountId?: string) => {
-    const data = (await industryApi.getFieldStatistic(batchId, accountId)).map(
-      (field) => {
-        return field as IndustryStatisticType;
-      },
-    );
-    return data;
+    const data = await industryApi.getFieldStatistic(batchId, accountId);
+    return data.fields.map((field) => ({
+      ...field,
+      appendixColumn: data.appendixColumn,
+    })) satisfies IndustryStatisticType[];
   },
 };

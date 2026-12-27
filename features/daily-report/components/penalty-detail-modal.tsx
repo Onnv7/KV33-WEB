@@ -19,13 +19,18 @@ export function PenaltyDetailModal({
 }) {
   const list = useReportPage('penalty-detail', () => filters, penaltyApi.list);
   const layout = useTableLayout('penalty');
+  const facilityLayout = useTableLayout('facility');
 
   return (
     <SummaryDetail
       title={title}
       totals={totals}
       onClose={onClose}
-      columns={arrangeColumns(penaltyDetailColumns, layout.data)}
+      columns={arrangeColumns(
+        penaltyDetailColumns,
+        layout.data,
+        facilityLayout.data,
+      )}
       list={list}
       tableId="penalty-detail"
       getRowId={(row) => row.inspectionId}

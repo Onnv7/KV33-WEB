@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  changeFacilityDraft,
+  facilityFormColumns,
+  parseFacilityDraft,
+} from '@/features/facility/facility-column-rules';
+
 import { FacilityLayoutStatus } from '../form/facility-layout-status';
 
 import { useState } from 'react';
@@ -12,7 +18,6 @@ import { useToast } from '@/shared/toast/use-toast';
 import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
 import {
   editableColumns,
-  parseCustomDraft,
   type CustomDraft,
 } from '@/features/table-column/custom-values';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
@@ -36,6 +41,7 @@ export function ManualCreateTab({
   const layout = useTableLayout('facility');
   const [customDraftState, setCustomDraftState] = useState<CustomDraft>({});
   const customColumns = layout.data ? editableColumns(layout.data) : [];
+  const formColumns = facilityFormColumns(layout.data ?? [], customDraftState);
   const model = useFacilityForm('create');
   const {
     form: {
@@ -54,7 +60,7 @@ export function ManualCreateTab({
       return;
     }
     if (layout.loading || !layout.data || layout.error) return;
-    const parsed = parseCustomDraft(layout.data, customDraftState);
+    const parsed = parseFacilityDraft(layout.data, customDraftState);
     if (parsed.error) {
       warning({
         title: 'Tạo cơ sở mới',
@@ -110,9 +116,13 @@ export function ManualCreateTab({
             Thông tin bổ sung
           </h3>
           <CustomValueFields
-            columns={layout.data}
+            columns={formColumns}
             draft={customDraftState}
-            onChange={setCustomDraftState}
+            onChange={(next) =>
+              setCustomDraftState((previous) =>
+                changeFacilityDraft(layout.data ?? [], previous, next),
+              )
+            }
             disabled={isSubmitting}
           />
         </section>

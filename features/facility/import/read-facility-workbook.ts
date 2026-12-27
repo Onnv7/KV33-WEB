@@ -1,3 +1,4 @@
+import { legacyHeaderIndexes, mergeLegacyCells } from './legacy-columns';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import {
   matchCustomHeaders,
@@ -58,6 +59,7 @@ export function readFacilityWorkbook(
     fixedHeaders,
   );
 
+  const legacyHeaders = legacyHeaderIndexes(excelRows[0] ?? []);
   const parsedRows: ExcelRow[] = [];
 
   dataRows.forEach((cells, index) => {
@@ -72,13 +74,23 @@ export function readFacilityWorkbook(
 
     const data = parseExcelRow(raw, industryGroups);
 
-    const custom = parseCustomCells(
+    const legacy = mergeLegacyCells(
       cells,
       columns,
       customHeaders,
+      legacyHeaders,
+    );
+    const custom = parseCustomCells(
+      legacy.cells,
+      columns,
+      legacy.headers,
       Boolean(workbook.Workbook?.WBProps?.date1904),
     );
-    const errors = [...validateExcelRow(raw, data), ...custom.errors];
+    const errors = [
+      ...validateExcelRow(raw, data),
+      ...custom.errors,
+      ...legacy.errors,
+    ];
 
     parsedRows.push({
       id: index + 1,

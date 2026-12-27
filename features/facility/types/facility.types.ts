@@ -1,11 +1,8 @@
 import type { LastUpdate } from '@/shared/types/last-update';
 import type { CustomValues } from '@/features/table-column/types/table-column.types';
 import {
-  FacilityAppendix,
   FacilityRecordStatus,
   FacilityStatus,
-  FireSafetyApprovalStatus,
-  OwnerType,
 } from '@/shared/constants/enum.constant';
 
 export type FacilityInRowType = {
@@ -13,7 +10,6 @@ export type FacilityInRowType = {
   name: string;
   facilityStatus: FacilityStatus;
   facilityRecordStatus: FacilityRecordStatus;
-  ownerType: OwnerType;
   pc07RecordCode: string;
   commandCenter: {
     code: string;
@@ -21,8 +17,6 @@ export type FacilityInRowType = {
   streetName: string;
   neighborhood: string;
   ward: string;
-  fireSafetyApprovalStatus: FireSafetyApprovalStatus;
-  facilityAppendixList: FacilityAppendix[];
   industry: {
     id: string;
     name: string;
@@ -44,23 +38,5 @@ export type FacilityStatisticsType = {
     new: number;
     ended: number;
   };
-
-  facilityAppendixStatistics: {
-    appendix2Group1: number;
-    appendix2Group2: number;
-    appendix3: number;
-    appendix4: number;
-  };
-
-  fireSafetyApprovalStatistics: {
-    notSubjectToApproval: number;
-    approvedAndAccepted: number;
-    approvedNotAccepted: number;
-    notApprovedNotAccepted: number;
-  };
-
-  ownerTypeStatistics: {
-    individual: number;
-    organization: number;
-  };
+  columns: import('@/features/table-column/types/table-column.types').ColumnStatistics[];
 };

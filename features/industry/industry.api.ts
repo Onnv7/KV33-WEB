@@ -16,7 +16,10 @@ export const industryApi = {
 
   getFieldStatistic: async (batchId: string, accountId?: string) => {
     const { data } = await axiosAuth.get<
-      ApiResponse<GetFieldStatisticResponse[]>
+      ApiResponse<{
+        appendixColumn: GetFieldStatisticResponse['appendixColumn'];
+        fields: GetFieldStatisticResponse[];
+      }>
     >(ApiPath.INDUSTRY + `/field/statistic`, {
       params: { batchId, accountId },
     });

@@ -91,7 +91,7 @@ export default function PenaltyScreen() {
                 inspectionId: row.inspectionId,
                 facilityName: row.facility.name,
                 address: row.facility.address,
-                ownerType: row.facility.ownerType,
+                facilityValues: row.facilityValues,
                 officerName: row.officerName,
                 inspectionReportedOn: row.inspectionReportedOn,
                 penalty: row,

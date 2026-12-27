@@ -2,15 +2,40 @@ import type { ColumnDef } from '@/shared/ui/data-table';
 import { isNumeric } from './column-types';
 import { CustomValueView } from './components/custom-value';
 import type { CustomValues, TableColumn } from './types/table-column.types';
+import { facilityRoleColumn } from '@/features/facility/facility-column-rules';
 
 export function arrangeColumns<
-  T extends { customValues?: CustomValues | null },
->(columns: ColumnDef<T>[], layout: TableColumn[] | undefined): ColumnDef<T>[] {
+  T extends {
+    customValues?: CustomValues | null;
+    facilityValues?: CustomValues | null;
+  },
+>(
+  columns: ColumnDef<T>[],
+  layout: TableColumn[] | undefined,
+  facilityColumns: TableColumn[] = [],
+): ColumnDef<T>[] {
   if (!layout) return columns;
   const builtins = new Map(columns.map((column) => [column.id, column]));
   const managed = new Set(layout.map(({ id }) => id));
   const arranged = layout.flatMap((item): ColumnDef<T>[] => {
     if (item.hidden) return [];
+    if (item.linkedRole) {
+      const source = facilityRoleColumn(facilityColumns, item.linkedRole);
+      return source
+        ? [
+            {
+              id: item.id,
+              header: item.label,
+              cell: (row) => (
+                <CustomValueView
+                  column={source}
+                  value={row.facilityValues?.[source.id]}
+                />
+              ),
+            },
+          ]
+        : [];
+    }
     if (!item.builtin) return [customColumn(item)];
     const column = builtins.get(item.id);
     return column ? [{ ...column, header: item.label, hidden: false }] : [];

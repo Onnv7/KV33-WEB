@@ -24,24 +24,6 @@ export const roleTones: Record<Role, BadgeTone> = {
   [Role.FIREFIGHTING_OFFICER]: 'amber',
 };
 
-export enum OwnerType {
-  INDIVIDUAL = 'INDIVIDUAL',
-  ORGANIZATION = 'ORGANIZATION',
-}
-
-export enum FireSafetyApprovalStatus {
-  APPROVED_AND_ACCEPTED = 'APPROVED_AND_ACCEPTED',
-  APPROVED_NOT_ACCEPTED = 'APPROVED_NOT_ACCEPTED',
-  NOT_APPROVED_NOT_ACCEPTED = 'NOT_APPROVED_NOT_ACCEPTED',
-}
-
-export enum FacilityAppendix {
-  APPENDIX_2_GROUP_1 = 'APPENDIX_2_GROUP_1',
-  APPENDIX_2_GROUP_2 = 'APPENDIX_2_GROUP_2',
-  APPENDIX_3 = 'APPENDIX_3',
-  APPENDIX_7 = 'APPENDIX_7',
-}
-
 export enum BatchStatus {
   OPEN = 'OPEN',
   CLOSED = 'CLOSED',
@@ -60,35 +42,6 @@ export enum FacilityStatus {
   DISSOLVED = 'DISSOLVED',
 }
 
-export const facilityAppendixMap: Record<FacilityAppendix, string> = {
-  [FacilityAppendix.APPENDIX_2_GROUP_1]: 'Phụ lục II - Nhóm 1',
-  [FacilityAppendix.APPENDIX_2_GROUP_2]: 'Phụ lục II - Nhóm 2',
-  [FacilityAppendix.APPENDIX_3]: 'Phụ lục III',
-  [FacilityAppendix.APPENDIX_7]: 'Phụ lục VII',
-};
-
-export const facilityAppendixTones: Record<FacilityAppendix, BadgeTone> = {
-  [FacilityAppendix.APPENDIX_2_GROUP_1]: 'sky',
-  [FacilityAppendix.APPENDIX_2_GROUP_2]: 'indigo',
-  [FacilityAppendix.APPENDIX_3]: 'violet',
-  [FacilityAppendix.APPENDIX_7]: 'amber',
-};
-
-export const approvalStatusMap: Record<FireSafetyApprovalStatus, string> = {
-  [FireSafetyApprovalStatus.NOT_APPROVED_NOT_ACCEPTED]:
-    'Chưa thẩm duyệt, chưa nghiệm thu',
-  [FireSafetyApprovalStatus.APPROVED_NOT_ACCEPTED]:
-    'Đã thẩm duyệt, chưa nghiệm thu',
-  [FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED]:
-    'Đã thẩm duyệt, đã nghiệm thu',
-};
-
-export const approvalStatusTones: Record<FireSafetyApprovalStatus, BadgeTone> =
-  {
-    [FireSafetyApprovalStatus.NOT_APPROVED_NOT_ACCEPTED]: 'red',
-    [FireSafetyApprovalStatus.APPROVED_NOT_ACCEPTED]: 'amber',
-    [FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED]: 'emerald',
-  };
 export const facilityRecordStatusMap: Record<FacilityRecordStatus, string> = {
   [FacilityRecordStatus.ACTIVE]: 'Đang hiệu lực',
   [FacilityRecordStatus.ENDED]: 'Đã kết thúc',
@@ -104,24 +57,6 @@ export const facilityRecordStatusTones: Record<
   [FacilityRecordStatus.NEW]: 'emerald',
 };
 
-export const ownerTypeMap: Record<OwnerType, string> = {
-  [OwnerType.INDIVIDUAL]: 'Cá nhân',
-  [OwnerType.ORGANIZATION]: 'Tổ chức',
-};
-
-export const ownerTypeTones: Record<OwnerType, BadgeTone> = {
-  [OwnerType.INDIVIDUAL]: 'sky',
-  [OwnerType.ORGANIZATION]: 'violet',
-};
-export const ownerOptions = Object.entries(ownerTypeMap).map(
-  ([value, label]) => ({
-    value,
-    label,
-  }),
-);
-export const approvalOptions = Object.entries(approvalStatusMap).map(
-  ([value, label]) => ({ value, label }),
-);
 export const facilityStatusMap: Record<FacilityStatus, string> = {
   [FacilityStatus.ACTIVE]: 'Đang hoạt động',
   [FacilityStatus.TEMPORARILY_SUSPENDED]: 'Tạm ngưng hoạt động',

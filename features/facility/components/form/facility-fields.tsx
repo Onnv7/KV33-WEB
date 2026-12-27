@@ -4,8 +4,6 @@ import DropList from '@/shared/ui/drop-list';
 
 import { FieldTitleForm } from '@/shared/ui/field-title-form';
 import { SectionTitleForm } from '@/shared/ui/section-title-form';
-import { FacilityClassificationSection } from '@/features/facility/components/form/facility-classification-section';
-import { FireSafetyApprovalSection } from '@/features/facility/components/form/fire-safety-approval-section';
 import { inputClass } from '@/features/facility/components/form/facility-input-class';
 import type { FacilityFormModel } from '../../hooks/use-facility-form';
 import { FacilityInformationSection } from './facility-information-section';
@@ -19,8 +17,6 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
     industryLoading,
     fieldOptions,
     industryOptions,
-    selectedAppendixList,
-    isAppendix3,
   } = model;
   const {
     register,
@@ -82,13 +78,6 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
           </FieldTitleForm>
         </div>
       </SectionTitleForm>
-
-      <div className="border-border border-t" />
-
-      <FacilityClassificationSection
-        form={form}
-        selectedAppendixList={selectedAppendixList}
-      />
 
       <div className="border-border border-t" />
 
@@ -155,10 +144,6 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
           </FieldTitleForm>
         </div>
       </SectionTitleForm>
-
-      <div className="border-border border-t" />
-
-      <FireSafetyApprovalSection form={form} isAppendix3={isAppendix3} />
     </>
   );
 }

@@ -18,6 +18,7 @@ export function ScheduleExport({
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const layout = useTableLayout('report');
+  const facilityLayout = useTableLayout('facility');
   async function download() {
     if (busy || disabled || layout.loading || layout.error || !layout.data)
       return;
@@ -38,7 +39,7 @@ export function ScheduleExport({
       const { downloadExcelWorkbook } =
         await import('@/shared/excel/excel-export');
       await downloadExcelWorkbook(
-        buildScheduleExport(rows, layout.data),
+        buildScheduleExport(rows, layout.data, facilityLayout.data),
         'lich-kiem-tra-' + filters.from + '_' + filters.to + '.xlsx',
       );
     } catch (error) {

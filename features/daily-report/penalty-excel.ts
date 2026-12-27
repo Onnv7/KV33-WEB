@@ -1,19 +1,17 @@
+import { facilityRoleColumn } from '@/features/facility/facility-column-rules';
 import { Workbook } from 'exceljs';
 import {
   customValueText,
   editableColumns,
 } from '@/features/table-column/custom-values';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
-import {
-  facilityStatusMap,
-  ownerTypeMap,
-} from '@/shared/constants/enum.constant';
+import { facilityStatusMap } from '@/shared/constants/enum.constant';
 import {
   downloadExcelWorkbook,
   styleExportSheet,
 } from '@/shared/excel/excel-export';
 import { dateOnly } from './date-ranges';
-import { appendixName, facetDimensions, facetRows, facetName } from './facets';
+import { facetDimensions, facetRows, facetName } from './facets';
 import { reportText } from './report-values';
 import type {
   Penalty,
@@ -33,8 +31,15 @@ export function buildPenaltyWorkbook(
   penalties: Penalty[],
   summary: PenaltySummary,
   layout: TableColumn[] = [],
+  facilityLayout: TableColumn[] = [],
 ) {
   const customColumns = editableColumns(layout);
+  const roleColumns = layout
+    .filter((column) => !column.hidden && column.linkedRole)
+    .flatMap((column) => {
+      const source = facilityRoleColumn(facilityLayout, column.linkedRole!);
+      return source ? [{ ...source, label: column.label }] : [];
+    });
   const workbook = new Workbook();
   const list = workbook.addWorksheet('Xử phạt');
   list.columns = [
@@ -43,8 +48,6 @@ export function buildPenaltyWorkbook(
     { header: 'Cơ sở', width: 38 },
     { header: 'Địa chỉ', width: 40 },
     { header: 'Phường', width: 22 },
-    { header: 'Tổ chức/Cá nhân', width: 20 },
-    { header: 'Phụ lục', width: 36, style: { alignment: { wrapText: true } } },
     { header: 'Lĩnh vực', width: 26 },
     { header: 'Ngành nghề', width: 26 },
     { header: 'Trạng thái cơ sở', width: 26 },
@@ -60,6 +63,7 @@ export function buildPenaltyWorkbook(
       width: 24,
       style: { numFmt: 'dd/mm/yyyy hh:mm' },
     },
+    ...roleColumns.map((column) => ({ header: column.label, width: 30 })),
     ...customColumns.map((column) => ({
       header: column.label,
       width: 24,
@@ -75,8 +79,6 @@ export function buildPenaltyWorkbook(
       reportText(facility.name),
       reportText(facility.address),
       reportText(facility.ward),
-      facility.ownerType ? ownerTypeMap[facility.ownerType] : 'Không',
-      facility.appendices.map(appendixName).join(', '),
       reportText(facility.field),
       reportText(facility.industry),
       facility.status ? facilityStatusMap[facility.status] : 'Chưa phân loại',
@@ -84,6 +86,9 @@ export function buildPenaltyWorkbook(
       reportText(row.officerName),
       dateCell(row.inspectionReportedOn),
       dateCell(row.penaltyReportedOn),
+      ...roleColumns.map((column) =>
+        customValueText(column, row.facilityValues?.[column.id]),
+      ),
       ...customColumns.map((column) => {
         const value = row.customValues?.[column.id];
         if (typeof value === 'number') return value;
@@ -93,7 +98,7 @@ export function buildPenaltyWorkbook(
   });
   const totalRow = list.addRow([
     'Tổng cộng',
-    ...Array.from({ length: 13 }, () => ''),
+    ...Array.from({ length: 11 + roleColumns.length }, () => ''),
     ...customColumns.map((column) =>
       summary.sumColumns.some(({ id }) => id === column.id)
         ? penalties.reduce((sum, row) => {
@@ -105,7 +110,8 @@ export function buildPenaltyWorkbook(
   ]);
   totalRow.font = { bold: true };
   customColumns.forEach((column, index) => {
-    if (column.type === 'MONEY') totalRow.getCell(index + 15).numFmt = '#,##0';
+    if (column.type === 'MONEY')
+      totalRow.getCell(index + 13 + roleColumns.length).numFmt = '#,##0';
   });
 
   const totals = workbook.addWorksheet('Tổng hợp');
@@ -186,9 +192,10 @@ export async function downloadPenaltyWorkbook(
   penalties: Penalty[],
   summary: PenaltySummary,
   layout: TableColumn[] = [],
+  facilityLayout: TableColumn[] = [],
 ) {
   await downloadExcelWorkbook(
-    buildPenaltyWorkbook(filters, penalties, summary, layout),
+    buildPenaltyWorkbook(filters, penalties, summary, layout, facilityLayout),
     `Xu_phat_${filters.from}_${filters.to}.xlsx`,
   );
 }

@@ -1,138 +1,80 @@
 import { useState } from 'react';
-import { MultiSelectOption } from '@/shared/ui/multi-select';
 import {
-  FacilityAppendix,
   FacilityRecordStatus,
-  FireSafetyApprovalStatus,
-  OwnerType,
-  approvalStatusMap,
-  facilityAppendixMap,
   facilityRecordStatusMap,
-  ownerTypeMap,
 } from '@/shared/constants/enum.constant';
 import {
   useAppData,
   useIndustryOptions,
 } from '@/features/dashboard/context/app-data-provider';
-import type { FacilityFilters } from '@/features/facility/facility.api';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
+import { isChoice } from '@/features/table-column/column-types';
+import { editableColumns } from '@/features/table-column/custom-values';
+import type { FacilityFilters } from '../facility.api';
 
-const statusOptions: MultiSelectOption<FacilityRecordStatus>[] = Object.entries(
-  facilityRecordStatusMap,
-).map(([value, label]) => ({
-  value: value as FacilityRecordStatus,
-  label,
-}));
-
-const ownerTypeOptions: MultiSelectOption<OwnerType>[] = Object.entries(
-  ownerTypeMap,
-).map(([value, label]) => ({
-  value: value as OwnerType,
-  label,
-}));
-
-const approvalOptions: MultiSelectOption<FireSafetyApprovalStatus>[] =
-  Object.entries(approvalStatusMap).map(([value, label]) => ({
-    value: value as FireSafetyApprovalStatus,
-    label,
-  }));
-
-const appendixOptions: MultiSelectOption<FacilityAppendix>[] = Object.entries(
-  facilityAppendixMap,
-).map(([value, label]) => ({
-  value: value as FacilityAppendix,
-  label,
-}));
+const statusOptions = Object.entries(facilityRecordStatusMap).map(
+  ([value, label]) => ({ value: value as FacilityRecordStatus, label }),
+);
 
 export default function useFacilityFilter() {
   const [search, setSearch] = useState('');
-
-  // Options
-  const [statusOptionsList] =
-    useState<MultiSelectOption<FacilityRecordStatus>[]>(statusOptions);
-
-  const [ownerTypeOptionsList] =
-    useState<MultiSelectOption<OwnerType>[]>(ownerTypeOptions);
-
-  const [approvalOptionsList] =
-    useState<MultiSelectOption<FireSafetyApprovalStatus>[]>(approvalOptions);
-
-  const [appendixOptionsList] =
-    useState<MultiSelectOption<FacilityAppendix>[]>(appendixOptions);
-
-  const { fieldOptions } = useAppData();
-
-  // Filter States
   const [statusFilter, setStatusFilter] = useState<FacilityRecordStatus[]>([]);
-  const [ownerTypeFilter, setOwnerTypeFilter] = useState<OwnerType[]>([]);
-
-  const [approvalFilters, setApprovalFilters] = useState<
-    FireSafetyApprovalStatus[]
-  >([]);
-
-  const [appendixFilters, setAppendixFilters] = useState<FacilityAppendix[]>(
-    [],
+  const [columnFilters, setColumnFilters] = useState<Record<string, string[]>>(
+    {},
   );
-
   const [fieldFilters, setFieldFilters] = useState<string[]>([]);
-
   const [industryFilters, setIndustryFilters] = useState<string[]>([]);
-
-  const industryOptionsList = useIndustryOptions(fieldFilters);
-
-  const handleSearchChange = (value: string) => {
-    setSearch(value);
-  };
-
+  const { fieldOptions } = useAppData();
+  const industryOptions = useIndustryOptions(fieldFilters);
+  const layout = useTableLayout('facility');
+  const filterColumns = editableColumns(layout.data ?? []).filter(
+    (column) => isChoice(column.type) || column.type === 'BOOLEAN',
+  );
   const resetFilters = () => {
     setSearch('');
     setStatusFilter([]);
-    setOwnerTypeFilter([]);
-    setApprovalFilters([]);
-    setAppendixFilters([]);
+    setColumnFilters({});
     setFieldFilters([]);
     setIndustryFilters([]);
   };
-
   const getFilters = (): FacilityFilters => {
-    // A field with no selected industry includes all its industries.
-    const available = industryOptionsList.map((option) => option.value);
+    const available = industryOptions.map((option) => option.value);
     const chosen = industryFilters.filter((id) => available.includes(id));
     return {
       key: search,
       status: statusFilter,
-      ownerType: ownerTypeFilter,
-      fireSafetyApprovalStatus: approvalFilters,
-      facilityAppendixList: appendixFilters,
       industry: chosen.length ? chosen : available,
+      columns: filterColumns.flatMap((column) =>
+        (columnFilters[column.id] ?? [])
+          .filter(
+            (id) =>
+              id === 'none' ||
+              (column.type === 'BOOLEAN'
+                ? id === 'true'
+                : column.options.some(
+                    (option) => !option.hidden && option.id === id,
+                  )),
+          )
+          .map((id) => `${column.id}:${id}`),
+      ),
     };
   };
-
   return {
     search,
     getFilters,
-
-    statusOptions: statusOptionsList,
-    ownerTypeOptions: ownerTypeOptionsList,
-    approvalOptions: approvalOptionsList,
-    appendixOptions: appendixOptionsList,
+    statusOptions,
     fieldOptions,
-    industryOptions: industryOptionsList,
-
+    industryOptions,
     statusFilter,
     setStatusFilter,
-    ownerTypeFilter,
-    setOwnerTypeFilter,
-    approvalFilters,
-    setApprovalFilters,
-    appendixFilters: appendixFilters,
-    setAppendixFilters: setAppendixFilters,
-
+    filterColumns,
+    columnFilters,
+    setColumnFilters,
     fieldFilters,
     setFieldFilters,
     industryFilters,
     setIndustryFilters,
-
-    handleSearchChange,
+    handleSearchChange: setSearch,
     resetFilters,
   };
 }

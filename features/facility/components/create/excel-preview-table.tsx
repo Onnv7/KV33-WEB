@@ -6,11 +6,7 @@ import { AlertCircle, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/shared/ui/badge';
 import {
-  ownerTypeTones,
-  facilityAppendixTones,
   facilityStatusTones,
-  ownerTypeMap,
-  facilityAppendixMap,
   facilityStatusMap,
 } from '@/shared/constants/enum.constant';
 import type { ExcelRow } from '@/features/facility/import/excel-row';
@@ -63,16 +59,10 @@ export function ExcelPreviewTable({
                 Tên cơ sở
               </th>
               <th className="border-border border-b px-3 py-3 font-semibold">
-                Chủ sở hữu
-              </th>
-              <th className="border-border border-b px-3 py-3 font-semibold">
                 Mã PC07
               </th>
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Mã trung tâm
-              </th>
-              <th className="border-border border-b px-3 py-3 font-semibold">
-                Phân loại
               </th>
               <th className="border-border border-b px-3 py-3 font-semibold">
                 Trạng thái cơ sở
@@ -104,34 +94,10 @@ export function ExcelPreviewTable({
                   {row.data.name || '—'}
                 </td>
                 <td className="text-foreground px-3 py-3">
-                  {row.data.ownerType === undefined ? (
-                    '—'
-                  ) : (
-                    <Badge tone={ownerTypeTones[row.data.ownerType]}>
-                      {ownerTypeMap[row.data.ownerType] ?? row.data.ownerType}
-                    </Badge>
-                  )}
-                </td>
-                <td className="text-foreground px-3 py-3">
                   {row.data.pc07RecordCode || '—'}
                 </td>
                 <td className="text-foreground px-3 py-3">
                   {row.data.commandCenter?.code || '—'}
-                </td>
-                <td className="text-foreground px-3 py-3">
-                  {row.data.facilityAppendixList.length ? (
-                    <div className="flex flex-wrap gap-1">
-                      {row.data.facilityAppendixList
-                        .filter((item) => facilityAppendixMap[item])
-                        .map((item) => (
-                          <Badge key={item} tone={facilityAppendixTones[item]}>
-                            {facilityAppendixMap[item]}
-                          </Badge>
-                        ))}
-                    </div>
-                  ) : (
-                    '—'
-                  )}
                 </td>
                 <td className="text-foreground px-3 py-3">
                   {row.data.facilityStatus === undefined ? (

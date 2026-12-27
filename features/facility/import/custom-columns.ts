@@ -1,24 +1,21 @@
+import {
+  facilityFormColumns,
+  parseFacilityDraft,
+} from '../facility-column-rules';
+import { legacyHeaderIndexes, normalizeHeader } from './legacy-columns';
 import * as XLSX from 'xlsx';
 import { isMultiple, isNumeric } from '@/features/table-column/column-types';
 import {
   editableColumns,
   formatVietnameseNumber,
-  parseCustomDraft,
 } from '@/features/table-column/custom-values';
 import type { CustomDraft } from '@/features/table-column/custom-values';
-import type {
-  CustomValueChanges,
-  TableColumn,
-} from '@/features/table-column/types/table-column.types';
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import type { ExcelRow } from './excel-row';
-import { EXPECTED_HEADERS, FIXED_FIELDS } from './excel-row';
+import { EXPECTED_HEADERS, FIXED_FIELDS, readBoolean } from './excel-row';
 
 const normalize = (value: string) =>
-  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
-
-export function normalizeHeader(value: unknown) {
-  return normalize(String(value ?? '').replace(/\s*\*\s*$/, ''));
-}
+  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
 
 export function matchFixedHeaders(headers: unknown[]) {
   const matches = new Map<string, number>();
@@ -49,6 +46,7 @@ export function matchCustomHeaders(
   const visible = editableColumns(columns);
   const matches = new Map<string, number>();
   const fixedPositions = new Set(fixedHeaders.values());
+  const legacyPositions = new Set(legacyHeaderIndexes(headers).values());
   const width = dataRows.reduce(
     (width, row) => Math.max(width, row.length),
     headers.length,
@@ -80,6 +78,7 @@ export function matchCustomHeaders(
         );
       const column = candidates[0];
       if (!column) {
+        if (legacyPositions.has(index)) return;
         if (dataRows.some((row) => String(row[index] ?? '').trim()))
           throw new Error(
             `Cột "${label || `#${index + 1}`}" có dữ liệu nhưng không khớp với cột cơ sở hiện tại. Vui lòng kiểm tra tiêu đề cột.`,
@@ -91,11 +90,6 @@ export function matchCustomHeaders(
       matches.set(column.id, index);
     },
   );
-  for (const column of visible) {
-    if (column.required && !matches.has(column.id)) {
-      throw new Error(`Thiếu cột bắt buộc "${column.label}".`);
-    }
-  }
   return matches;
 }
 
@@ -127,7 +121,7 @@ export function parseCustomCells(
   date1904 = false,
 ) {
   const draft: CustomDraft = {};
-  const errors: string[] = [];
+  const cellErrors: { columnId: string; message: string }[] = [];
   const display: Record<string, string> = {};
   for (const column of editableColumns(columns)) {
     const index = headers.get(column.id);
@@ -144,22 +138,32 @@ export function parseCustomCells(
           ? text.split(';').filter((label) => label.trim())
           : [text]
         : [];
+      const shown: string[] = [];
       const ids = labels.map((label) => {
         const option = column.options.find(
-          (item) => !item.hidden && normalize(item.label) === normalize(label),
+          (item) =>
+            !item.hidden &&
+            (normalize(item.label) === normalize(label) ||
+              item.id === label.trim()),
         );
         if (!option)
-          errors.push(
-            `${column.label}: lựa chọn "${label.trim()}" không hợp lệ.`,
-          );
+          cellErrors.push({
+            columnId: column.id,
+            message: `${column.label}: lựa chọn "${label.trim()}" không hợp lệ.`,
+          });
+        shown.push(option?.label ?? label.trim());
         return option?.id ?? '';
       });
+      display[column.id] = shown.join(', ');
       draft[column.id] = isMultiple(column.type) ? ids : (ids[0] ?? '');
     } else if (column.type === 'BOOLEAN') {
-      const value = normalize(text);
-      if (value && value !== 'có' && value !== 'không')
-        errors.push(`${column.label}: phải nhập Có hoặc Không.`);
-      draft[column.id] = value === 'có' ? 'true' : '';
+      const value = readBoolean(raw);
+      if (text && value === undefined)
+        cellErrors.push({
+          columnId: column.id,
+          message: `${column.label}: phải nhập Có hoặc Không.`,
+        });
+      draft[column.id] = value ? 'true' : '';
     } else if (
       column.type === 'DATE' ||
       column.type === 'TIME' ||
@@ -174,13 +178,15 @@ export function parseCustomCells(
           : text;
     }
   }
-  const values: CustomValueChanges = {};
-  for (const column of editableColumns(columns)) {
-    const result = parseCustomDraft([column], draft);
-    Object.assign(values, result.values);
-    if (result.error) errors.push(result.error);
-  }
-  return { values, errors, display };
+  const parsed = parseFacilityDraft(columns, draft);
+  const active = new Set(
+    facilityFormColumns(columns, draft).map((column) => column.id),
+  );
+  const errors = cellErrors
+    .filter(({ columnId }) => active.has(columnId))
+    .map(({ message }) => message);
+  if (parsed.error) errors.push(parsed.error);
+  return { values: parsed.values, errors, display };
 }
 
 export function recomputeCustomDuplicates(

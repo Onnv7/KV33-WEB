@@ -1,3 +1,4 @@
+import { facilityRoleColumn } from '@/features/facility/facility-column-rules';
 import { useState, type FormEvent } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
@@ -40,6 +41,19 @@ export function ReportFormModal({
   onSaved: () => void;
   disabled?: boolean;
 }) {
+  const facilityLayout = useTableLayout('facility');
+  const appendix = facilityRoleColumn(facilityLayout.data ?? [], 'appendix');
+  const appendixValue = appendix
+    ? row.facilityValues?.[appendix.id]
+    : undefined;
+  const inAppendix7 =
+    appendix?.type === 'MULTI_DROPLIST' &&
+    appendix.options.some(
+      (option) => option.id === 'APPENDIX_7' && !option.hidden,
+    ) &&
+    Array.isArray(appendixValue) &&
+    appendixValue.includes('APPENDIX_7');
+  const [insuranceEdited, setInsuranceEdited] = useState(false);
   const report = 'reportedOn' in row ? row : undefined;
   const [postponing, setPostponing] = useState(false);
   const [penaltyExpanded, setPenaltyExpanded] = useState(
@@ -49,9 +63,7 @@ export function ReportFormModal({
   const [penaltyCustomEdits, setPenaltyCustomEdits] = useState<CustomDraft>({});
   const [fields, setFields] = useState<ReportDraft>({
     facilityStatus: report?.facilityStatus ?? FacilityStatus.ACTIVE,
-    insuranceRequired: report
-      ? Boolean(report.insuranceRequired)
-      : row.facility.inAppendix7,
+    insuranceRequired: report ? Boolean(report.insuranceRequired) : inAppendix7,
     note: report?.note ?? '',
   });
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -66,10 +78,11 @@ export function ReportFormModal({
       column.type === 'BOOLEAN',
   );
   const insuranceColumn = insuranceColumns.find((column) => !column.hidden);
+  const insuranceRequired =
+    report || insuranceEdited ? fields.insuranceRequired : inAppendix7;
   const reportColumns = (reportLayout.data ?? []).filter(
     (column) =>
-      fields.insuranceRequired ||
-      !insuranceColumns.some(({ id }) => id === column.id),
+      insuranceRequired || !insuranceColumns.some(({ id }) => id === column.id),
   );
   const reportCustomColumns = editableColumns(reportColumns);
   const penaltyCustomColumns = penaltyLayout.data
@@ -87,9 +100,15 @@ export function ReportFormModal({
     penaltyExpanded && (!report?.penalty || report.canPenalize);
   const layoutLoading =
     !postponing &&
-    (reportLayout.loading || (penaltyEditable && penaltyLayout.loading));
+    (facilityLayout.loading ||
+      reportLayout.loading ||
+      (penaltyEditable && penaltyLayout.loading));
   const reportLayoutUnavailable =
-    !postponing && (!reportLayout.data || Boolean(reportLayout.error));
+    !postponing &&
+    (!facilityLayout.data ||
+      Boolean(facilityLayout.error) ||
+      !reportLayout.data ||
+      Boolean(reportLayout.error));
   const penaltyLayoutUnavailable =
     !postponing &&
     penaltyEditable &&
@@ -99,6 +118,7 @@ export function ReportFormModal({
     key: K,
     value: (typeof fields)[K],
   ) {
+    if (key === 'insuranceRequired') setInsuranceEdited(true);
     setFields((current) => ({ ...current, [key]: value }));
     if (key === 'insuranceRequired' && !value && insuranceColumn) {
       setReportCustomEdits((current) => ({
@@ -134,6 +154,7 @@ export function ReportFormModal({
     }
     const values: ReportFields = {
       ...fields,
+      insuranceRequired,
       facilityStatus: fields.facilityStatus as FacilityStatus,
       customValues: {},
       note: fields.note.trim(),
@@ -144,7 +165,7 @@ export function ReportFormModal({
       return;
     }
     values.customValues = parsedCustom.values;
-    if (!fields.insuranceRequired) {
+    if (!insuranceRequired) {
       for (const column of insuranceColumns)
         values.customValues[column.id] = null;
     }
@@ -245,9 +266,9 @@ export function ReportFormModal({
           {!postponing && (
             <>
               <ReportFormFields
-                fields={fields}
+                fields={{ ...fields, insuranceRequired }}
                 update={update}
-                inAppendix7={row.facility.inAppendix7}
+                inAppendix7={inAppendix7}
                 showInsurance={Boolean(insuranceColumn)}
               />
               {reportLayout.loading ? (

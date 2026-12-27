@@ -10,24 +10,15 @@ import {
   FacilityInformationSection,
   FacilityAddressSection,
 } from './view-facility-information-sections';
-import {
-  FacilityAppendixSection,
-  FacilityIndustrySection,
-} from './view-facility-classification-sections';
+import { FacilityIndustrySection } from './view-facility-classification-sections';
 import LoadingOverlay from '@/shared/ui/loading-overlay';
 import { Modal } from '@/shared/ui/modal';
 import {
   Role,
-  facilityAppendixMap,
-  facilityAppendixTones,
   facilityStatusTones,
   facilityRecordStatusTones,
-  ownerTypeTones,
-  approvalStatusTones,
   facilityStatusMap,
   facilityRecordStatusMap,
-  ownerTypeMap,
-  approvalStatusMap,
 } from '@/shared/constants/enum.constant';
 import { facilityService } from '@/features/facility/facility.service';
 import {
@@ -123,12 +114,6 @@ export function ViewFacilityModal({
   const industryName =
     industryOptions.find((item) => item.value === facility?.industryId)
       ?.label ?? 'Chưa cập nhật';
-  const appendixLabels =
-    facility?.facilityAppendixList?.map((item) => (
-      <Badge key={item} tone={facilityAppendixTones[item]}>
-        {facilityAppendixMap[item] ?? item}
-      </Badge>
-    )) ?? [];
   const address = [facility?.streetName, facility?.neighborhood, facility?.ward]
     .filter(Boolean)
     .join(', ');
@@ -141,16 +126,6 @@ export function ViewFacilityModal({
     facilityStatusMap,
     facilityStatusTones,
     facility?.facilityStatus,
-  );
-  const ownerLabel = enumBadge(
-    ownerTypeMap,
-    ownerTypeTones,
-    facility?.ownerType,
-  );
-  const approvalLabel = enumBadge(
-    approvalStatusMap,
-    approvalStatusTones,
-    facility?.fireSafetyApprovalStatus,
   );
 
   return (
@@ -172,16 +147,11 @@ export function ViewFacilityModal({
 
               <FacilityInformationSection
                 facility={facility}
-                ownerLabel={ownerLabel}
                 statusLabel={statusLabel}
                 facilityStatusLabel={facilityStatusLabel}
               />
 
               <FacilityAddressSection facility={facility} address={address} />
-              <FacilityAppendixSection
-                appendixLabels={appendixLabels}
-                approvalLabel={approvalLabel}
-              />
               <FacilityIndustrySection
                 fieldName={fieldName}
                 industryName={industryName}

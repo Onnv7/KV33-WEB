@@ -1,12 +1,5 @@
 export type FixedFacet =
-  | 'appendix'
-  | 'ownerType'
-  | 'field'
-  | 'industry'
-  | 'ward'
-  | 'facilityStatus'
-  | 'type'
-  | 'officer';
+  'field' | 'industry' | 'ward' | 'facilityStatus' | 'type' | 'officer';
 
 export type Facet = FixedFacet | `column:${string}`;
 export type FacetFilters = Partial<Record<Facet, string>>;

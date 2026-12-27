@@ -1,3 +1,5 @@
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
+import { facilityRoleColumn } from '@/features/facility/facility-column-rules';
 import { useState } from 'react';
 import { useResource } from '@/shared/hooks/use-resource';
 import { dateRange } from '../date-ranges';
@@ -11,22 +13,36 @@ import type {
 import type { SummaryFilter } from '../types/report.types';
 import { validRange } from '../components/report-controls';
 
-type Selection = { facet: Facet; items: Partial<Record<Facet, FacetItem>> };
+type Selection = {
+  facet: Facet | undefined;
+  items: Partial<Record<Facet, FacetItem>>;
+};
 
 export function useReportSummary<
   T extends { columnFacets?: ColumnFacet<unknown>[] },
 >(key: string | null, load: (filters: SummaryFilter) => Promise<T>) {
   const [range, setRange] = useState<SummaryFilter>(() => dateRange('today'));
   const [selection, setSelection] = useState<Selection>({
-    facet: 'appendix',
+    facet: undefined,
     items: {},
   });
   const [previous, setPrevious] = useState<{ key: string | null; data: T }>();
   const dimensions = facetDimensions(
     previous?.key === key ? previous.data : undefined,
   );
+  const facilityLayout = useTableLayout('facility');
+  const appendix = facilityRoleColumn(facilityLayout.data ?? [], 'appendix');
+  const preferred = appendix ? (`column:${appendix.id}` as Facet) : undefined;
+  const defaultFacet =
+    dimensions.find(({ key }) => key === preferred)?.key ??
+    dimensions[0]?.key ??
+    'field';
   const facets = dimensions.map(({ key }) => key);
-  const { facet, items } = selection;
+  const { items } = selection;
+  const facet =
+    selection.facet && facets.includes(selection.facet)
+      ? selection.facet
+      : defaultFacet;
   const active = facets.flatMap((facet) => {
     const item = items[facet];
     return item ? [{ facet, id: item.id, name: facetName(facet, item) }] : [];
@@ -44,7 +60,10 @@ export function useReportSummary<
         setPrevious({ key, data });
         const available = facetDimensions(data).map(({ key }) => key);
         setSelection((current) => ({
-          facet: available.includes(current.facet) ? current.facet : 'appendix',
+          facet:
+            current.facet && available.includes(current.facet)
+              ? current.facet
+              : undefined,
           items: Object.fromEntries(
             Object.entries(current.items).filter(([key]) =>
               available.includes(key as Facet),
@@ -70,7 +89,7 @@ export function useReportSummary<
     selectFacet: (facet: Facet) =>
       setSelection((current) => ({ ...current, facet })),
     applyItem: (item: FacetItem) => {
-      setSelection(({ facet, items }) => {
+      setSelection(({ items }) => {
         const next: Selection['items'] = { ...items, [facet]: item };
         const index = facets.indexOf(facet);
         const rotated = [...facets.slice(index + 1), ...facets.slice(0, index)];
@@ -85,6 +104,6 @@ export function useReportSummary<
         ...current,
         items: { ...current.items, [facet]: undefined },
       })),
-    clearItems: () => setSelection({ facet: 'appendix', items: {} }),
+    clearItems: () => setSelection({ facet: defaultFacet, items: {} }),
   };
 }

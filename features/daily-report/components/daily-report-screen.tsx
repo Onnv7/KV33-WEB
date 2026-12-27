@@ -134,6 +134,7 @@ export default function DailyReportScreen() {
         className="min-h-0 grow basis-0"
       >
         <ReportList
+          resourceKey={key}
           list={reported}
           officers={officers}
           canWrite={canWrite}
@@ -169,7 +170,7 @@ export default function DailyReportScreen() {
             inspectionId: dialog.row.id,
             facilityName: dialog.row.facility.name,
             address: dialog.row.facility.address,
-            ownerType: dialog.row.facility.ownerType,
+            facilityValues: dialog.row.facilityValues,
             officerName: dialog.row.officerName,
             inspectionReportedOn: dialog.row.reportedOn,
             penalty: dialog.row.penalty,

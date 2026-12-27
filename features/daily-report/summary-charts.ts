@@ -1,4 +1,3 @@
-import { totalLabels } from './summary-labels';
 import type { ReportSummary } from './types/report.types';
 
 export const chartColors = {
@@ -30,14 +29,6 @@ function split(
 
 export function compositionBars(data: ReportSummary): ChartBar[] {
   return [
-    split(
-      'group',
-      'Nhóm cơ sở',
-      data.visits,
-      [totalLabels.group1, data.group1],
-      [totalLabels.group2, data.group2],
-      'Không thuộc nhóm',
-    ),
     ...(data.insurance
       ? [
           split(

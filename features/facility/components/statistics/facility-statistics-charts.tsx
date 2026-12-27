@@ -18,6 +18,7 @@ export function FacilityOverviewCharts({
   totalFacilities: FacilityStatisticsType['totalFacilities'] | undefined;
   overviewItems: ChartItem[];
 }) {
+  if (!totalFacilities?.total) return null;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <ChartCard
@@ -57,68 +58,42 @@ export function FacilityOverviewCharts({
   );
 }
 
-export function FacilityAppendixCharts({
-  totalFacilities,
-  appendixItems,
-  ownerItems,
+export function FacilityColumnCharts({
+  columns,
+  total,
 }: {
-  totalFacilities: FacilityStatisticsType['totalFacilities'] | undefined;
-  appendixItems: ChartItem[];
-  ownerItems: ChartItem[];
+  columns: FacilityStatisticsType['columns'];
+  total: number;
 }) {
+  const colors = ['#2563eb', '#8b5cf6', '#0d9488', '#f59e0b', '#64748b'];
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <ChartCard
-        title="Phân loại cơ sở"
-        description="Số lượng cơ sở theo từng phụ lục"
-      >
-        <div className="space-y-5 py-3">
-          {appendixItems.map((item) => (
-            <HorizontalBar
-              key={item.label}
-              {...item}
-              total={totalFacilities?.total ?? 0}
-            />
-          ))}
-        </div>
-      </ChartCard>
-
-      <ChartCard
-        title="Cơ cấu loại hình chủ thể"
-        description="Phân loại theo cá nhân và tổ chức"
-      >
-        <DonutChart items={ownerItems} total={getItemTotal(ownerItems)} />
-      </ChartCard>
-    </div>
-  );
-}
-
-export function FacilityApprovalCharts({
-  approvalItems,
-}: {
-  approvalItems: ChartItem[];
-}) {
-  const approvalTotal = getItemTotal(approvalItems);
-
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <ChartCard
-        title="Tình trạng thẩm duyệt, nghiệm thu"
-        description="Cơ cấu hồ sơ theo tình trạng PCCC"
-      >
-        <DonutChart items={approvalItems} total={approvalTotal} />
-      </ChartCard>
-
-      <ChartCard
-        title="Chi tiết tình trạng PCCC"
-        description="Số lượng cơ sở theo từng trạng thái"
-      >
-        <div className="space-y-5 py-3">
-          {approvalItems.map((item) => (
-            <HorizontalBar key={item.label} {...item} total={approvalTotal} />
-          ))}
-        </div>
-      </ChartCard>
+      {columns
+        .filter((column) => column.rows.some((row) => row.count > 0))
+        .map((column) => {
+          const items = column.rows.map((row, index) => ({
+            label: row.name,
+            value: row.count,
+            color: colors[index % colors.length],
+          }));
+          return (
+            <ChartCard key={column.id} title={column.label} description="">
+              {column.multiple ? (
+                <div className="space-y-5 py-3">
+                  {items.map((item, index) => (
+                    <HorizontalBar
+                      key={column.rows[index].id}
+                      {...item}
+                      total={total}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <DonutChart items={items} total={getItemTotal(items)} />
+              )}
+            </ChartCard>
+          );
+        })}
     </div>
   );
 }

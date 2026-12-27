@@ -1,3 +1,4 @@
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { isAxiosError } from 'axios';
@@ -20,6 +21,7 @@ export function ReportExport({
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const toast = useToast();
+  const facilityLayout = useTableLayout('facility');
 
   async function download() {
     if (lock.current || disabled) return;
@@ -36,7 +38,13 @@ export function ReportExport({
         throw new IncompleteReportListError();
       }
       const { downloadReportWorkbook } = await import('../report-excel');
-      await downloadReportWorkbook(filters, rows, summary, layout);
+      await downloadReportWorkbook(
+        filters,
+        rows,
+        summary,
+        layout,
+        facilityLayout.data,
+      );
       toast.success({
         title: 'Đã xuất Excel',
         message: `Đã xuất ${rows.length} báo cáo và số liệu tổng hợp.`,
@@ -59,7 +67,9 @@ export function ReportExport({
   return (
     <button
       type="button"
-      disabled={disabled || busy}
+      disabled={
+        disabled || busy || facilityLayout.loading || !!facilityLayout.error
+      }
       onClick={() => void download()}
       className={secondaryButton}
     >

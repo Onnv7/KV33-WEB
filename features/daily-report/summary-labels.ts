@@ -24,8 +24,6 @@ export const officerCountKeys = Object.keys(
 
 export const totalLabels = {
   ...officerCountLabels,
-  group1: 'Nhóm I',
-  group2: 'Nhóm II',
 };
 
 export const totalKeys = Object.keys(

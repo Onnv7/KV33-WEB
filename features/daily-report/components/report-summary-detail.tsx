@@ -1,11 +1,9 @@
+import { FacilityRoleValues } from '@/features/facility/components/facility-role-values';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import {
-  FacilityAppendix,
   facilityStatusMap,
   facilityStatusTones,
-  ownerTypeMap,
-  ownerTypeTones,
 } from '@/shared/constants/enum.constant';
 import { Badge } from '@/shared/ui/badge';
 import type { ColumnDef } from '@/shared/ui/data-table';
@@ -14,46 +12,22 @@ import { useReportPage } from '../hooks/use-report-page';
 import { reportService } from '../report.service';
 import { reportText, yesNo } from '../report-values';
 import type { Report, ReportFilter } from '../types/report.types';
-import { AppendixBadges } from './appendix-badges';
 import { SummaryDetail } from './summary-detail';
 
-function detailColumns(appendix?: string): ColumnDef<Report>[] {
+function detailColumns(): ColumnDef<Report>[] {
   return [
     {
       id: 'facility',
       header: 'Cơ sở',
       width: '17rem',
-      cell: ({ facility }) => {
-        const appendices = facility.appendices ?? [
-          ...new Set([
-            ...(facility.group === 1
-              ? [FacilityAppendix.APPENDIX_2_GROUP_1]
-              : []),
-            ...(facility.group === 2
-              ? [FacilityAppendix.APPENDIX_2_GROUP_2]
-              : []),
-            ...(facility.inAppendix7 ? [FacilityAppendix.APPENDIX_7] : []),
-            ...(appendix && appendix !== 'none' ? [appendix] : []),
-          ]),
-        ];
+      cell: ({ facility, facilityValues }) => {
         return (
           <div className="space-y-1 whitespace-normal">
             <p className="font-medium">{reportText(facility.name)}</p>
             <p className="text-muted-foreground">
               {reportText(facility.address)}
             </p>
-            <div className="flex flex-wrap gap-1">
-              {(facility.appendices ||
-                appendix === 'none' ||
-                appendices.length > 0) && (
-                <AppendixBadges appendices={appendices} />
-              )}
-              {facility.ownerType && (
-                <Badge tone={ownerTypeTones[facility.ownerType]}>
-                  {ownerTypeMap[facility.ownerType]}
-                </Badge>
-              )}
-            </div>
+            <FacilityRoleValues values={facilityValues} />
           </div>
         );
       },
@@ -116,7 +90,7 @@ export function ReportSummaryDetail({
     <SummaryDetail
       title={title}
       onClose={onClose}
-      columns={arrangeColumns(detailColumns(filters.appendix), layout.data)}
+      columns={arrangeColumns(detailColumns(), layout.data)}
       list={list}
       tableId="report-summary-detail"
       getRowId={(row) => row.id}

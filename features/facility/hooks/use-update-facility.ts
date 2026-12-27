@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  changeFacilityDraft,
+  facilityFormColumns,
+  parseFacilityDraft,
+} from '@/features/facility/facility-column-rules';
+
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import { type FacilityFormSchema } from '@/features/facility/schemas/facility-create.schema';
@@ -9,7 +15,6 @@ import { facilityService } from '@/features/facility/facility.service';
 import {
   customDraft,
   editableColumns,
-  parseCustomDraft,
   type CustomDraft,
 } from '@/features/table-column/custom-values';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
@@ -137,7 +142,7 @@ export function useUpdateFacility({
     closeAfterUpdate: boolean,
   ) => {
     if (layout.loading || !layout.data || layout.error) return;
-    const parsed = parseCustomDraft(layout.data, mergedCustomDraft);
+    const parsed = parseFacilityDraft(layout.data, mergedCustomDraft);
     if (parsed.error) {
       warning({
         title: 'Cập nhật cơ sở',
@@ -181,6 +186,11 @@ export function useUpdateFacility({
     });
   };
 
+  const formColumns = facilityFormColumns(layout.data ?? [], mergedCustomDraft);
+  const changeCustomDraft = (next: CustomDraft) =>
+    setCustomEdits(
+      changeFacilityDraft(layout.data ?? [], mergedCustomDraft, next),
+    );
   return {
     model,
     handleSubmit,
@@ -193,6 +203,7 @@ export function useUpdateFacility({
     layout,
     customColumns,
     mergedCustomDraft,
-    setCustomEdits,
+    formColumns,
+    changeCustomDraft,
   };
 }

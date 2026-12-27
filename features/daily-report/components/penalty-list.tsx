@@ -18,7 +18,7 @@ import {
   validRange,
 } from './report-controls';
 import { PenaltyExport } from './penalty-export';
-import { PenaltyFacetFilter } from './penalty-facet-filter';
+import { ColumnFacetFilter } from './column-facet-filter';
 
 export function PenaltyList({
   list,
@@ -43,6 +43,7 @@ export function PenaltyList({
 }) {
   const { filters, changeFilters } = list;
   const layout = useTableLayout('penalty');
+  const facilityLayout = useTableLayout('facility');
   const columns: ColumnDef<Penalty>[] = [
     ...penaltyColumns(),
     ...(isAdmin
@@ -106,7 +107,8 @@ export function PenaltyList({
               changeFilters({ officerId: officerId || undefined })
             }
           />
-          <PenaltyFacetFilter
+          <ColumnFacetFilter
+            source="penalty"
             filters={filters}
             changeFilters={changeFilters}
             resourceKey={resourceKey}
@@ -143,7 +145,9 @@ export function PenaltyList({
             <DataTable
               tableId="daily-report-penalties"
               columns={
-                layout.loading ? [] : arrangeColumns(columns, layout.data)
+                layout.loading
+                  ? []
+                  : arrangeColumns(columns, layout.data, facilityLayout.data)
               }
               data={list.data?.items ?? []}
               loading={list.loading || layout.loading}

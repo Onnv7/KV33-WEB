@@ -31,7 +31,8 @@ export type ColumnRules = {
 export type TableColumn = {
   id: string;
   builtin: boolean;
-  role: 'insurance' | null;
+  role: 'insurance' | 'ownerType' | 'appendix' | 'approval' | null;
+  linkedRole: 'ownerType' | 'appendix' | null;
   label: string;
   type: ColumnType | null;
   required: boolean;
@@ -60,3 +61,11 @@ export type ColumnChange = Partial<ColumnDraft> & { hidden?: boolean };
 export type CustomValue = string | number | boolean | string[];
 export type CustomValues = Record<string, CustomValue>;
 export type CustomValueChanges = Record<string, CustomValue | null>;
+
+export type ColumnStatistics = {
+  id: string;
+  label: string;
+  multiple: boolean;
+  role: TableColumn['role'];
+  rows: { id: string; name: string; count: number }[];
+};

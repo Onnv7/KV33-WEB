@@ -9,7 +9,7 @@ export function addCommandCenterCodeValidation(
   endRow: number,
 ): void {
   for (let row = startRow; row <= endRow; row++) {
-    const cell = worksheet.getCell(`D${row}`);
+    const cell = worksheet.getCell(`C${row}`);
 
     cell.numFmt = '@';
 
@@ -17,7 +17,7 @@ export function addCommandCenterCodeValidation(
       type: 'custom',
       allowBlank: true,
       formulae: [
-        `=AND(LEN(D${row})=13,SUMPRODUCT(--ISNUMBER(FIND(MID(D${row},ROW($1:$13),1),"0123456789")))=13)`,
+        `=AND(LEN(C${row})=13,SUMPRODUCT(--ISNUMBER(FIND(MID(C${row},ROW($1:$13),1),"0123456789")))=13)`,
       ],
       showErrorMessage: true,
       errorStyle: 'stop',
@@ -36,47 +36,18 @@ export function createDropdowns(
   industryGroups: GetIndustryListResponse[],
   columns: TableColumn[],
 ): void {
-  addDropdown(worksheet, 'B', 'OwnerTypeLabels');
-  addDropdown(worksheet, 'G', 'WardLabels');
-  addDropdown(worksheet, 'H', 'AppendixIILabels');
-
-  addDropdown(worksheet, 'I', 'YesNoLabels');
-  addDropdown(worksheet, 'J', 'YesNoLabels');
-
-  addApprovalStatusDropdown(worksheet);
-
-  addDropdown(worksheet, 'L', 'FieldLabels');
-
-  addDropdown(worksheet, 'N', 'FacilityStatusLabels');
+  addDropdown(worksheet, 'F', 'WardLabels');
+  addDropdown(worksheet, 'G', 'FieldLabels');
+  addDropdown(worksheet, 'I', 'FacilityStatusLabels');
 
   addDependentIndustryDropdown(worksheet, industryGroups);
   columns.forEach((column, index) => {
-    const letter = worksheet.getColumn(15 + index).letter;
+    const letter = worksheet.getColumn(10 + index).letter;
     if (column.type === 'SELECT' || column.type === 'ENUM')
       addDropdown(worksheet, letter, `CustomLabels${index}`, !column.required);
     if (column.type === 'BOOLEAN')
       addDropdown(worksheet, letter, 'YesNoLabels', true);
   });
-}
-
-function addApprovalStatusDropdown(worksheet: ExcelJS.Worksheet): void {
-  for (let row = 2; row <= MAX_ROWS; row++) {
-    worksheet.getCell(`K${row}`).dataValidation = {
-      type: 'list',
-      allowBlank: true,
-      formulae: [
-        `=INDIRECT(IF($I${row}="Có","ApprovalStatusLabels","EmptyLabels"))`,
-      ],
-      showErrorMessage: true,
-      errorStyle: 'stop',
-      errorTitle: 'Không được chọn tình trạng thẩm duyệt',
-      error:
-        'Chỉ cơ sở thuộc Phụ lục III mới được chọn tình trạng thẩm duyệt, nghiệm thu.',
-      showInputMessage: true,
-      promptTitle: 'Tình trạng thẩm duyệt, nghiệm thu',
-      prompt: 'Chỉ chọn mục này khi Phụ lục III được chọn là Có.',
-    };
-  }
 }
 
 function addDropdown(
@@ -115,10 +86,10 @@ function addDependentIndustryDropdown(
     const formula =
       `=INDIRECT("IND_"&INDEX(` +
       `'${LOOKUP_SHEET_NAME}'!$M$2:$M$${lastFieldRow},` +
-      `MATCH(L${row},` +
+      `MATCH(G${row},` +
       `'${LOOKUP_SHEET_NAME}'!$K$2:$K$${lastFieldRow},0)))`;
 
-    worksheet.getCell(`M${row}`).dataValidation = {
+    worksheet.getCell(`H${row}`).dataValidation = {
       type: 'list',
       allowBlank: true,
       formulae: [formula],

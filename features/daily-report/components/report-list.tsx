@@ -1,3 +1,4 @@
+import { ColumnFacetFilter } from './column-facet-filter';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { RowAction } from '@/shared/ui/row-action';
@@ -103,6 +104,7 @@ const reportColumns: ColumnDef<Report>[] = [
 
 export function ReportList({
   list,
+  resourceKey,
   officers,
   canWrite,
   windowClosed,
@@ -113,6 +115,7 @@ export function ReportList({
 }: {
   list: ReturnType<typeof useReportPage<Report, ReportFilter>>;
   officers?: OfficerResource;
+  resourceKey: string;
   canWrite: boolean;
   windowClosed: boolean;
   onDetail: (row: Report) => void;
@@ -201,6 +204,12 @@ export function ReportList({
             />
             Chỉ báo cáo trễ hạn
           </label>
+          <ColumnFacetFilter
+            source="report"
+            filters={filters}
+            changeFilters={changeFilters}
+            resourceKey={resourceKey}
+          />
           <ReportExport
             filters={filters}
             layout={layout.data}

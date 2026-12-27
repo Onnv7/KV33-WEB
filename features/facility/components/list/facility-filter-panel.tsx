@@ -3,12 +3,7 @@
 import { Search, ChevronUp, ChevronDown } from 'lucide-react';
 import DropList from '@/shared/ui/drop-list';
 import { MultiSelect } from '@/shared/ui/multi-select';
-import {
-  FacilityRecordStatus,
-  OwnerType,
-  FireSafetyApprovalStatus,
-  FacilityAppendix,
-} from '@/shared/constants/enum.constant';
+import { FacilityRecordStatus } from '@/shared/constants/enum.constant';
 
 import type { useFacilityList } from '../../hooks/use-facility-list';
 import { FacilityListActions } from './facility-list-actions';
@@ -28,20 +23,14 @@ export function FacilityFilterPanel({
     setSelectedFacilityIds,
     setShowDeleteConfirm,
     search,
+    filterColumns,
+    columnFilters,
+    setColumnFilters,
     statusOptions,
-    ownerTypeOptions,
-    approvalOptions,
-    appendixOptions,
     fieldOptions,
     industryOptions,
     statusFilter,
     setStatusFilter,
-    ownerTypeFilter,
-    setOwnerTypeFilter,
-    approvalFilters,
-    setApprovalFilters,
-    appendixFilters,
-    setAppendixFilters,
     fieldFilters,
     setFieldFilters,
     industryFilters,
@@ -114,26 +103,35 @@ export function FacilityFilterPanel({
             options={statusOptions}
             placeholder="Chọn trạng thái"
           />
-          <MultiSelect<OwnerType>
-            value={ownerTypeFilter}
-            onChange={setOwnerTypeFilter}
-            options={ownerTypeOptions}
-            placeholder="Chọn loại cơ sở"
-          />
-
-          <MultiSelect<FireSafetyApprovalStatus>
-            value={approvalFilters}
-            onChange={setApprovalFilters}
-            options={approvalOptions}
-            placeholder="Thẩm duyệt, nghiệm thu"
-          />
-
-          <MultiSelect<FacilityAppendix>
-            value={appendixFilters}
-            onChange={setAppendixFilters}
-            options={appendixOptions}
-            placeholder="Phân loại cơ sở"
-          />
+          {filterColumns.map((column) => (
+            <MultiSelect<string>
+              key={column.id}
+              placeholder={column.label}
+              value={columnFilters[column.id] ?? []}
+              onChange={(values) =>
+                setColumnFilters((previous) => ({
+                  ...previous,
+                  [column.id]: values,
+                }))
+              }
+              options={
+                column.type === 'BOOLEAN'
+                  ? [
+                      { value: 'true', label: 'Có' },
+                      { value: 'none', label: 'Không' },
+                    ]
+                  : [
+                      ...column.options
+                        .filter((option) => !option.hidden)
+                        .map((option) => ({
+                          value: option.id,
+                          label: option.label,
+                        })),
+                      { value: 'none', label: 'Chưa nhập' },
+                    ]
+              }
+            />
+          ))}
 
           <MultiSelect<string>
             value={fieldFilters}

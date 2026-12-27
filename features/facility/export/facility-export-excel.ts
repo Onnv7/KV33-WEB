@@ -25,8 +25,8 @@ export async function downloadFacilityExcel(
     header,
     width: index === 1 ? 40 : 24,
   }));
+  sheet.getColumn(5).numFmt = '@';
   sheet.getColumn(6).numFmt = '@';
-  sheet.getColumn(7).numFmt = '@';
   sheet.addRows(rows);
   styleExportSheet(sheet);
   const now = new Date();

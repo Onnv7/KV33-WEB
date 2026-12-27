@@ -2,20 +2,6 @@ import type { IndustryStatisticType } from '@/features/industry/types/industry.t
 
 export type ViewMode = 'overview' | 'detail';
 
-export const getFieldAppendixCounts = (field: IndustryStatisticType) => {
-  return (field.industryList ?? []).reduce(
-    (result, industry) => ({
-      appendix2Group1Count:
-        result.appendix2Group1Count + (industry.appendix2Group1Count ?? 0),
-      appendix2Group2Count:
-        result.appendix2Group2Count + (industry.appendix2Group2Count ?? 0),
-    }),
-    {
-      appendix2Group1Count: 0,
-      appendix2Group2Count: 0,
-    },
-  );
-};
 export const getIndustryStatistics = (data: IndustryStatisticType[]) => {
   const totalFacilities = data.reduce(
     (sum, field) => sum + (field.quantity ?? 0),
@@ -34,10 +20,6 @@ export const getIndustryStatistics = (data: IndustryStatisticType[]) => {
   };
 };
 
-// ======================================================
-// SEARCH
-// ======================================================
-
 export const filterIndustryStatistics = (
   data: IndustryStatisticType[],
   search: string,
@@ -53,13 +35,9 @@ export const filterIndustryStatistics = (
       const matchedIndustries = (field.industryList ?? []).filter((industry) =>
         industry.name.toLocaleLowerCase('vi').includes(keyword),
       );
-
-      // A matching field keeps all its industries.
       if (matchedField) {
         return field;
       }
-
-      // Otherwise, keep only matching industries.
       if (matchedIndustries.length > 0) {
         return {
           ...field,
@@ -71,98 +49,59 @@ export const filterIndustryStatistics = (
     })
     .filter((field): field is IndustryStatisticType => field !== null);
 };
-// ======================================================
-// EXPORT DATA
-// ======================================================
 
-// Use the original field totals for groups I and II.
-const getOriginalFieldAppendixCounts = (
-  data: IndustryStatisticType[],
-  fieldId: string,
-) => {
-  const originalField = data.find((item) => item.id === fieldId);
-
-  if (!originalField) {
-    return {
-      appendix2Group1Count: 0,
-      appendix2Group2Count: 0,
-    };
-  }
-
-  return getFieldAppendixCounts(originalField);
-};
+export function appendixOptions(data: IndustryStatisticType[]) {
+  return data[0]?.appendixColumn?.options ?? [];
+}
 
 export const getOverviewExportData = (
   data: IndustryStatisticType[],
   filteredData: IndustryStatisticType[],
-) => {
-  return filteredData.map((field) => {
-    const appendixCounts = getOriginalFieldAppendixCounts(data, field.id);
+) =>
+  filteredData.map((field) => ({
+    fieldName: field.name,
+    ...(data.find((original) => original.id === field.id)?.counts ?? {}),
+    total: field.quantity ?? 0,
+  }));
 
-    return {
-      fieldName: field.name,
-      group1: appendixCounts.appendix2Group1Count,
-      group2: appendixCounts.appendix2Group2Count,
-      total: field.quantity ?? 0,
-    };
-  });
-};
-
-export const getDetailExportData = (filteredData: IndustryStatisticType[]) => {
-  return filteredData.flatMap((field) =>
-    (field.industryList ?? []).map((industry) => ({
+export const getDetailExportData = (filteredData: IndustryStatisticType[]) =>
+  filteredData.flatMap((field) =>
+    field.industryList.map((industry) => ({
       fieldName: field.name,
       industryName: industry.name,
-      group1: industry.appendix2Group1Count ?? 0,
-      group2: industry.appendix2Group2Count ?? 0,
+      ...industry.counts,
       total: industry.quantity ?? 0,
     })),
   );
-};
 
-export const getIndustryCopyText = (
+export function getIndustryCopyText(
   viewMode: ViewMode,
   data: IndustryStatisticType[],
   filteredData: IndustryStatisticType[],
-) => {
-  let content = '';
-
-  if (viewMode === 'overview') {
-    const rows = getOverviewExportData(data, filteredData);
-
-    content = [
-      [
-        'Tên lĩnh vực',
-        'Số cơ sở nhóm I',
-        'Số cơ sở nhóm II',
-        'Tổng số cơ sở',
-      ].join('\t'),
-      ...rows.map((item) =>
-        [item.fieldName, item.group1, item.group2, item.total].join('\t'),
-      ),
-    ].join('\n');
-  } else {
-    const rows = getDetailExportData(filteredData);
-
-    content = [
-      [
-        'Tên lĩnh vực',
-        'Tên ngành nghề',
-        'Số cơ sở nhóm I',
-        'Số cơ sở nhóm II',
-        'Tổng số cơ sở',
-      ].join('\t'),
-      ...rows.map((item) =>
-        [
-          item.fieldName,
-          item.industryName,
-          item.group1,
-          item.group2,
-          item.total,
-        ].join('\t'),
-      ),
-    ].join('\n');
-  }
-
-  return content;
-};
+) {
+  const options = appendixOptions(data);
+  const detail = viewMode === 'detail';
+  const rows = detail
+    ? getDetailExportData(filteredData)
+    : getOverviewExportData(data, filteredData);
+  const keys = [
+    'fieldName',
+    ...(detail ? ['industryName'] : []),
+    ...options.map((option) => option.id),
+    'total',
+  ];
+  const headers = [
+    'Tên lĩnh vực',
+    ...(detail ? ['Tên ngành nghề'] : []),
+    ...options.map(
+      (option) => `${data[0].appendixColumn?.label}: ${option.label}`,
+    ),
+    'Tổng số cơ sở',
+  ];
+  return [
+    headers.join('\t'),
+    ...rows.map((row) =>
+      keys.map((key) => (row as Record<string, unknown>)[key] ?? 0).join('\t'),
+    ),
+  ].join('\n');
+}

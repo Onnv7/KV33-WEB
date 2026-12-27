@@ -1,13 +1,11 @@
+import { facilityRoleColumn } from '@/features/facility/facility-column-rules';
 import { Workbook } from 'exceljs';
 import {
   customValueText,
   editableColumns,
 } from '@/features/table-column/custom-values';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
-import {
-  facilityStatusMap,
-  ownerTypeMap,
-} from '@/shared/constants/enum.constant';
+import { facilityStatusMap } from '@/shared/constants/enum.constant';
 import {
   downloadExcelWorkbook,
   styleExportSheet,
@@ -40,8 +38,13 @@ export function buildReportWorkbook(
   reports: Report[],
   summary: ReportSummary,
   layout: TableColumn[] = [],
+  facilityLayout: TableColumn[] = [],
 ) {
   const customColumns = editableColumns(layout);
+  const roleColumns = (['ownerType', 'appendix'] as const).flatMap((role) => {
+    const column = facilityRoleColumn(facilityLayout, role);
+    return column ? [column] : [];
+  });
   const workbook = new Workbook();
   const list = workbook.addWorksheet('Đã báo cáo');
   const hasLastUpdate = reports.some(({ lastUpdate }) => lastUpdate);
@@ -50,8 +53,6 @@ export function buildReportWorkbook(
     { header: 'Địa chỉ', width: 40 },
     { header: 'Phường', width: 22 },
     { header: 'Mã hồ sơ PC07', width: 20 },
-    { header: 'Loại chủ sở hữu', width: 20 },
-    { header: 'Nhóm', width: 12 },
     { header: 'Cán bộ', width: 26 },
     { header: 'Loại kiểm tra', width: 18 },
     {
@@ -80,6 +81,7 @@ export function buildReportWorkbook(
           },
         ]
       : []),
+    ...roleColumns.map((column) => ({ header: column.label, width: 30 })),
     ...customColumns.map((column) => ({
       header: column.label,
       width: 24,
@@ -93,8 +95,6 @@ export function buildReportWorkbook(
       reportText(facility.address),
       reportText(facility.ward),
       reportText(facility.pc07RecordCode),
-      facility.ownerType ? ownerTypeMap[facility.ownerType] : 'Không',
-      facility.group ?? 'Không',
       reportText(row.officerName),
       row.type.name,
       dateCell(row.scheduledOn),
@@ -110,13 +110,16 @@ export function buildReportWorkbook(
           ? [reportText(row.lastUpdate.by), dateCell(row.lastUpdate.at)]
           : ['', '']
         : []),
+      ...roleColumns.map((column) =>
+        customValueText(column, row.facilityValues?.[column.id]),
+      ),
       ...customColumns.map((column) => {
         const value = row.customValues?.[column.id];
         if (typeof value === 'number') return value;
         return customValueText(column, value);
       }),
     ]);
-    if (row.reportedOn.length === 10) line.getCell(10).numFmt = 'dd/mm/yyyy';
+    if (row.reportedOn.length === 10) line.getCell(8).numFmt = 'dd/mm/yyyy';
   }
 
   const totals = workbook.addWorksheet('Tổng hợp');
@@ -217,9 +220,10 @@ export async function downloadReportWorkbook(
   reports: Report[],
   summary: ReportSummary,
   layout: TableColumn[] = [],
+  facilityLayout: TableColumn[] = [],
 ) {
   await downloadExcelWorkbook(
-    buildReportWorkbook(filters, reports, summary, layout),
+    buildReportWorkbook(filters, reports, summary, layout, facilityLayout),
     `Bao_cao_ngay_${filters.from}_${filters.to}.xlsx`,
   );
 }

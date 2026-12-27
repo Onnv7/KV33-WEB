@@ -1,10 +1,7 @@
 import type { SumColumn } from '../sum-metrics';
 import type { ColumnFacet, FacetFilters, FacetRows } from './facet.types';
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
-import type {
-  FacilityStatus,
-  OwnerType,
-} from '@/shared/constants/enum.constant';
+import type { FacilityStatus } from '@/shared/constants/enum.constant';
 import type {
   CustomValueChanges,
   CustomValues,
@@ -18,10 +15,6 @@ type ReportFacility = {
   address: string | null;
   ward: string | null;
   pc07RecordCode: string | null;
-  ownerType: OwnerType | null;
-  group: 1 | 2 | null;
-  inAppendix7: boolean;
-  appendices?: string[];
 };
 
 type Officer = { officerId: string; officerName: string };
@@ -33,6 +26,7 @@ export type PendingReport = Officer & {
   scheduledOn: string;
   postponed: boolean;
   canReport: boolean;
+  facilityValues: CustomValues | null;
 };
 
 export type ReportFields = {
@@ -82,8 +76,6 @@ export type ReportSummary = OfficerCounts & {
     sums: Record<string, number>;
   }[];
   byType: (CatalogItem & { visits: number })[];
-  group1: number;
-  group2: number;
   insurance: { required: number; bought: number; missing: number } | null;
   sumColumns: SumColumn[];
   byFacilityStatus: Partial<Record<FacilityStatus, number>>;

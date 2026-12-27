@@ -5,22 +5,17 @@ import {
   CheckCircle2,
   TrendingUp,
   ClipboardList,
-  ShieldCheck,
   RefreshCw,
   BarChart3,
 } from 'lucide-react';
 
 import {
-  getAppendixItems,
-  getApprovalItems,
   getOverviewItems,
-  getOwnerItems,
   getPercent,
 } from '@/features/facility/statistics/statistics-chart-data';
 import { SummaryCard } from './statistics-chart-visuals';
 import {
-  FacilityAppendixCharts,
-  FacilityApprovalCharts,
+  FacilityColumnCharts,
   FacilityOverviewCharts,
 } from './facility-statistics-charts';
 import { IndustryStatisticsCharts } from './industry-statistics-charts';
@@ -55,10 +50,6 @@ export function StatisticsChartTab({
     totalIndustryFacilities,
   } = useChartStatistics({ batchId, accountId });
 
-  // ======================================================
-  // LOADING / ERROR
-  // ======================================================
-
   if (loading) {
     return (
       <div className="flex min-h-[320px] flex-col items-center justify-center gap-3">
@@ -81,25 +72,16 @@ export function StatisticsChartTab({
     );
   }
 
-  // ======================================================
-  // RENDER
-  // ======================================================
-
   const sections = [
     { key: 'overview', label: 'Tổng quan', icon: Building2 },
-    { key: 'appendix', label: 'Phân loại', icon: ClipboardList },
-    { key: 'approval', label: 'Tình trạng PCCC', icon: ShieldCheck },
+    { key: 'columns', label: 'Cột cơ sở', icon: ClipboardList },
     { key: 'industry', label: 'Lĩnh vực & ngành nghề', icon: BarChart3 },
   ] as const;
 
   const overviewItems = getOverviewItems(totalFacilities);
-  const appendixItems = getAppendixItems(facilityStats);
-  const approvalItems = getApprovalItems(facilityStats);
-  const ownerItems = getOwnerItems(facilityStats);
 
   return (
     <div className="space-y-5">
-      {/* HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-foreground text-base font-semibold">
@@ -118,7 +100,6 @@ export function StatisticsChartTab({
         </div>
       </div>
 
-      {/* SUMMARY CARDS */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <SummaryCard
           label="Tổng số cơ sở"
@@ -153,7 +134,6 @@ export function StatisticsChartTab({
         />
       </div>
 
-      {/* SECTION NAVIGATION */}
       <div className="border-border flex gap-2 overflow-x-auto border-b pb-2">
         {sections.map((item) => {
           const Icon = item.icon;
@@ -177,7 +157,6 @@ export function StatisticsChartTab({
         })}
       </div>
 
-      {/* OVERVIEW */}
       {section === 'overview' && (
         <FacilityOverviewCharts
           totalFacilities={totalFacilities}
@@ -185,16 +164,11 @@ export function StatisticsChartTab({
         />
       )}
 
-      {section === 'appendix' && (
-        <FacilityAppendixCharts
-          totalFacilities={totalFacilities}
-          appendixItems={appendixItems}
-          ownerItems={ownerItems}
+      {section === 'columns' && (
+        <FacilityColumnCharts
+          columns={facilityStats.columns}
+          total={facilityStats.totalFacilities.total}
         />
-      )}
-
-      {section === 'approval' && (
-        <FacilityApprovalCharts approvalItems={approvalItems} />
       )}
 
       {section === 'industry' && (

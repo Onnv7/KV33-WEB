@@ -1,3 +1,4 @@
+import { FacilityRoleValues } from '@/features/facility/components/facility-role-values';
 import { useState, type FormEvent } from 'react';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
 import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
@@ -9,7 +10,6 @@ import {
 } from '@/features/table-column/custom-values';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import type { CustomValues } from '@/features/table-column/types/table-column.types';
-import { ownerTypeMap, type OwnerType } from '@/shared/constants/enum.constant';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
 import { Modal } from '@/shared/ui/modal';
 import { reportDate } from '../date-ranges';
@@ -33,7 +33,7 @@ export type PenaltyTarget = {
   inspectionId: string;
   facilityName: string;
   address: string | null;
-  ownerType: OwnerType | null;
+  facilityValues: CustomValues | null;
   officerName: string;
   inspectionReportedOn: string;
   penalty: Pick<ReportPenalty, 'customValues'> | null;
@@ -98,7 +98,7 @@ export function PenaltyFormModal({
               inspectionId: row.id,
               facilityName: row.facility.name,
               address: row.facility.address,
-              ownerType: row.facility.ownerType,
+              facilityValues: row.facilityValues,
               officerName: row.officerName,
               inspectionReportedOn: row.reportedOn,
               penalty: row.penalty,
@@ -114,11 +114,9 @@ export function PenaltyFormModal({
             <p className="text-muted-foreground">
               {reportText(selected.address)}
             </p>
+            <FacilityRoleValues values={selected.facilityValues} />
             <p className="text-muted-foreground">
-              {selected.ownerType
-                ? ownerTypeMap[selected.ownerType]
-                : 'Chưa rõ loại'}{' '}
-              · {reportText(selected.officerName)} · Ngày báo cáo kiểm tra:{' '}
+              {reportText(selected.officerName)} · Ngày báo cáo kiểm tra:{' '}
               {reportDate(selected.inspectionReportedOn)}
             </p>
           </div>

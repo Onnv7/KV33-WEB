@@ -1,11 +1,6 @@
 import { axiosAuth } from '@/shared/api/axios-auth';
 import { ApiPath } from '@/shared/api/api-path.constant';
-import {
-  FacilityRecordStatus,
-  OwnerType,
-  FireSafetyApprovalStatus,
-  FacilityAppendix,
-} from '@/shared/constants/enum.constant';
+import { FacilityRecordStatus } from '@/shared/constants/enum.constant';
 import {
   CreateFacilityListRequest,
   CreateFacilityRequest,
@@ -26,10 +21,8 @@ export type FacilityListParams = {
   batchId: string;
   key?: string;
   status?: FacilityRecordStatus[];
-  ownerType?: OwnerType[];
-  fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
-  facilityAppendixList?: FacilityAppendix[];
   industry?: string[];
+  columns?: string[];
 };
 
 export type FacilityFilters = Omit<

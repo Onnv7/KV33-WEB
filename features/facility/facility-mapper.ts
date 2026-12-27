@@ -14,7 +14,6 @@ export const facilityMapper = {
       name: facility.name,
       facilityStatus: facility.facilityStatus,
       facilityRecordStatus: facility.facilityRecordStatus,
-      ownerType: facility.ownerType,
       pc07RecordCode: facility.pc07RecordCode,
       commandCenter: {
         code: facility.commandCenter?.code ?? '',
@@ -22,8 +21,6 @@ export const facilityMapper = {
       streetName: facility.streetName,
       neighborhood: facility.neighborhood,
       ward: facility.ward,
-      fireSafetyApprovalStatus: facility.fireSafetyApprovalStatus,
-      facilityAppendixList: facility.facilityAppendixList,
       industry: {
         id: facility.industry.id,
         name: facility.industry.name,
@@ -47,7 +44,6 @@ export const facilityMapper = {
       customValues: facility.customValues,
       name: facility.name ?? '',
       facilityStatus: facility.facilityStatus ?? '',
-      ownerType: facility.ownerType,
       pc07RecordCode: facility.pc07RecordCode ?? '',
       commandCenter: {
         code: facility.commandCenter?.code ?? '',
@@ -55,9 +51,7 @@ export const facilityMapper = {
       streetName: facility.streetName ?? '',
       neighborhood: facility.neighborhood ?? '',
       ward: facility.ward ?? '',
-      fireSafetyApprovalStatus: facility.fireSafetyApprovalStatus ?? undefined,
       facilityRecordStatus: facility.facilityRecordStatus,
-      facilityAppendixList: facility.facilityAppendixList ?? [],
       fieldId: facility.field.id ?? '',
       industryId: facility.industry?.id ?? '',
     };
@@ -70,7 +64,6 @@ export const facilityMapper = {
       name: formData.name,
       facilityStatus: formData.facilityStatus ?? '',
       facilityRecordStatus: formData.facilityRecordStatus,
-      ownerType: formData.ownerType,
       pc07RecordCode: formData.pc07RecordCode,
       commandCenter: {
         code: formData.commandCenter?.code ?? '',
@@ -78,8 +71,6 @@ export const facilityMapper = {
       streetName: formData.streetName,
       neighborhood: formData.neighborhood,
       ward: formData.ward,
-      fireSafetyApprovalStatus: formData.fireSafetyApprovalStatus,
-      facilityAppendixList: formData.facilityAppendixList,
       industryId: formData.industryId,
       customValues: customValues ?? {},
     };

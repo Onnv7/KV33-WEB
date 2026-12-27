@@ -1,10 +1,7 @@
 import type { SumColumn } from '../sum-metrics';
 import type { ColumnFacet, FacetFilters, FacetRows } from './facet.types';
 import type { LastUpdate } from '@/shared/types/last-update';
-import type {
-  FacilityStatus,
-  OwnerType,
-} from '@/shared/constants/enum.constant';
+import type { FacilityStatus } from '@/shared/constants/enum.constant';
 import type {
   CustomValueChanges,
   CustomValues,
@@ -21,6 +18,7 @@ export type ReportPenalty = {
 };
 
 export type Penalty = {
+  facilityValues: CustomValues | null;
   inspectionId: string;
   facility: {
     id: string;
@@ -28,8 +26,6 @@ export type Penalty = {
     address: string | null;
     ward: string | null;
     pc07RecordCode: string | null;
-    ownerType: OwnerType | null;
-    appendices: string[];
     field: string | null;
     industry: string | null;
     status: FacilityStatus | null;

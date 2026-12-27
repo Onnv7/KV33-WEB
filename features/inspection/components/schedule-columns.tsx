@@ -1,3 +1,4 @@
+import { FacilityRoleValues } from '@/features/facility/components/facility-role-values';
 import { RowAction } from '@/shared/ui/row-action';
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import { formatDate } from '@/shared/format-date';
@@ -46,12 +47,13 @@ export function getInspectionColumns({
       id: 'facility',
       header: 'Cơ sở',
       width: '260px',
-      cell: ({ facility }) => (
+      cell: ({ facility, facilityValues }) => (
         <>
           <p className="font-medium">{facility.name}</p>
           <p className="text-muted-foreground text-xs">
             {formatFacilityAddress(facility)}
           </p>
+          <FacilityRoleValues values={facilityValues} />
         </>
       ),
     },
