@@ -1,4 +1,8 @@
+import { useId } from 'react';
 import type { ColumnOption } from '@/features/table-column/types/table-column.types';
+import DropList from '@/shared/ui/drop-list';
+import { FieldTitleForm } from '@/shared/ui/field-title-form';
+import { choiceClass, textareaClass } from '@/shared/ui/form-classes';
 import type { ReportFields } from '../types/report.types';
 
 export type ReportDraft = Omit<
@@ -14,9 +18,6 @@ export type ReportStatusField = {
   onChange: (value: string) => void;
 };
 
-const selectClass =
-  'border-border bg-background mt-1.5 block h-10 w-full rounded-lg border px-3 font-normal';
-
 export function ReportFormFields({
   fields,
   update,
@@ -30,59 +31,63 @@ export function ReportFormFields({
   showInsurance: boolean;
   status?: ReportStatusField;
 }) {
+  const id = useId();
+  const statusOptions =
+    status?.options.map(({ id, label }) => ({ value: id, label })) ?? [];
+
   return (
     <>
       {status && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="font-medium">
-            {status.label}
-            <select
-              className={selectClass}
-              required={status.required}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <FieldTitleForm
+            label={status.label}
+            required={status.required}
+            htmlFor={`${id}-status`}
+          >
+            <DropList
+              inlinePopup
+              id={`${id}-status`}
               value={status.value}
-              onChange={(event) => status.onChange(event.target.value)}
-            >
-              <option value="" disabled={status.required}>
-                {status.required ? 'Chọn trạng thái cơ sở' : 'Không chọn'}
-              </option>
-              {status.options.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+              placeholder="Chọn trạng thái cơ sở"
+              options={
+                status.required
+                  ? statusOptions
+                  : [{ value: '', label: 'Không chọn' }, ...statusOptions]
+              }
+              onChange={status.onChange}
+            />
+          </FieldTitleForm>
         </div>
       )}
       {showInsurance && (
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={fields.insuranceRequired}
-              onChange={(event) =>
-                update('insuranceRequired', event.target.checked)
-              }
-            />
-            Thuộc diện mua bảo hiểm
-            {inAppendix7 && (
-              <span className="text-muted-foreground text-xs">
-                Tự tích theo Phụ lục VII
-              </span>
-            )}
-          </label>
-        </div>
+        <label className="text-foreground flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={fields.insuranceRequired}
+            onChange={(event) =>
+              update('insuranceRequired', event.target.checked)
+            }
+            className={choiceClass}
+          />
+          Thuộc diện mua bảo hiểm
+          {inAppendix7 && (
+            <span className="text-muted-foreground text-xs font-normal">
+              Tự tích theo Phụ lục VII
+            </span>
+          )}
+        </label>
       )}
-      <label className="block font-medium">
-        Ghi chú
+      <FieldTitleForm label="Ghi chú" htmlFor={`${id}-note`}>
         <textarea
+          id={`${id}-note`}
           maxLength={1000}
           rows={3}
+          placeholder="Nhập ghi chú"
           value={fields.note}
           onChange={(event) => update('note', event.target.value)}
-          className="border-border bg-background mt-1.5 block w-full rounded-lg border p-2 font-normal"
+          className={textareaClass()}
         />
-      </label>
+      </FieldTitleForm>
     </>
   );
 }

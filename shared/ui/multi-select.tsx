@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { revealPopup } from './reveal-popup';
 import { Check, ChevronDown, X } from 'lucide-react';
 
 export type MultiSelectOption<T extends string = string> = {
@@ -15,6 +16,8 @@ type MultiSelectProps<T extends string = string> = {
   placeholder?: string;
   className?: string;
   inlinePopup?: boolean;
+  id?: string;
+  disabled?: boolean;
   'aria-label'?: string;
 };
 
@@ -25,9 +28,12 @@ export function MultiSelect<T extends string = string>({
   placeholder,
   className,
   inlinePopup = false,
+  id,
+  disabled,
   'aria-label': ariaLabel,
 }: MultiSelectProps<T>) {
   const [open, setOpen] = useState(false);
+  const valueId = id ? `${id}-value` : undefined;
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -40,12 +46,13 @@ export function MultiSelect<T extends string = string>({
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    const dismissEvent = inlinePopup ? 'click' : 'mousedown';
+    document.addEventListener(dismissEvent, handleClickOutside, true);
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener(dismissEvent, handleClickOutside, true);
     };
-  }, []);
+  }, [inlinePopup]);
 
   const toggleOption = (optionValue: T) => {
     const exists = value.includes(optionValue);
@@ -72,16 +79,19 @@ export function MultiSelect<T extends string = string>({
     <div ref={dropdownRef} className={`relative ${className ?? ''}`}>
       <button
         type="button"
+        id={id}
+        disabled={disabled}
         aria-label={ariaLabel}
+        aria-describedby={valueId}
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`bg-background flex h-10 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left text-sm transition outline-none ${
+        className={`bg-background flex h-10 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left text-sm transition outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
           open
             ? 'border-primary ring-primary/10 ring-2'
             : 'border-border hover:border-primary/50'
         }`}
       >
-        <span className="min-w-0 truncate">
+        <span id={valueId} className="min-w-0 truncate">
           {value.length === 0 ? (
             <span className="text-muted-foreground">{placeholder}</span>
           ) : (
@@ -94,7 +104,7 @@ export function MultiSelect<T extends string = string>({
         </span>
 
         <div className="flex shrink-0 items-center gap-1">
-          {value.length > 0 && (
+          {value.length > 0 && !disabled && (
             <span
               role="button"
               tabIndex={0}
@@ -125,9 +135,10 @@ export function MultiSelect<T extends string = string>({
         </div>
       </button>
 
-      {open && (
+      {open && !disabled && (
         <div
-          className={`border-border bg-card mt-2 w-full overflow-hidden rounded-xl border p-1.5 ${inlinePopup ? '' : 'absolute top-full left-0 z-50 min-w-[220px] shadow-xl'}`}
+          ref={inlinePopup ? revealPopup : undefined}
+          className={`border-border bg-card mt-2 w-full overflow-hidden rounded-xl border p-1.5 ${inlinePopup ? 'scroll-mb-24' : 'absolute top-full left-0 z-50 min-w-[220px] shadow-xl'}`}
         >
           <div className="max-h-64 overflow-y-auto">
             {options.length === 0 ? (

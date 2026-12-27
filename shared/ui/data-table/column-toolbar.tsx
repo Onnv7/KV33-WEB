@@ -27,6 +27,7 @@ import { ColumnGroupItem } from './column-group-item';
 type SortableColumnItemProps = {
   id: string;
   header: string;
+  swatch?: string;
   checked: boolean;
   hideable: boolean;
   onToggle: () => void;
@@ -35,6 +36,7 @@ type SortableColumnItemProps = {
 function SortableColumnItem({
   id,
   header,
+  swatch,
   checked,
   hideable,
   onToggle,
@@ -76,6 +78,13 @@ function SortableColumnItem({
       >
         <GripVertical size={16} />
       </button>
+
+      {swatch && (
+        <span
+          aria-hidden="true"
+          className={`size-2.5 shrink-0 rounded-full ${swatch}`}
+        />
+      )}
 
       {/* COLUMN NAME */}
       <span className="text-foreground min-w-0 flex-1 truncate text-sm">
@@ -140,6 +149,7 @@ export function ColumnToolbar<T>({
       key={column.id}
       id={column.id}
       header={column.header}
+      swatch={column.tone?.swatch}
       checked={visibleColumnIds.includes(column.id)}
       hideable={column.hideable !== false}
       onToggle={() => handleToggleColumn(column.id)}

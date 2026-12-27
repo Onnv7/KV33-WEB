@@ -101,7 +101,7 @@ export default function DataTable<T>({
                 <th
                   key={column.id}
                   style={{ width: column.width }}
-                  className={`text-muted-foreground px-3 py-2 text-xs font-semibold tracking-wide uppercase ${
+                  className={`${column.tone?.header ?? 'text-muted-foreground'} px-3 py-2 text-xs font-semibold tracking-wide uppercase ${
                     column.align === 'center'
                       ? 'text-center'
                       : column.align === 'right'
@@ -155,7 +155,8 @@ export default function DataTable<T>({
                     key={rowId}
                     onClick={() => onRowClick?.(row)}
                     onDoubleClick={() => onRowDoubleClick?.(row)}
-                    className={`hover:bg-muted/40 transition ${
+                    data-selected={isSelected}
+                    className={`group hover:bg-muted/40 transition ${
                       onRowClick || onRowDoubleClick ? 'cursor-pointer' : ''
                     } ${isSelected ? 'bg-primary/5' : ''}`}
                   >
@@ -181,7 +182,7 @@ export default function DataTable<T>({
                       <td
                         key={column.id}
                         style={{ width: column.width }}
-                        className={`text-foreground px-3 py-2 text-sm ${
+                        className={`text-foreground px-3 py-2 text-sm ${column.tone?.cell ?? ''} ${
                           column.align === 'center'
                             ? 'text-center'
                             : column.align === 'right'

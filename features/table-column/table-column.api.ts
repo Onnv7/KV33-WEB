@@ -3,6 +3,7 @@ import { ApiPath } from '@/shared/api/api-path.constant';
 import type { ApiResponse } from '@/shared/types/api-response.types';
 import type {
   ColumnChange,
+  ColumnColor,
   ColumnDraft,
   ColumnGroup,
   ColumnGroupLayout,
@@ -18,24 +19,35 @@ const groupsPath = (table: ManagedTable) => `${tablePath(table)}/groups`;
 const groupPath = (table: ManagedTable, id: string) =>
   `${groupsPath(table)}/${encodeURIComponent(id)}`;
 
+const withColor = <T extends TableColumn>(column: T): T => ({
+  ...column,
+  color: column.color ?? null,
+});
+
 export const tableColumnApi = {
   async list(table: ManagedTable) {
     const { data } = await axiosAuth.get<ApiResponse<TableColumn[]>>(
       tablePath(table),
     );
-    return data.data;
+    return data.data.map(withColor);
   },
   async listManaged(table: ManagedTable) {
     const { data } = await axiosAuth.get<ApiResponse<ManagedTableColumn[]>>(
       `${tablePath(table)}/manage`,
     );
-    return data.data;
+    return data.data.map(withColor);
   },
   async create(table: ManagedTable, draft: ColumnDraft) {
     await axiosAuth.post<ApiResponse>(tablePath(table), draft);
   },
   async update(table: ManagedTable, id: string, change: ColumnChange) {
     await axiosAuth.put<ApiResponse>(columnPath(table, id), change);
+  },
+  async setColors(
+    table: ManagedTable,
+    color: Extract<ColumnColor, 'auto'> | null,
+  ) {
+    await axiosAuth.put<ApiResponse>(`${tablePath(table)}/colors`, { color });
   },
   async reorder(table: ManagedTable, ids: string[]) {
     await axiosAuth.put<ApiResponse>(`${tablePath(table)}/order`, { ids });

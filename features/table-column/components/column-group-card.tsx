@@ -12,6 +12,7 @@ import { RowAction } from '@/shared/ui/row-action';
 import { UNGROUPED_ID, UNGROUPED_TITLE } from '../group-layout';
 import type {
   ColumnGroup,
+  ColumnShade,
   ManagedTable,
   ManagedTableColumn,
 } from '../types/table-column.types';
@@ -22,6 +23,7 @@ export const emptyDropId = (containerId: string) => `empty:${containerId}`;
 type ContainerProps = {
   table: ManagedTable;
   columns: ManagedTableColumn[];
+  shades: Map<string, ColumnShade>;
   disabled: boolean;
   draggingGroup: boolean;
 };
@@ -116,6 +118,7 @@ function ColumnDropList({
   id,
   table,
   columns,
+  shades,
   disabled,
   draggingGroup,
 }: ContainerProps & { id: string }) {
@@ -133,6 +136,7 @@ function ColumnDropList({
               key={column.id}
               table={table}
               column={column}
+              shade={shades.get(column.id)}
               disabled={disabled}
               droppableDisabled={draggingGroup}
             />

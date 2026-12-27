@@ -13,6 +13,7 @@ import {
 } from '@/features/table-column/custom-values';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
+import { choiceClass } from '@/shared/ui/form-classes';
 import { Modal } from '@/shared/ui/modal';
 import { reportDate } from '../date-ranges';
 import { useReportAction } from '../hooks/use-report-action';
@@ -265,6 +266,7 @@ export function ReportFormModal({
                   name="report-outcome"
                   checked={!postponing}
                   onChange={() => setPostponing(false)}
+                  className={choiceClass}
                 />
                 Đã kiểm tra
               </label>
@@ -274,6 +276,7 @@ export function ReportFormModal({
                   name="report-outcome"
                   checked={postponing}
                   onChange={() => setPostponing(true)}
+                  className={choiceClass}
                 />
                 Đã dời lịch
               </label>
@@ -345,7 +348,7 @@ export function ReportFormModal({
                 Xử phạt
               </button>
               {penaltyExpanded && (
-                <div className="border-border space-y-3 rounded-lg border p-3">
+                <div className="border-border space-y-4 rounded-lg border p-3">
                   {penaltyLayout.loading ? (
                     <p role="status">
                       Đang tải các cột xử phạt. Vui lòng chờ trước khi lưu.

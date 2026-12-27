@@ -9,7 +9,7 @@ import { Modal } from '@/shared/ui/modal';
 import LoadingOverlay from '@/shared/ui/loading-overlay';
 
 import { useUpdateFacility } from '@/features/facility/hooks/use-update-facility';
-import { CustomValueCards } from '@/features/table-column/components/custom-value-sections';
+import { CustomValueSections } from '@/features/table-column/components/custom-value-sections';
 interface UpdateFacilityModalProps {
   open: boolean;
   onClose: () => void;
@@ -105,7 +105,7 @@ export function UpdateFacilityModal({
               retry={layout.retry}
             />
             {layout.data && customColumns.length > 0 && (
-              <CustomValueCards
+              <CustomValueSections
                 table="facility"
                 columns={formColumns}
                 draft={mergedCustomDraft}
@@ -113,7 +113,7 @@ export function UpdateFacilityModal({
                 disabled={isUpdating || isLoading}
               />
             )}
-            <div className="border-border bg-card sticky bottom-0 z-10 -mx-5 mt-6 flex flex-col-reverse gap-2 border-t px-5 py-4 sm:flex-row sm:justify-between">
+            <div className="border-border bg-card sticky -bottom-5 z-10 -mx-5 mt-6 -mb-5 flex flex-col-reverse gap-2 border-t px-5 py-4 sm:flex-row sm:justify-between">
               <button
                 type="button"
                 onClick={onClose}

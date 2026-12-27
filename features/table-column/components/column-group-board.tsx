@@ -24,6 +24,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { useEffect, useRef, useState } from 'react';
+import { resolveColumnColors } from '../column-colors';
 import { groupContainers, UNGROUPED_ID } from '../group-layout';
 import type {
   ColumnGroup,
@@ -37,6 +38,7 @@ import { ColumnTableHeader } from './column-table-cells';
 
 const groupColumnTitles = [
   'Tên cột',
+  'Màu',
   'Kiểu dữ liệu',
   'Bắt buộc',
   'Ràng buộc khác',
@@ -78,6 +80,7 @@ export function ColumnGroupBoard({
   const saved = groupContainers(groups, columns);
   const containers = draft ?? saved;
   const byId = new Map(columns.map((column) => [column.id, column]));
+  const shades = resolveColumnColors(columns);
   const activeGroup = groups.find(({ id }) => id === activeId);
   const activeColumn = activeId ? byId.get(activeId) : undefined;
   const sensors = useSensors(
@@ -188,7 +191,7 @@ export function ColumnGroupBoard({
         <div
           role="table"
           aria-label="Các cột theo nhóm"
-          className="divide-border min-w-[60rem] divide-y"
+          className="divide-border min-w-[64rem] divide-y"
         >
           <ColumnTableHeader
             layout={groupRowLayout}
@@ -204,6 +207,7 @@ export function ColumnGroupBoard({
                 table={table}
                 group={group}
                 columns={columnsOf(group.id)}
+                shades={shades}
                 disabled={disabled}
                 draggingGroup={draggingGroup}
                 draggingColumn={Boolean(activeColumn)}
@@ -215,6 +219,7 @@ export function ColumnGroupBoard({
           <UngroupedCard
             table={table}
             columns={columnsOf(UNGROUPED_ID)}
+            shades={shades}
             disabled={disabled}
             draggingGroup={draggingGroup}
           />

@@ -19,6 +19,11 @@ export type ColumnType =
   | 'BOOLEAN'
   | 'MULTI_SELECT';
 
+export type ColumnShade =
+  'red' | 'orange' | 'amber' | 'green' | 'teal' | 'blue' | 'violet' | 'pink';
+
+export type ColumnColor = 'auto' | ColumnShade;
+
 export type ColumnOption = { id: string; label: string; hidden: boolean };
 
 export type ColumnRules = {
@@ -69,6 +74,7 @@ export type TableColumn = {
   hidden: boolean;
   locked: boolean;
   fields: ColumnField[];
+  color: ColumnColor | null;
 };
 
 export type ManagedTableColumn = TableColumn & {
@@ -84,6 +90,7 @@ export type ColumnDraft = {
   rules: ColumnRules;
   options: { id?: string; label: string; hidden: boolean }[];
   groupId?: string | null;
+  color?: ColumnColor | null;
 };
 
 export type ColumnChange = Partial<ColumnDraft> & {

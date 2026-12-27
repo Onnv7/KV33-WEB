@@ -1,4 +1,10 @@
 import { ReactNode } from 'react';
+export type ColumnTone = {
+  header: string;
+  cell: string;
+  swatch: string;
+};
+
 export type ColumnDef<T> = {
   id: string;
   accessorKey?: keyof T;
@@ -9,6 +15,7 @@ export type ColumnDef<T> = {
   cell?: (row: T) => ReactNode;
   hidden?: boolean;
   hideable?: boolean;
+  tone?: ColumnTone;
 };
 
 export type PaginationConfig = {

@@ -1,4 +1,5 @@
 import type { ColumnDef } from '@/shared/ui/data-table';
+import { columnPalette, resolveColumnColors } from './column-colors';
 import { isNumeric } from './column-types';
 import { CustomValueView } from './components/custom-value';
 import type {
@@ -22,8 +23,11 @@ export function arrangeColumns<
   if (!layout) return columns;
   const builtins = new Map(columns.map((column) => [column.id, column]));
   const managed = new Set(layout.map(({ id }) => id));
+  const shades = resolveColumnColors(layout);
   const arranged = layout.flatMap((item): ColumnDef<T>[] => {
     if (item.hidden) return [];
+    const shade = shades.get(item.id);
+    const tone = shade && columnPalette[shade];
     if (item.linkedRole && !builtins.has(item.id)) {
       const source = facilityRoleColumn(facilityColumns, item.linkedRole);
       return source
@@ -31,6 +35,7 @@ export function arrangeColumns<
             {
               id: item.id,
               header: item.label,
+              tone,
               cell: (row) => (
                 <CustomValueView
                   column={source}
@@ -43,10 +48,12 @@ export function arrangeColumns<
     }
     if (!item.builtin) {
       const group = groups.find(({ id }) => id === item.groupId)?.name;
-      return [{ ...customColumn<T>(item), group }];
+      return [{ ...customColumn<T>(item), group, tone }];
     }
     const column = builtins.get(item.id);
-    return column ? [{ ...column, header: item.label, hidden: false }] : [];
+    return column
+      ? [{ ...column, header: item.label, hidden: false, tone }]
+      : [];
   });
   return [...arranged, ...columns.filter(({ id }) => !managed.has(id))];
 }

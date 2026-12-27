@@ -7,7 +7,7 @@ import {
 
 import { FieldTitleForm } from '@/shared/ui/field-title-form';
 import { SectionTitleForm } from '@/shared/ui/section-title-form';
-import { inputClass } from '@/features/facility/components/form/facility-input-class';
+import { inputClass } from '@/shared/ui/form-classes';
 import type { FacilityFormModel } from '../../hooks/use-facility-form';
 export function FacilityInformationSection({
   model,
@@ -52,7 +52,7 @@ export function FacilityInformationSection({
                   recordStatus ? facilityRecordStatusMap[recordStatus] : ''
                 }
                 disabled
-                className={`${inputClass()} opacity-70`}
+                className={inputClass()}
               />
               {savedRecordStatus === FacilityRecordStatus.ACTIVE && (
                 <button
@@ -83,7 +83,7 @@ export function FacilityInformationSection({
             <input
               value={facilityRecordStatusMap[FacilityRecordStatus.NEW]}
               disabled
-              className={`${inputClass()} opacity-70`}
+              className={inputClass()}
             />
           </FieldTitleForm>
         )}

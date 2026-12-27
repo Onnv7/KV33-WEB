@@ -4,10 +4,12 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 import type {
+  ColumnShade,
   ManagedTable,
   ManagedTableColumn,
 } from '../types/table-column.types';
 import {
+  ColorCell,
   ConstraintCell,
   NameCell,
   RequiredCell,
@@ -17,16 +19,18 @@ import {
 } from './column-table-cells';
 
 export const groupRowLayout =
-  'grid grid-cols-[2rem_minmax(12rem,2fr)_minmax(10rem,1.2fr)_minmax(5.5rem,0.8fr)_minmax(8rem,1fr)_5rem_5rem] items-center gap-x-3 px-4';
+  'grid grid-cols-[2rem_minmax(12rem,2fr)_3rem_minmax(10rem,1.2fr)_minmax(5.5rem,0.8fr)_minmax(8rem,1fr)_5rem_5rem] items-center gap-x-3 px-4';
 
 export function ColumnGroupRow({
   table,
   column,
+  shade,
   disabled,
   droppableDisabled,
 }: {
   table: ManagedTable;
   column: ManagedTableColumn;
+  shade?: ColumnShade;
   disabled: boolean;
   droppableDisabled: boolean;
 }) {
@@ -69,6 +73,7 @@ export function ColumnGroupRow({
         </button>
       </div>
       <NameCell column={column} />
+      <ColorCell shade={shade} />
       <TypeCell table={table} column={column} />
       <RequiredCell column={column} />
       <ConstraintCell column={column} />

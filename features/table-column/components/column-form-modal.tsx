@@ -2,6 +2,8 @@
 
 import { Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import DropList from '@/shared/ui/drop-list';
+import { FieldTitleForm } from '@/shared/ui/field-title-form';
 import { Modal } from '@/shared/ui/modal';
 import { RowAction } from '@/shared/ui/row-action';
 import TextInput from '@/shared/ui/text-input';
@@ -13,6 +15,8 @@ import {
   supportsMinMax,
   supportsUnique,
 } from '../column-types';
+import { colorLabel, resolveColumnColors } from '../column-colors';
+import { ColumnColorPicker } from './column-color-picker';
 import { fieldDrafts, parseFieldDrafts } from '../builtin-fields';
 import { BuiltinFieldSettings } from './builtin-field-settings';
 import {
@@ -21,6 +25,7 @@ import {
 } from '../custom-values';
 import type {
   ColumnChange,
+  ColumnColor,
   ColumnDraft,
   ColumnGroup,
   ColumnType,
@@ -48,6 +53,7 @@ type ColumnFormModalProps = {
   open: boolean;
   column: ManagedTableColumn | null;
   groups: ColumnGroup[] | null;
+  columns: ManagedTableColumn[];
   busy: boolean;
   onClose: () => void;
   onSubmit: (payload: ColumnDraft | ColumnChange) => Promise<void>;
@@ -57,6 +63,7 @@ export function ColumnFormModal({
   open,
   column,
   groups,
+  columns,
   busy,
   onClose,
   onSubmit,
@@ -75,6 +82,7 @@ export function ColumnFormModal({
         key={column?.id ?? 'new'}
         column={column}
         groups={groups}
+        columns={columns}
         busy={busy}
         onClose={onClose}
         onSubmit={onSubmit}
@@ -86,12 +94,14 @@ export function ColumnFormModal({
 function ColumnForm({
   column,
   groups,
+  columns,
   busy,
   onClose,
   onSubmit,
 }: {
   column: ManagedTableColumn | null;
   groups: ColumnGroup[] | null;
+  columns: ManagedTableColumn[];
   busy: boolean;
   onClose: () => void;
   onSubmit: (payload: ColumnDraft | ColumnChange) => Promise<void>;
@@ -102,6 +112,10 @@ function ColumnForm({
 
   const [label, setLabel] = useState(column?.label ?? '');
   const [groupId, setGroupId] = useState(column?.groupId ?? '');
+  const [color, setColor] = useState<ColumnColor | null>(() => {
+    if (column) return column.color;
+    return columns.some((other) => other.color === 'auto') ? 'auto' : null;
+  });
   const [type, setType] = useState<ColumnType | null>(column?.type ?? null);
   const [required, setRequired] = useState(column?.required ?? false);
   const [unique, setUnique] = useState(column?.rules?.unique ?? false);
@@ -136,6 +150,14 @@ function ColumnForm({
   const [builtinDrafts, setBuiltinDrafts] = useState(() =>
     fieldDrafts(column?.fields ?? []),
   );
+
+  const draftId = column?.id ?? '';
+  const draftColumn = { id: draftId, groupId: groupId || null, color };
+  const shade = resolveColumnColors(
+    column
+      ? columns.map((other) => (other.id === draftId ? draftColumn : other))
+      : [...columns, draftColumn],
+  ).get(draftId);
 
   function addOption() {
     if (options.length >= maxOptions) return;
@@ -192,6 +214,7 @@ function ColumnForm({
       }
       void onSubmit({
         label: trimmedLabel,
+        color,
         ...(parsed.changes.length ? { fields: parsed.changes } : {}),
       });
       return;
@@ -274,6 +297,7 @@ function ColumnForm({
 
     void onSubmit({
       label: trimmedLabel,
+      color,
       ...(groups ? { groupId: groupId || null } : {}),
       type,
       required: required && type !== 'BOOLEAN',
@@ -304,6 +328,20 @@ function ColumnForm({
         }}
       />
 
+      <div className="text-foreground flex items-center gap-2 text-sm font-medium">
+        <span>Màu</span>
+        <ColumnColorPicker
+          label="Màu cột"
+          value={color}
+          shade={shade}
+          disabled={busy}
+          onChange={setColor}
+        />
+        <span className="text-muted-foreground font-normal">
+          {colorLabel(color)}
+        </span>
+      </div>
+
       {column?.builtin && (
         <BuiltinFieldSettings
           column={column}
@@ -319,22 +357,20 @@ function ColumnForm({
       {!builtin && (
         <>
           {groups && (
-            <label className="text-foreground block text-sm font-medium">
-              Nhóm
-              <select
-                className="border-border bg-card focus:border-primary focus:ring-primary/10 mt-1 block h-10 w-full rounded-lg border px-3 text-sm font-normal outline-none focus:ring-2 disabled:opacity-50"
+            <FieldTitleForm label="Nhóm" htmlFor="column-group">
+              <DropList
+                inlinePopup
+                id="column-group"
                 disabled={busy}
                 value={groupId}
-                onChange={(event) => setGroupId(event.target.value)}
-              >
-                <option value="">Không có nhóm</option>
-                {groups.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                placeholder="Không có nhóm"
+                options={[
+                  { value: '', label: 'Không có nhóm' },
+                  ...groups.map(({ id, name }) => ({ value: id, label: name })),
+                ]}
+                onChange={setGroupId}
+              />
+            </FieldTitleForm>
           )}
           <fieldset className="space-y-1.5">
             <legend className="text-foreground mb-1.5 text-sm font-medium">

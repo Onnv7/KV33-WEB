@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { revealPopup } from './reveal-popup';
 
 type SelectOption = {
   label: string;
@@ -17,6 +18,7 @@ type CustomSelectProps = {
   disabled?: boolean;
   showSearch?: boolean;
   selectedLabel?: string;
+  inlinePopup?: boolean;
   remoteSearch?: {
     onChange: (keyword: string) => void;
     placeholder?: string;
@@ -37,6 +39,7 @@ export default function DropList({
   disabled,
   showSearch = true,
   selectedLabel,
+  inlinePopup = false,
   remoteSearch,
 }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
@@ -45,6 +48,8 @@ export default function DropList({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const valueId = id ? `${id}-value` : undefined;
 
   const label =
     selectedLabel ?? options.find((option) => option.value === value)?.label;
@@ -69,12 +74,13 @@ export default function DropList({
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    const dismissEvent = inlinePopup ? 'click' : 'mousedown';
+    document.addEventListener(dismissEvent, handleClickOutside, true);
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener(dismissEvent, handleClickOutside, true);
     };
-  }, []);
+  }, [inlinePopup]);
 
   useEffect(() => {
     if (!open || !showSearch) return;
@@ -95,6 +101,7 @@ export default function DropList({
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           event.stopPropagation();
+          event.nativeEvent.stopImmediatePropagation();
           setOpen(false);
           triggerRef.current?.focus();
         }
@@ -114,6 +121,7 @@ export default function DropList({
           setOpen((prev) => !prev);
         }}
         aria-expanded={open}
+        aria-describedby={valueId}
         className={`bg-background flex h-10 w-full items-center justify-between gap-3 rounded-lg border px-3 text-sm transition-all outline-none disabled:opacity-50 ${
           open
             ? 'border-primary ring-primary/10 ring-2'
@@ -121,6 +129,7 @@ export default function DropList({
         }`}
       >
         <span
+          id={valueId}
           className={`truncate ${
             label ? 'text-foreground font-medium' : 'text-muted-foreground'
           }`}
@@ -139,7 +148,8 @@ export default function DropList({
       {/* DROPDOWN MENU */}
       {open && !disabled && (
         <div
-          className={`border-border bg-card animate-in fade-in slide-in-from-top-1 absolute top-full left-0 z-50 mt-2 w-full overflow-hidden rounded-xl border p-1.5 shadow-xl shadow-black/10 duration-150 ${remoteSearch ? '' : 'min-w-max'}`}
+          ref={inlinePopup ? revealPopup : undefined}
+          className={`border-border bg-card animate-in fade-in slide-in-from-top-1 mt-2 w-full overflow-hidden rounded-xl border p-1.5 duration-150 ${inlinePopup ? 'scroll-mb-24' : `absolute top-full left-0 z-50 shadow-xl shadow-black/10 ${remoteSearch ? '' : 'min-w-max'}`}`}
         >
           {/* SEARCH */}
           {showSearch && (

@@ -1,6 +1,7 @@
 'use client';
 
-import type { ComponentProps } from 'react';
+import { Fragment, type ComponentProps } from 'react';
+import { SectionTitleForm } from '@/shared/ui/section-title-form';
 import { editableColumns } from '../custom-values';
 import { useColumnSections } from '../hooks/use-column-sections';
 import type { ManagedTable } from '../types/table-column.types';
@@ -10,7 +11,7 @@ type CustomValueSectionsProps = ComponentProps<typeof CustomValueFields> & {
   table: ManagedTable;
 };
 
-export function CustomValueCards({
+export function CustomValueSections({
   table,
   columns,
   ...fields
@@ -18,13 +19,12 @@ export function CustomValueCards({
   const { sections } = useColumnSections(table, editableColumns(columns));
 
   return sections.map((section) => (
-    <section
-      key={section.id}
-      className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5"
-    >
-      <h3 className="text-foreground text-sm font-semibold">{section.title}</h3>
-      <CustomValueFields {...fields} columns={section.columns} />
-    </section>
+    <Fragment key={section.id}>
+      <div className="border-border border-t" />
+      <SectionTitleForm title={section.title}>
+        <CustomValueFields {...fields} columns={section.columns} />
+      </SectionTitleForm>
+    </Fragment>
   ));
 }
 
@@ -42,10 +42,9 @@ export function CustomValueGroups({
     <>
       {sections.map((section) =>
         grouped ? (
-          <section key={section.id} className="space-y-2">
-            <h4 className="text-foreground font-semibold">{section.title}</h4>
+          <SectionTitleForm key={section.id} title={section.title}>
             <CustomValueFields {...fields} columns={section.columns} />
-          </section>
+          </SectionTitleForm>
         ) : (
           <CustomValueFields
             key={section.id}

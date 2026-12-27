@@ -16,7 +16,7 @@ import { type FacilityFormSchema } from '@/features/facility/schemas/facility-cr
 
 import { facilityService } from '@/features/facility/facility.service';
 import { useToast } from '@/shared/toast/use-toast';
-import { CustomValueCards } from '@/features/table-column/components/custom-value-sections';
+import { CustomValueSections } from '@/features/table-column/components/custom-value-sections';
 import {
   editableColumns,
   type CustomDraft,
@@ -117,7 +117,7 @@ export function ManualCreateTab({
         retry={layout.retry}
       />
       {layout.data && customColumns.length > 0 && (
-        <CustomValueCards
+        <CustomValueSections
           table="facility"
           columns={formColumns}
           draft={customDraft}

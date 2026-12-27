@@ -5,11 +5,14 @@ import {
   requiredLabel,
   usageLabel,
 } from '../column-summary';
+import { columnPalette } from '../column-colors';
 import { columnTypeInfo } from '../column-types';
 import type {
+  ColumnShade,
   ManagedTable,
   ManagedTableColumn,
 } from '../types/table-column.types';
+import { ColumnSwatch } from './column-color-picker';
 
 export function ColumnTableHeader({
   layout,
@@ -62,6 +65,20 @@ export function NameCell({ column }: { column: ManagedTableColumn }) {
   return (
     <ColumnCell muted={column.hidden}>
       <span className="font-medium">{column.label}</span>
+    </ColumnCell>
+  );
+}
+
+export function ColorCell({ shade }: { shade?: ColumnShade }) {
+  return (
+    <ColumnCell>
+      <span
+        role="img"
+        aria-label={shade ? columnPalette[shade].label : 'Không màu'}
+        className="flex py-1.5"
+      >
+        <ColumnSwatch shade={shade} />
+      </span>
     </ColumnCell>
   );
 }

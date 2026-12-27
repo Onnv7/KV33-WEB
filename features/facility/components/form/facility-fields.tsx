@@ -4,7 +4,7 @@ import DropList from '@/shared/ui/drop-list';
 
 import { FieldTitleForm } from '@/shared/ui/field-title-form';
 import { SectionTitleForm } from '@/shared/ui/section-title-form';
-import { inputClass } from '@/features/facility/components/form/facility-input-class';
+import { inputClass } from '@/shared/ui/form-classes';
 import type { FacilityFormModel } from '../../hooks/use-facility-form';
 import { FacilityInformationSection } from './facility-information-section';
 export function FacilityFields({ model }: { model: FacilityFormModel }) {

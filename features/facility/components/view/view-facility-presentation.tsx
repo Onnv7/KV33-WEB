@@ -2,12 +2,16 @@ export const InfoItem = ({
   label,
   value,
   icon: Icon,
+  className = '',
 }: {
   label: string;
   value?: React.ReactNode;
   icon?: React.ElementType;
+  className?: string;
 }) => (
-  <div className="border-border/70 bg-background hover:border-primary/30 hover:bg-primary/[0.02] min-w-0 rounded-xl border p-3.5 transition">
+  <div
+    className={`border-border/70 bg-background hover:border-primary/30 hover:bg-primary/[0.02] min-w-0 rounded-xl border p-3.5 transition ${className}`}
+  >
     <div className="mb-2 flex items-center gap-2">
       {Icon && <Icon size={15} className="text-muted-foreground shrink-0" />}
       <span className="text-muted-foreground text-xs font-medium">{label}</span>
@@ -33,7 +37,7 @@ export const SectionCard = ({
   children: React.ReactNode;
 }) => (
   <section className="border-border bg-card overflow-hidden rounded-2xl border">
-    <div className="border-border/70 flex items-start gap-3 border-b px-4 py-4 sm:px-5">
+    <div className="border-border/70 flex items-center gap-3 border-b px-4 py-4 sm:px-5">
       <div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-xl">
         <Icon size={18} />
       </div>

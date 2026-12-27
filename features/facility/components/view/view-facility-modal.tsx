@@ -3,7 +3,7 @@
 import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { useAuth } from '@/features/auth/context/use-auth';
-import { Building2 } from 'lucide-react';
+import { Building2, ListPlus } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { FacilityHeader } from './view-facility-summary';
 import {
@@ -11,6 +11,7 @@ import {
   FacilityAddressSection,
 } from './view-facility-information-sections';
 import { FacilityIndustrySection } from './view-facility-classification-sections';
+import { InfoItem, SectionCard } from './view-facility-presentation';
 import LoadingOverlay from '@/shared/ui/loading-overlay';
 import { Modal } from '@/shared/ui/modal';
 import {
@@ -24,7 +25,10 @@ import {
   useIndustryOptions,
 } from '@/features/dashboard/context/app-data-provider';
 import { useToast } from '@/shared/toast/use-toast';
-import { editableColumns } from '@/features/table-column/custom-values';
+import {
+  customValueText,
+  editableColumns,
+} from '@/features/table-column/custom-values';
 import { useColumnSections } from '@/features/table-column/hooks/use-column-sections';
 import { CustomValueView } from '@/features/table-column/components/custom-value';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
@@ -151,29 +155,36 @@ export function ViewFacilityModal({
               />
 
               {sections.map((section) => (
-                <section
+                <SectionCard
                   key={section.id}
-                  className="border-border bg-card rounded-2xl border p-4 shadow-sm sm:p-5"
+                  title={section.title}
+                  icon={ListPlus}
                 >
-                  <h3 className="text-foreground mb-4 text-sm font-semibold">
-                    {section.title}
-                  </h3>
-                  <dl className="grid gap-3 sm:grid-cols-2">
-                    {section.columns.map((column) => (
-                      <div key={column.id} className="space-y-1">
-                        <dt className="text-muted-foreground text-xs font-medium">
-                          {column.label}
-                        </dt>
-                        <dd className="text-foreground text-sm wrap-anywhere whitespace-pre-wrap">
-                          <CustomValueView
-                            column={column}
-                            value={facility.customValues?.[column.id]}
-                          />
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </section>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {section.columns.map((column) => {
+                      const value = facility.customValues?.[column.id];
+                      return (
+                        <InfoItem
+                          key={column.id}
+                          label={column.label}
+                          className={
+                            column.type === 'LONG_TEXT' ? 'sm:col-span-2' : ''
+                          }
+                          value={
+                            customValueText(column, value) && (
+                              <span className="whitespace-pre-wrap">
+                                <CustomValueView
+                                  column={column}
+                                  value={value}
+                                />
+                              </span>
+                            )
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                </SectionCard>
               ))}
               {isAdmin && (
                 <p className="text-muted-foreground text-xs">
@@ -200,7 +211,7 @@ export function ViewFacilityModal({
             </div>
           )}
 
-          <div className="border-border bg-card/95 sticky bottom-0 -mx-1 flex justify-end border-t px-1 pt-4 pb-1 backdrop-blur">
+          <div className="border-border bg-card sticky -bottom-5 z-10 -mx-5 -mb-5 flex justify-end border-t px-5 py-4">
             <button
               type="button"
               onClick={onClose}
