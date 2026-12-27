@@ -1,5 +1,6 @@
 import { ColumnFacetFilter } from './column-facet-filter';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { RowAction } from '@/shared/ui/row-action';
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
@@ -118,6 +119,7 @@ export function ReportList({
 }) {
   const { filters, changeFilters } = list;
   const layout = useTableLayout('report');
+  const groups = useColumnGroups('report');
   const valid = validRange(filters);
   const columns: ColumnDef<Report>[] = [
     ...reportColumns,
@@ -227,6 +229,8 @@ export function ReportList({
                   : arrangeColumns(
                       withReportStatus(columns, layout.data),
                       layout.data,
+                      [],
+                      groups.data,
                     )
               }
               data={list.data?.items ?? []}

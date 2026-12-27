@@ -4,7 +4,7 @@ import {
 } from '@/features/facility/facility-column-rules';
 import { useState, type FormEvent } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
-import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
+import { CustomValueGroups } from '@/features/table-column/components/custom-value-sections';
 import {
   customDraft,
   editableColumns,
@@ -315,7 +315,8 @@ export function ReportFormModal({
               ) : (
                 reportLayout.data &&
                 reportCustomColumns.length > 0 && (
-                  <CustomValueFields
+                  <CustomValueGroups
+                    table="report"
                     columns={reportColumns}
                     draft={reportCustomDraft}
                     onChange={setReportCustomEdits}
@@ -366,7 +367,8 @@ export function ReportFormModal({
                       Chưa có cột nào để nhập.
                     </p>
                   ) : (
-                    <CustomValueFields
+                    <CustomValueGroups
+                      table="penalty"
                       columns={penaltyLayout.data}
                       draft={penaltyCustomDraft}
                       onChange={setPenaltyCustomEdits}

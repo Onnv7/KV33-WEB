@@ -16,7 +16,7 @@ import { type FacilityFormSchema } from '@/features/facility/schemas/facility-cr
 
 import { facilityService } from '@/features/facility/facility.service';
 import { useToast } from '@/shared/toast/use-toast';
-import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
+import { CustomValueCards } from '@/features/table-column/components/custom-value-sections';
 import {
   editableColumns,
   type CustomDraft,
@@ -117,25 +117,21 @@ export function ManualCreateTab({
         retry={layout.retry}
       />
       {layout.data && customColumns.length > 0 && (
-        <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
-          <h3 className="text-foreground text-sm font-semibold">
-            Thông tin bổ sung
-          </h3>
-          <CustomValueFields
-            columns={formColumns}
-            draft={customDraft}
-            onChange={(next) =>
-              setCustomDraftState((previous) =>
-                changeFacilityDraft(
-                  layout.data ?? [],
-                  withDefaults(previous),
-                  next,
-                ),
-              )
-            }
-            disabled={isSubmitting}
-          />
-        </section>
+        <CustomValueCards
+          table="facility"
+          columns={formColumns}
+          draft={customDraft}
+          onChange={(next) =>
+            setCustomDraftState((previous) =>
+              changeFacilityDraft(
+                layout.data ?? [],
+                withDefaults(previous),
+                next,
+              ),
+            )
+          }
+          disabled={isSubmitting}
+        />
       )}
       <div className="border-border flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
         <button

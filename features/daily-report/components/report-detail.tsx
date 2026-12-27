@@ -2,9 +2,15 @@ import { FacilityRoleValues } from '@/features/facility/components/facility-role
 import { editableColumns } from '@/features/table-column/custom-values';
 import { isNumeric } from '@/features/table-column/column-types';
 import { CustomValueView } from '@/features/table-column/components/custom-value';
+import { useColumnSections } from '@/features/table-column/hooks/use-column-sections';
+import type {
+  CustomValues,
+  ManagedTable,
+  TableColumn,
+} from '@/features/table-column/types/table-column.types';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import {
   inspectionStatusTones,
   lateBadgeTone,
@@ -65,6 +71,38 @@ function BooleanBadge({
   return <Badge tone={value ? tone : 'neutral'}>{yesNo(value)}</Badge>;
 }
 
+function CustomRows({
+  table,
+  columns,
+  values,
+  alignNumbers,
+}: {
+  table: ManagedTable;
+  columns: TableColumn[];
+  values?: CustomValues | null;
+  alignNumbers?: boolean;
+}) {
+  const { sections, grouped } = useColumnSections(table, columns);
+  return sections.map((section) => (
+    <Fragment key={section.id}>
+      {grouped && (
+        <div className="bg-muted/50 px-3 py-1.5 text-xs font-semibold">
+          {section.title}
+        </div>
+      )}
+      {section.columns.map((column) => (
+        <DetailRow
+          key={column.id}
+          label={column.label}
+          numeric={alignNumbers && isNumeric(column.type)}
+        >
+          <CustomValueView column={column} value={values?.[column.id]} />
+        </DetailRow>
+      ))}
+    </Fragment>
+  ));
+}
+
 function PenaltyCustomRows({
   penalty,
 }: {
@@ -72,19 +110,14 @@ function PenaltyCustomRows({
 }) {
   const layout = useTableLayout('penalty');
   const columns = layout.data ? editableColumns(layout.data) : [];
-  if (columns.length === 0) return null;
-  return columns.map((column) => (
-    <DetailRow
-      key={column.id}
-      label={column.label}
-      numeric={isNumeric(column.type)}
-    >
-      <CustomValueView
-        column={column}
-        value={penalty.customValues?.[column.id]}
-      />
-    </DetailRow>
-  ));
+  return (
+    <CustomRows
+      table="penalty"
+      columns={columns}
+      values={penalty.customValues}
+      alignNumbers
+    />
+  );
 }
 
 export function ReportDetail({
@@ -157,14 +190,11 @@ export function ReportDetail({
             <BooleanBadge value={row.hasPenalty} tone="red" />
           </DetailRow>
           <DetailRow label="Ghi chú">{reportText(row.note)}</DetailRow>
-          {reportCustomColumns.map((column) => (
-            <DetailRow key={column.id} label={column.label}>
-              <CustomValueView
-                column={column}
-                value={row.customValues?.[column.id]}
-              />
-            </DetailRow>
-          ))}
+          <CustomRows
+            table="report"
+            columns={reportCustomColumns}
+            values={row.customValues}
+          />
         </DetailSection>
         {row.penalty && (
           <DetailSection title="Xử phạt">

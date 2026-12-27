@@ -1,4 +1,5 @@
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { useReportPage } from '../hooks/use-report-page';
 import { penaltyApi } from '../penalty.api';
@@ -19,6 +20,7 @@ export function PenaltyDetailModal({
 }) {
   const list = useReportPage('penalty-detail', () => filters, penaltyApi.list);
   const layout = useTableLayout('penalty');
+  const groups = useColumnGroups('penalty');
   const facilityLayout = useTableLayout('facility');
 
   return (
@@ -30,6 +32,7 @@ export function PenaltyDetailModal({
         penaltyDetailColumns,
         layout.data,
         facilityLayout.data,
+        groups.data,
       )}
       list={list}
       tableId="penalty-detail"

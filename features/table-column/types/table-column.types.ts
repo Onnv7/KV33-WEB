@@ -45,7 +45,12 @@ export type ColumnFieldChange = {
   maxLength?: number | null;
 };
 
+export type ColumnGroup = { id: string; name: string };
+
+export type ColumnGroupLayout = { id: string; columnIds: string[] };
+
 export type TableColumn = {
+  groupId: string | null;
   id: string;
   builtin: boolean;
   role:
@@ -78,6 +83,7 @@ export type ColumnDraft = {
   required: boolean;
   rules: ColumnRules;
   options: { id?: string; label: string; hidden: boolean }[];
+  groupId?: string | null;
 };
 
 export type ColumnChange = Partial<ColumnDraft> & {

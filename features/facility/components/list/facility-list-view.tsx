@@ -10,6 +10,7 @@ import { ViewFacilityModal } from '@/features/facility/components/view/view-faci
 import { useFacilityList } from '../../hooks/use-facility-list';
 import { FacilityFilterPanel } from './facility-filter-panel';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 type FacilityListViewProps = {
   scope: 'mine' | 'all';
@@ -18,6 +19,7 @@ type FacilityListViewProps = {
 export function FacilityListView({ scope }: FacilityListViewProps) {
   const model = useFacilityList({ scope });
   const layout = useTableLayout('facility');
+  const groups = useColumnGroups('facility');
   const {
     isMine,
     isAdmin,
@@ -69,7 +71,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
       });
   const tableColumns = layout.loading
     ? []
-    : arrangeColumns(columns, layout.data);
+    : arrangeColumns(columns, layout.data, [], groups.data);
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">

@@ -73,6 +73,19 @@ export function useTableColumns<T>(
           : [...hidden, columnId],
       });
     },
+    handleToggleGroup(columnIds: string[]) {
+      const ids = columns
+        .filter(
+          ({ id, hideable }) => hideable !== false && columnIds.includes(id),
+        )
+        .map(({ id }) => id);
+      const others = hidden.filter((id) => !ids.includes(id));
+      change({
+        hidden: ids.some((id) => hidden.includes(id))
+          ? others
+          : [...others, ...ids],
+      });
+    },
     handleShowAllColumns: () => change({ hidden: [] }),
     handleResetColumns: () => save(null),
   };

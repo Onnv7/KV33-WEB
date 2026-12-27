@@ -23,6 +23,7 @@ import {
 
 import { CSS } from '@dnd-kit/utilities';
 import type { useTableColumns } from './use-table-columns';
+import { ColumnGroupItem } from './column-group-item';
 type SortableColumnItemProps = {
   id: string;
   header: string;
@@ -111,6 +112,7 @@ export function ColumnToolbar<T>({
     allColumnsVisible,
     handleDragEnd,
     handleToggleColumn,
+    handleToggleGroup,
     handleShowAllColumns,
     handleResetColumns,
   } = model;
@@ -124,6 +126,24 @@ export function ColumnToolbar<T>({
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
+  );
+  const sections: { group?: string; columns: typeof orderedColumns }[] = [];
+  for (const column of orderedColumns) {
+    const section = column.group
+      ? sections.find(({ group }) => group === column.group)
+      : undefined;
+    if (section) section.columns.push(column);
+    else sections.push({ group: column.group, columns: [column] });
+  }
+  const renderColumn = (column: (typeof orderedColumns)[number]) => (
+    <SortableColumnItem
+      key={column.id}
+      id={column.id}
+      header={column.header}
+      checked={visibleColumnIds.includes(column.id)}
+      hideable={column.hideable !== false}
+      onToggle={() => handleToggleColumn(column.id)}
+    />
   );
   return (
     <div className="border-border flex shrink-0 items-center justify-between border-b px-4 py-2">
@@ -201,24 +221,33 @@ export function ColumnToolbar<T>({
                   onDragEnd={handleDragEnd}
                 >
                   <SortableContext
-                    items={orderedColumns.map((column) => column.id)}
+                    items={sections.flatMap(({ columns }) =>
+                      columns.map(({ id }) => id),
+                    )}
                     strategy={verticalListSortingStrategy}
                   >
                     <div className="space-y-1">
-                      {orderedColumns.map((column) => {
-                        const isVisible = visibleColumnIds.includes(column.id);
-
-                        return (
-                          <SortableColumnItem
-                            key={column.id}
-                            id={column.id}
-                            header={column.header}
-                            checked={isVisible}
-                            hideable={column.hideable !== false}
-                            onToggle={() => handleToggleColumn(column.id)}
-                          />
-                        );
-                      })}
+                      {sections.map(({ group, columns: members }) =>
+                        group ? (
+                          <ColumnGroupItem
+                            key={`group:${group}`}
+                            name={group}
+                            checkedCount={
+                              members.filter(({ id }) =>
+                                visibleColumnIds.includes(id),
+                              ).length
+                            }
+                            totalCount={members.length}
+                            onToggle={() =>
+                              handleToggleGroup(members.map(({ id }) => id))
+                            }
+                          >
+                            {members.map(renderColumn)}
+                          </ColumnGroupItem>
+                        ) : (
+                          renderColumn(members[0])
+                        ),
+                      )}
                     </div>
                   </SortableContext>
                 </DndContext>

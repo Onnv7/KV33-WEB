@@ -28,6 +28,7 @@ import { tableColumnApi } from '../table-column.api';
 import type {
   ColumnChange,
   ColumnDraft,
+  ColumnGroup,
   ManagedTable,
   ManagedTableColumn,
 } from '../types/table-column.types';
@@ -36,6 +37,8 @@ import { changedFieldLabels } from '../builtin-fields';
 import { ColumnFormModal } from './column-form-modal';
 import { roleRules } from '../role-rules';
 import { SortableColumnRow } from './sortable-column-row';
+import { useColumnGroups } from '../hooks/use-column-groups';
+import { ColumnGroupView } from './column-group-view';
 
 const tableLabels: Record<ManagedTable, string> = {
   facility: 'Cơ sở',
@@ -54,6 +57,12 @@ const primaryButton =
 const secondaryButton =
   'whitespace-nowrap rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50';
 
+const viewLabels = { order: 'Thứ tự cột', groups: 'Nhóm cột' };
+
+type SettingsView = keyof typeof viewLabels;
+
+const views = Object.keys(viewLabels) as SettingsView[];
+
 type ColumnAction =
   | { kind: 'edit'; column: ManagedTableColumn | null }
   | { kind: 'hide'; column: ManagedTableColumn }
@@ -62,6 +71,7 @@ type ColumnAction =
 export default function ColumnSettings() {
   const [table, setTable] = useState<ManagedTable>('facility');
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<SettingsView>('order');
 
   return (
     <div className="space-y-3">
@@ -69,7 +79,14 @@ export default function ColumnSettings() {
         Kéo biểu tượng ở đầu dòng để đổi vị trí cột. Cột có sẵn đổi tên và ẩn
         được. Cột tự thêm xóa được khi chưa có dữ liệu.
       </p>
-      <ColumnList key={table} table={table} busy={busy} setBusy={setBusy}>
+      <ColumnList
+        key={table}
+        table={table}
+        view={view}
+        setView={setView}
+        busy={busy}
+        setBusy={setBusy}
+      >
         <div
           role="group"
           aria-label="Bảng dữ liệu"
@@ -95,12 +112,16 @@ export default function ColumnSettings() {
 
 function ColumnList({
   table,
+  view,
+  setView,
   busy,
   setBusy,
   children,
 }: {
   children: ReactNode;
   table: ManagedTable;
+  view: SettingsView;
+  setView: (view: SettingsView) => void;
   busy: boolean;
   setBusy: (busy: boolean) => void;
 }) {
@@ -110,22 +131,26 @@ function ColumnList({
     () => tableColumnApi.listManaged(table),
     { onSuccess: setRows },
   );
+  const [groups, setGroups] = useState<ColumnGroup[] | null>(null);
+  const groupResource = useColumnGroups(table, { onSuccess: setGroups });
   const [action, setAction] = useState<ColumnAction | null>(null);
   const [openCatalog, setOpenCatalog] = useState<string | null>(null);
   const submitting = useRef(false);
   const toast = useToast();
 
   async function run(change: () => Promise<void>, title: string) {
-    if (submitting.current) return;
+    if (submitting.current) return false;
     submitting.current = true;
     setBusy(true);
     try {
       await change();
       setAction(null);
       resource.retry();
+      groupResource.retry();
       toast.success({ title, message: 'Đã cập nhật cột dữ liệu.' });
+      return true;
     } catch {
-      return;
+      return false;
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -193,6 +218,29 @@ function ColumnList({
         </button>
       </div>
 
+      <div
+        role="group"
+        aria-label="Cách sắp xếp"
+        className="border-border bg-card inline-flex gap-1 rounded-lg border p-1"
+      >
+        {views.map((option) => (
+          <button
+            key={option}
+            type="button"
+            className={`rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${
+              view === option
+                ? 'bg-muted text-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+            aria-pressed={view === option}
+            disabled={busy}
+            onClick={() => setView(option)}
+          >
+            {viewLabels[option]}
+          </button>
+        ))}
+      </div>
+
       {resource.error ? (
         <div role="alert" className="space-y-2 text-sm">
           <p>Không tải được danh sách cột.</p>
@@ -208,6 +256,18 @@ function ColumnList({
         <p role="status" className="text-muted-foreground text-sm">
           Đang tải danh sách cột…
         </p>
+      ) : view === 'groups' ? (
+        <ColumnGroupView
+          table={table}
+          groups={groups}
+          setGroups={setGroups}
+          loadError={groupResource.error && groups === null}
+          retry={groupResource.retry}
+          columns={list}
+          setColumns={setRows}
+          busy={busy}
+          run={run}
+        />
       ) : list.length === 0 ? (
         <p className="text-muted-foreground text-sm">Chưa có cột nào.</p>
       ) : (
@@ -341,6 +401,7 @@ function ColumnList({
       )}
 
       <ColumnFormModal
+        groups={groups}
         open={action?.kind === 'edit'}
         column={action?.kind === 'edit' ? action.column : null}
         busy={busy}

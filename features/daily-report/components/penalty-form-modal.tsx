@@ -1,7 +1,7 @@
 import { FacilityRoleValues } from '@/features/facility/components/facility-role-values';
 import { useState, type FormEvent } from 'react';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
-import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
+import { CustomValueGroups } from '@/features/table-column/components/custom-value-sections';
 import {
   customDraft,
   editableColumns,
@@ -138,7 +138,8 @@ export function PenaltyFormModal({
           ) : customColumns.length === 0 ? (
             <p className="text-muted-foreground">Chưa có cột nào để nhập.</p>
           ) : (
-            <CustomValueFields
+            <CustomValueGroups
+              table="penalty"
               columns={layout.data}
               draft={customValuesDraft}
               onChange={setCustomEdits}

@@ -22,6 +22,7 @@ import {
 import type {
   ColumnChange,
   ColumnDraft,
+  ColumnGroup,
   ColumnType,
   ColumnRules,
   ManagedTableColumn,
@@ -46,6 +47,7 @@ type EditableOption = {
 type ColumnFormModalProps = {
   open: boolean;
   column: ManagedTableColumn | null;
+  groups: ColumnGroup[] | null;
   busy: boolean;
   onClose: () => void;
   onSubmit: (payload: ColumnDraft | ColumnChange) => Promise<void>;
@@ -54,6 +56,7 @@ type ColumnFormModalProps = {
 export function ColumnFormModal({
   open,
   column,
+  groups,
   busy,
   onClose,
   onSubmit,
@@ -71,6 +74,7 @@ export function ColumnFormModal({
       <ColumnForm
         key={column?.id ?? 'new'}
         column={column}
+        groups={groups}
         busy={busy}
         onClose={onClose}
         onSubmit={onSubmit}
@@ -81,11 +85,13 @@ export function ColumnFormModal({
 
 function ColumnForm({
   column,
+  groups,
   busy,
   onClose,
   onSubmit,
 }: {
   column: ManagedTableColumn | null;
+  groups: ColumnGroup[] | null;
   busy: boolean;
   onClose: () => void;
   onSubmit: (payload: ColumnDraft | ColumnChange) => Promise<void>;
@@ -95,6 +101,7 @@ function ColumnForm({
   const usedOptionIds = new Set(column?.usedOptionIds ?? []);
 
   const [label, setLabel] = useState(column?.label ?? '');
+  const [groupId, setGroupId] = useState(column?.groupId ?? '');
   const [type, setType] = useState<ColumnType | null>(column?.type ?? null);
   const [required, setRequired] = useState(column?.required ?? false);
   const [unique, setUnique] = useState(column?.rules?.unique ?? false);
@@ -267,6 +274,7 @@ function ColumnForm({
 
     void onSubmit({
       label: trimmedLabel,
+      ...(groups ? { groupId: groupId || null } : {}),
       type,
       required: required && type !== 'BOOLEAN',
       options: preparedOptions,
@@ -310,6 +318,24 @@ function ColumnForm({
 
       {!builtin && (
         <>
+          {groups && (
+            <label className="text-foreground block text-sm font-medium">
+              Nhóm
+              <select
+                className="border-border bg-card focus:border-primary focus:ring-primary/10 mt-1 block h-10 w-full rounded-lg border px-3 text-sm font-normal outline-none focus:ring-2 disabled:opacity-50"
+                disabled={busy}
+                value={groupId}
+                onChange={(event) => setGroupId(event.target.value)}
+              >
+                <option value="">Không có nhóm</option>
+                {groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <fieldset className="space-y-1.5">
             <legend className="text-foreground mb-1.5 text-sm font-medium">
               Kiểu dữ liệu <span className="text-red-500">*</span>

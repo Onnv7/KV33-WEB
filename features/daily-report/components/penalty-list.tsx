@@ -1,4 +1,5 @@
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { RowAction } from '@/shared/ui/row-action';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
@@ -43,6 +44,7 @@ export function PenaltyList({
 }) {
   const { filters, changeFilters } = list;
   const layout = useTableLayout('penalty');
+  const groups = useColumnGroups('penalty');
   const facilityLayout = useTableLayout('facility');
   const columns: ColumnDef<Penalty>[] = [
     ...penaltyColumns(),
@@ -147,7 +149,12 @@ export function PenaltyList({
               columns={
                 layout.loading
                   ? []
-                  : arrangeColumns(columns, layout.data, facilityLayout.data)
+                  : arrangeColumns(
+                      columns,
+                      layout.data,
+                      facilityLayout.data,
+                      groups.data,
+                    )
               }
               data={list.data?.items ?? []}
               loading={list.loading || layout.loading}

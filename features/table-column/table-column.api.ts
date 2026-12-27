@@ -4,6 +4,8 @@ import type { ApiResponse } from '@/shared/types/api-response.types';
 import type {
   ColumnChange,
   ColumnDraft,
+  ColumnGroup,
+  ColumnGroupLayout,
   ManagedTable,
   ManagedTableColumn,
   TableColumn,
@@ -12,6 +14,9 @@ import type {
 const tablePath = (table: ManagedTable) => `${ApiPath.TABLE_COLUMN}/${table}`;
 const columnPath = (table: ManagedTable, id: string) =>
   `${tablePath(table)}/${encodeURIComponent(id)}`;
+const groupsPath = (table: ManagedTable) => `${tablePath(table)}/groups`;
+const groupPath = (table: ManagedTable, id: string) =>
+  `${groupsPath(table)}/${encodeURIComponent(id)}`;
 
 export const tableColumnApi = {
   async list(table: ManagedTable) {
@@ -34,6 +39,24 @@ export const tableColumnApi = {
   },
   async reorder(table: ManagedTable, ids: string[]) {
     await axiosAuth.put<ApiResponse>(`${tablePath(table)}/order`, { ids });
+  },
+  async listGroups(table: ManagedTable) {
+    const { data } = await axiosAuth.get<ApiResponse<ColumnGroup[]>>(
+      groupsPath(table),
+    );
+    return data.data;
+  },
+  async createGroup(table: ManagedTable, name: string) {
+    await axiosAuth.post<ApiResponse>(groupsPath(table), { name });
+  },
+  async renameGroup(table: ManagedTable, id: string, name: string) {
+    await axiosAuth.put<ApiResponse>(groupPath(table, id), { name });
+  },
+  async arrangeGroups(table: ManagedTable, groups: ColumnGroupLayout[]) {
+    await axiosAuth.put<ApiResponse>(`${groupsPath(table)}/layout`, { groups });
+  },
+  async removeGroup(table: ManagedTable, id: string) {
+    await axiosAuth.delete<ApiResponse>(groupPath(table, id));
   },
   async remove(table: ManagedTable, id: string) {
     await axiosAuth.delete<ApiResponse>(columnPath(table, id));

@@ -1,5 +1,6 @@
 import { FacilityRoleValues } from '@/features/facility/components/facility-role-values';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { FacilityStatusBadge } from '@/features/facility/components/facility-status-badge';
 import { Badge } from '@/shared/ui/badge';
@@ -73,6 +74,7 @@ export function ReportSummaryDetail({
   onClose: () => void;
 }) {
   const layout = useTableLayout('report');
+  const groups = useColumnGroups('report');
   const list = useReportPage(
     'report-summary-detail',
     () => filters,
@@ -86,6 +88,8 @@ export function ReportSummaryDetail({
       columns={arrangeColumns(
         withReportStatus(detailColumns(), layout.data),
         layout.data,
+        [],
+        groups.data,
       )}
       list={list}
       tableId="report-summary-detail"

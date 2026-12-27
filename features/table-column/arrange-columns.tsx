@@ -1,7 +1,11 @@
 import type { ColumnDef } from '@/shared/ui/data-table';
 import { isNumeric } from './column-types';
 import { CustomValueView } from './components/custom-value';
-import type { CustomValues, TableColumn } from './types/table-column.types';
+import type {
+  ColumnGroup,
+  CustomValues,
+  TableColumn,
+} from './types/table-column.types';
 import { facilityRoleColumn } from '@/features/facility/facility-column-rules';
 
 export function arrangeColumns<
@@ -13,6 +17,7 @@ export function arrangeColumns<
   columns: ColumnDef<T>[],
   layout: TableColumn[] | undefined,
   facilityColumns: TableColumn[] = [],
+  groups: ColumnGroup[] = [],
 ): ColumnDef<T>[] {
   if (!layout) return columns;
   const builtins = new Map(columns.map((column) => [column.id, column]));
@@ -36,7 +41,10 @@ export function arrangeColumns<
           ]
         : [];
     }
-    if (!item.builtin) return [customColumn(item)];
+    if (!item.builtin) {
+      const group = groups.find(({ id }) => id === item.groupId)?.name;
+      return [{ ...customColumn<T>(item), group }];
+    }
     const column = builtins.get(item.id);
     return column ? [{ ...column, header: item.label, hidden: false }] : [];
   });

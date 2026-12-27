@@ -20,6 +20,7 @@ export function sumMetric<T extends { sums: Record<string, number> }>(
         {
           ...column,
           builtin: false,
+          groupId: null,
           role: null,
           linkedRole: null,
           required: false,

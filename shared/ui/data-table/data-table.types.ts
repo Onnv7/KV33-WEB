@@ -3,6 +3,7 @@ export type ColumnDef<T> = {
   id: string;
   accessorKey?: keyof T;
   header: string;
+  group?: string;
   width?: string;
   align?: 'left' | 'center' | 'right';
   cell?: (row: T) => ReactNode;
