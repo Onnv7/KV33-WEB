@@ -1,8 +1,5 @@
 import { z } from 'zod';
-import {
-  FacilityRecordStatus,
-  FacilityStatus,
-} from '@/shared/constants/enum.constant';
+import { FacilityRecordStatus } from '@/shared/constants/enum.constant';
 import type {
   FacilityFieldRule,
   FacilityFieldRules,
@@ -38,9 +35,6 @@ export function createFacilitySchema(rules: FacilityFieldRules) {
 
   return z.object({
     name: textField(rules.name, 'Vui lòng nhập tên cơ sở'),
-    facilityStatus: z.enum(FacilityStatus, {
-      error: 'Vui lòng chọn trạng thái cơ sở',
-    }),
     facilityRecordStatus: z.enum(FacilityRecordStatus, {
       error: 'Vui lòng chọn trạng thái hồ sơ',
     }),

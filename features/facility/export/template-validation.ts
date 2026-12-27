@@ -40,11 +40,10 @@ export function createDropdowns(
 ): void {
   addDropdown(worksheet, 'F', 'WardLabels', !rules.ward.required);
   addDropdown(worksheet, 'G', 'FieldLabels', !rules.industryId.required);
-  addDropdown(worksheet, 'I', 'FacilityStatusLabels');
 
   addDependentIndustryDropdown(worksheet, industryGroups);
   columns.forEach((column, index) => {
-    const letter = worksheet.getColumn(10 + index).letter;
+    const letter = worksheet.getColumn(9 + index).letter;
     if (column.type === 'SELECT' || column.type === 'ENUM')
       addDropdown(worksheet, letter, `CustomLabels${index}`, !column.required);
     if (column.type === 'BOOLEAN')

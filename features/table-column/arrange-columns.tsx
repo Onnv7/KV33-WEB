@@ -19,7 +19,7 @@ export function arrangeColumns<
   const managed = new Set(layout.map(({ id }) => id));
   const arranged = layout.flatMap((item): ColumnDef<T>[] => {
     if (item.hidden) return [];
-    if (item.linkedRole) {
+    if (item.linkedRole && !builtins.has(item.id)) {
       const source = facilityRoleColumn(facilityColumns, item.linkedRole);
       return source
         ? [

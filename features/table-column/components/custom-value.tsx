@@ -1,3 +1,4 @@
+import { facilityStatusTone } from '@/shared/constants/enum.constant';
 import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { customValueText } from '../custom-values';
 import type { CustomValue, TableColumn } from '../types/table-column.types';
@@ -27,6 +28,8 @@ export function CustomValueView({
 }) {
   const text = customValueText(column, value);
   if (!text) return '—';
+  if (column.role === 'facilityStatus' && typeof value === 'string')
+    return <Badge tone={facilityStatusTone(value)}>{text}</Badge>;
   if (column.type === 'ENUM' && typeof value === 'string')
     return <Badge tone={optionTone(column, value)}>{text}</Badge>;
   if (column.type === 'BOOLEAN')

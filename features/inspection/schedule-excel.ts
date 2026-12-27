@@ -7,7 +7,6 @@ import type { TableColumn } from '@/features/table-column/types/table-column.typ
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
 import { defaultInspectionType } from './inspection-type';
 import { Workbook } from 'exceljs';
-import { facilityStatusMap } from '@/shared/constants/enum.constant';
 import { styleExportSheet } from '@/shared/excel/excel-export';
 import type { FacilityItemType } from '@/features/facility/types/facility-response.types';
 import { formatFacilityAddress } from './facility-address';
@@ -59,7 +58,7 @@ export function buildScheduleExport(
       item.type.name,
       inspectionStatusLabels[item.inspectionStatus],
       item.late ? 'Có' : 'Không',
-      result ? facilityStatusMap[result.facilityStatus] : null,
+      result ? (result.facilityStatus?.label ?? '—') : null,
       item.registrationNote,
       result?.note,
       ...roleColumns.map((column) =>

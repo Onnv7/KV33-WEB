@@ -15,9 +15,7 @@ import LoadingOverlay from '@/shared/ui/loading-overlay';
 import { Modal } from '@/shared/ui/modal';
 import {
   Role,
-  facilityStatusTones,
   facilityRecordStatusTones,
-  facilityStatusMap,
   facilityRecordStatusMap,
 } from '@/shared/constants/enum.constant';
 import { facilityService } from '@/features/facility/facility.service';
@@ -122,12 +120,6 @@ export function ViewFacilityModal({
     facilityRecordStatusTones,
     facility?.facilityRecordStatus,
   );
-  const facilityStatusLabel = enumBadge(
-    facilityStatusMap,
-    facilityStatusTones,
-    facility?.facilityStatus,
-  );
-
   return (
     <>
       <Modal
@@ -148,7 +140,6 @@ export function ViewFacilityModal({
               <FacilityInformationSection
                 facility={facility}
                 statusLabel={statusLabel}
-                facilityStatusLabel={facilityStatusLabel}
               />
 
               <FacilityAddressSection facility={facility} address={address} />

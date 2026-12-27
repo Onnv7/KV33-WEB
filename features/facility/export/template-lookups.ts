@@ -1,8 +1,6 @@
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import ExcelJS from 'exceljs';
 
-import { facilityStatusMap } from '@/shared/constants/enum.constant';
-
 import { GetIndustryListResponse } from '@/features/industry/types/industry-response.types';
 import {
   LOOKUP_SHEET_NAME,
@@ -68,17 +66,6 @@ export function createLookupData(
     sheet.getCell(`O${row}`).value = industry.id;
     sheet.getCell(`P${row}`).value = industry.fieldId;
   });
-  addLookupList(
-    workbook,
-    sheet,
-    19,
-    'FacilityStatus',
-    Object.entries(facilityStatusMap).map(([value, label]) => ({
-      label,
-      value,
-    })),
-    'FacilityStatusLabels',
-  );
   sheet.getCell('U1').value = 'Empty';
   sheet.getCell('U2').value = '';
 

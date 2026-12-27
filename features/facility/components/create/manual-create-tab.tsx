@@ -2,6 +2,7 @@
 
 import {
   changeFacilityDraft,
+  facilityDraftDefaults,
   facilityFormColumns,
   parseFacilityDraft,
 } from '@/features/facility/facility-column-rules';
@@ -41,7 +42,12 @@ export function ManualCreateTab({
   const layout = useTableLayout('facility');
   const [customDraftState, setCustomDraftState] = useState<CustomDraft>({});
   const customColumns = layout.data ? editableColumns(layout.data) : [];
-  const formColumns = facilityFormColumns(layout.data ?? [], customDraftState);
+  const withDefaults = (edits: CustomDraft): CustomDraft => ({
+    ...facilityDraftDefaults(layout.data ?? []),
+    ...edits,
+  });
+  const customDraft = withDefaults(customDraftState);
+  const formColumns = facilityFormColumns(layout.data ?? [], customDraft);
   const model = useFacilityForm('create', layout.data);
   const {
     form: {
@@ -60,7 +66,7 @@ export function ManualCreateTab({
       return;
     }
     if (layout.loading || !layout.data || layout.error) return;
-    const parsed = parseFacilityDraft(layout.data, customDraftState);
+    const parsed = parseFacilityDraft(layout.data, customDraft);
     if (parsed.error) {
       warning({
         title: 'Tạo cơ sở mới',
@@ -117,10 +123,14 @@ export function ManualCreateTab({
           </h3>
           <CustomValueFields
             columns={formColumns}
-            draft={customDraftState}
+            draft={customDraft}
             onChange={(next) =>
               setCustomDraftState((previous) =>
-                changeFacilityDraft(layout.data ?? [], previous, next),
+                changeFacilityDraft(
+                  layout.data ?? [],
+                  withDefaults(previous),
+                  next,
+                ),
               )
             }
             disabled={isSubmitting}

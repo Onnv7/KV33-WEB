@@ -1,5 +1,4 @@
 import type { LucideIcon } from 'lucide-react';
-import { facilityStatusMap } from '@/shared/constants/enum.constant';
 import type {
   ColumnFacet,
   Facet,
@@ -12,7 +11,6 @@ export const facetLabels = {
   field: 'Lĩnh vực',
   industry: 'Ngành nghề',
   ward: 'Phường/xã',
-  facilityStatus: 'Trạng thái cơ sở',
   type: 'Loại kiểm tra',
   officer: 'Cán bộ',
 } satisfies Record<FixedFacet, string>;
@@ -65,13 +63,9 @@ export function facetParams(filters: object) {
   return params;
 }
 
-const enumLabels: Partial<Record<Facet, Record<string, string>>> = {
-  facilityStatus: facilityStatusMap,
-};
-
 export function facetName(facet: Facet, { id, name }: FacetItem) {
   if (facet.startsWith('column:')) return name || 'Chưa phân loại';
-  return id === 'none' ? 'Chưa phân loại' : (enumLabels[facet]?.[id] ?? name);
+  return id === 'none' ? 'Chưa phân loại' : name;
 }
 
 export function facetShortName(facet: Facet, item: FacetItem) {

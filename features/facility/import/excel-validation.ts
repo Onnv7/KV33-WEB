@@ -1,9 +1,7 @@
 import { createFacilitySchema } from '@/features/facility/schemas/facility-create.schema';
 import type { FacilityFieldRules } from '../facility-field-rules';
-import { facilityStatusMap } from '@/shared/constants/enum.constant';
 import {
   FIELD_LABELS,
-  findEnumValue,
   readText,
   type ExcelFacilityDraft,
   type RawExcelRow,
@@ -60,12 +58,6 @@ export function validateExcelRow(
   ) {
     messages.push(
       'Ngành nghề hoạt động không hợp lệ. Vui lòng chọn trong danh sách của lĩnh vực.',
-    );
-  }
-
-  if (!findEnumValue(facilityStatusMap, raw.facilityStatus)) {
-    messages.push(
-      'Trạng thái cơ sở không hợp lệ. Vui lòng chọn trong danh sách.',
     );
   }
   return [...new Set(messages)];

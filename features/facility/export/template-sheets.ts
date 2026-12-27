@@ -9,8 +9,6 @@ import type {
   FacilityFieldRules,
 } from '../facility-field-rules';
 
-import { facilityStatusMap } from '@/shared/constants/enum.constant';
-
 import { GetIndustryListResponse } from '@/features/industry/types/industry-response.types';
 import {
   MAX_ROWS,
@@ -55,7 +53,6 @@ const headers: ExcelColumn[] = [
     width: 45,
     field: 'industryId',
   },
-  { header: 'Trạng thái cơ sở', key: 'facilityStatus', width: 24 },
 ];
 
 export function createMainWorksheet(
@@ -116,11 +113,6 @@ export function createMainWorksheet(
     ward: 'Dĩ An',
     field: sampleField?.name ?? '',
     industry: sampleIndustry?.name ?? '',
-
-    facilityStatus:
-      facilityStatusMap[
-        Object.keys(facilityStatusMap)[0] as keyof typeof facilityStatusMap
-      ],
   });
 
   const examples = columns.map((column) =>

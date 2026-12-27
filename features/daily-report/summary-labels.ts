@@ -1,8 +1,5 @@
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
-import {
-  facilityStatusMap,
-  facilityStatusTones,
-} from '@/shared/constants/enum.constant';
+import { facilityStatusTone } from '@/shared/constants/enum.constant';
 import { type OfficerCounts, type ReportSummary } from './types/report.types';
 
 export const insuranceLabels = {
@@ -30,7 +27,14 @@ export const totalKeys = Object.keys(
   totalLabels,
 ) as (keyof typeof totalLabels)[];
 
-export function summaryBreakdowns(summary: ReportSummary) {
+export function summaryBreakdowns(
+  summary: ReportSummary,
+  statusColumnId?: string,
+) {
+  const statuses = summary.facilityStatuses;
+  const columnFacets = (summary.columnFacets ?? []).filter(
+    (column) => !statuses.length || column.id !== statusColumnId,
+  );
   return [
     {
       title: 'Loại kiểm tra',
@@ -41,18 +45,20 @@ export function summaryBreakdowns(summary: ReportSummary) {
         tone: inspectionTypeTone(id),
       })),
     },
-    {
-      title: 'Trạng thái cơ sở',
-      rows: (
-        Object.keys(facilityStatusMap) as (keyof typeof facilityStatusMap)[]
-      ).map((id) => ({
-        id,
-        label: facilityStatusMap[id],
-        tone: facilityStatusTones[id],
-        value: summary.byFacilityStatus[id] ?? 0,
-      })),
-    },
-    ...(summary.columnFacets ?? []).map((column) => ({
+    ...(statuses.length
+      ? [
+          {
+            title: 'Trạng thái cơ sở',
+            rows: statuses.map(({ id, label, count }) => ({
+              id,
+              label,
+              tone: facilityStatusTone(id),
+              value: count,
+            })),
+          },
+        ]
+      : []),
+    ...columnFacets.map((column) => ({
       title: column.label,
       rows: column.rows.map(({ id, name, visits }) => ({
         id,

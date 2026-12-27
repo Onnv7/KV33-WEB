@@ -1,8 +1,5 @@
 import type { CustomValueChanges } from '@/features/table-column/types/table-column.types';
-import {
-  FacilityRecordStatus,
-  facilityStatusMap,
-} from '@/shared/constants/enum.constant';
+import { FacilityRecordStatus } from '@/shared/constants/enum.constant';
 import type { GetIndustryListResponse } from '@/features/industry/types/industry-response.types';
 
 export type RawExcelRow = Record<string, unknown>;
@@ -29,7 +26,6 @@ export const FIELD_LABELS: Record<string, string> = {
   ward: 'Phường',
   field: 'Lĩnh vực hoạt động',
   industry: 'Ngành nghề hoạt động',
-  facilityStatus: 'Trạng thái cơ sở',
 };
 
 export const EXPECTED_HEADERS = [
@@ -41,7 +37,6 @@ export const EXPECTED_HEADERS = [
   'Phường *',
   'Lĩnh vực hoạt động *',
   'Ngành nghề hoạt động *',
-  'Trạng thái cơ sở *',
 ];
 
 export function readText(value: unknown): string {
@@ -60,16 +55,6 @@ export function readBoolean(value: unknown): boolean | undefined {
   return undefined;
 }
 
-export function findEnumValue<T extends string>(
-  map: Record<T, string>,
-  value: unknown,
-): T | undefined {
-  const text = readText(value);
-  if (!text) return undefined;
-  const keys = Object.keys(map) as T[];
-  return keys.find((key) => key === text || map[key] === text);
-}
-
 export const FIXED_FIELDS = [
   'name',
   'pc07RecordCode',
@@ -79,7 +64,6 @@ export const FIXED_FIELDS = [
   'ward',
   'field',
   'industry',
-  'facilityStatus',
 ];
 
 export function mapExcelRowToObject(
@@ -118,8 +102,6 @@ export function parseExcelRow(
   raw: RawExcelRow,
   industryGroups: IndustryGroups,
 ) {
-  const facilityStatus = findEnumValue(facilityStatusMap, raw.facilityStatus);
-
   return {
     name: readText(raw.name),
     pc07RecordCode: readText(raw.pc07RecordCode),
@@ -133,7 +115,6 @@ export function parseExcelRow(
     fieldId: readText(raw.field),
     industryId: getIndustryId(raw.field, raw.industry, industryGroups),
 
-    facilityStatus,
     facilityRecordStatus: FacilityRecordStatus.NEW,
   };
 }

@@ -10,6 +10,7 @@ export const normalizeHeader = (value: unknown) =>
     .toLocaleLowerCase('vi');
 
 const legacyHeaders = {
+  status: 'Trạng thái cơ sở',
   owner: 'Loại chủ sở hữu',
   group: 'Phụ lục II',
   third: 'Thuộc Phụ lục III?',
@@ -18,6 +19,10 @@ const legacyHeaders = {
 };
 
 const legacyOptions: Record<string, string> = {
+  [normalizeHeader('Đang hoạt động')]: 'ACTIVE',
+  [normalizeHeader('Tạm ngưng hoạt động')]: 'TEMPORARILY_SUSPENDED',
+  [normalizeHeader('Ngưng hoạt động')]: 'INACTIVE',
+  [normalizeHeader('Giải thể')]: 'DISSOLVED',
   [normalizeHeader('Tổ chức')]: 'ORGANIZATION',
   [normalizeHeader('Cá nhân')]: 'INDIVIDUAL',
   [normalizeHeader('Phụ lục II - Nhóm 1')]: 'APPENDIX_2_GROUP_1',
@@ -52,10 +57,21 @@ export function mergeLegacyCells(
   const errors: string[] = [];
   const read = (key: string) =>
     legacy.has(key) ? String(cells[legacy.get(key)!] ?? '').trim() : '';
-  for (const role of ['ownerType', 'appendix', 'approval'] as const) {
+  const legacyKeys = {
+    facilityStatus: 'status',
+    ownerType: 'owner',
+    appendix: 'appendix',
+    approval: 'approval',
+  } as const;
+  for (const role of [
+    'facilityStatus',
+    'ownerType',
+    'appendix',
+    'approval',
+  ] as const) {
     const column = facilityRoleColumn(columns, role);
     if (!column || matches.has(column.id)) continue;
-    const key = role === 'ownerType' ? 'owner' : role;
+    const key = legacyKeys[role];
     if (
       role === 'appendix'
         ? !['group', 'third', 'seventh'].some((key) => legacy.has(key))

@@ -4,15 +4,11 @@ import {
   editableColumns,
 } from '@/features/table-column/custom-values';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
-import {
-  facilityRecordStatusMap,
-  facilityStatusMap,
-} from '@/shared/constants/enum.constant';
+import { facilityRecordStatusMap } from '@/shared/constants/enum.constant';
 
 export const facilityExportHeaders = [
   'STT',
   'Tên cơ sở',
-  'Trạng thái cơ sở',
   'Trạng thái hồ sơ',
   'Mã hồ sơ PC07',
   'Mã trung tâm chỉ huy',
@@ -32,7 +28,6 @@ export function buildFacilityExportRows(
   return facilities.map((facility, index) => [
     index + 1,
     facility.name ?? '',
-    facilityStatusMap[facility.facilityStatus] ?? '',
     facilityRecordStatusMap[facility.facilityRecordStatus] ?? '',
     String(facility.pc07RecordCode ?? ''),
     String(facility.commandCenter?.code ?? ''),

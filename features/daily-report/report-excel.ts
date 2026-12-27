@@ -5,14 +5,13 @@ import {
   editableColumns,
 } from '@/features/table-column/custom-values';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
-import { facilityStatusMap } from '@/shared/constants/enum.constant';
 import {
   downloadExcelWorkbook,
   styleExportSheet,
 } from '@/shared/excel/excel-export';
 import { dateOnly } from './date-ranges';
 import { facetDimensions, facetRows, facetName } from './facets';
-import { reportText, yesNo } from './report-values';
+import { hasStatusColumn, reportText, yesNo } from './report-values';
 import {
   insuranceLabels,
   officerCountKeys,
@@ -41,6 +40,7 @@ export function buildReportWorkbook(
   facilityLayout: TableColumn[] = [],
 ) {
   const customColumns = editableColumns(layout);
+  const showStatus = hasStatusColumn(layout);
   const roleColumns = (['ownerType', 'appendix'] as const).flatMap((role) => {
     const column = facilityRoleColumn(facilityLayout, role);
     return column ? [column] : [];
@@ -67,7 +67,7 @@ export function buildReportWorkbook(
     },
     { header: 'Đã dời lịch', width: 15 },
     { header: 'Báo cáo trễ hạn', width: 12 },
-    { header: 'Trạng thái cơ sở', width: 26 },
+    ...(showStatus ? [{ header: 'Trạng thái cơ sở', width: 26 }] : []),
     { header: 'Thuộc diện mua bảo hiểm', width: 24 },
     { header: 'Ghi chú', width: 44 },
     { header: 'Có xử phạt', width: 15 },
@@ -101,7 +101,7 @@ export function buildReportWorkbook(
       dateCell(row.reportedOn),
       yesNo(row.postponed),
       yesNo(row.late),
-      facilityStatusMap[row.facilityStatus],
+      ...(showStatus ? [row.facilityStatus?.label ?? '—'] : []),
       yesNo(row.insuranceRequired),
       reportText(row.note),
       yesNo(row.hasPenalty),

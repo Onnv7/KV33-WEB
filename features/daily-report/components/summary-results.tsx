@@ -32,6 +32,8 @@ import type {
   ReportSummary,
   SummaryFilter,
 } from '../types/report.types';
+import { facilityStatusColumn } from '@/features/facility/facility-column-rules';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
 import { inspectionDatasets } from '../chart-datasets';
 import { ChartGrid } from './chart-grid';
@@ -214,6 +216,8 @@ export function SummaryResults({
 }
 
 function SummaryTables({ data }: { data: ReportSummary }) {
+  const facilityLayout = useTableLayout('facility');
+  const statusColumnId = facilityStatusColumn(facilityLayout.data ?? [])?.id;
   const composition = compositionBars(data).map(({ label, parts }) => ({
     title: label,
     rows: parts.map((part) => ({
@@ -226,27 +230,29 @@ function SummaryTables({ data }: { data: ReportSummary }) {
   return (
     <>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {[...composition, ...summaryBreakdowns(data)].map(({ title, rows }) => (
-          <SummaryPanel key={title} title={title}>
-            <table className="w-full text-sm">
-              <tbody>
-                {rows.map(({ id, label, value, tone }) => (
-                  <tr key={id} className="border-border border-t">
-                    <th
-                      scope="row"
-                      className="py-1.5 pr-3 text-left font-normal wrap-anywhere"
-                    >
-                      {tone ? <Badge tone={tone}>{label}</Badge> : label}
-                    </th>
-                    <td className="py-1.5 text-right font-medium tabular-nums">
-                      {value}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </SummaryPanel>
-        ))}
+        {[...composition, ...summaryBreakdowns(data, statusColumnId)].map(
+          ({ title, rows }) => (
+            <SummaryPanel key={title} title={title}>
+              <table className="w-full text-sm">
+                <tbody>
+                  {rows.map(({ id, label, value, tone }) => (
+                    <tr key={id} className="border-border border-t">
+                      <th
+                        scope="row"
+                        className="py-1.5 pr-3 text-left font-normal wrap-anywhere"
+                      >
+                        {tone ? <Badge tone={tone}>{label}</Badge> : label}
+                      </th>
+                      <td className="py-1.5 text-right font-medium tabular-nums">
+                        {value}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </SummaryPanel>
+          ),
+        )}
       </div>
       <SummaryPanel title="Theo ngày báo cáo">
         <div className="max-h-72 overflow-y-auto">

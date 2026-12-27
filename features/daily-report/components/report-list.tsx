@@ -6,10 +6,7 @@ import { inspectionTypeTone } from '@/features/inspection/inspection-type';
 import { Eye, Gavel, Lock, Pencil, Trash2 } from 'lucide-react';
 import { inspectionStatusTones } from '@/features/inspection/labels';
 import { Badge } from '@/shared/ui/badge';
-import {
-  facilityStatusMap,
-  facilityStatusTones,
-} from '@/shared/constants/enum.constant';
+import { FacilityStatusBadge } from '@/features/facility/components/facility-status-badge';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
 import { reportDate } from '../date-ranges';
 import type { useReportPage } from '../hooks/use-report-page';
@@ -23,7 +20,7 @@ import {
   ReportSearch,
   validRange,
 } from './report-controls';
-import { reportText, yesNo } from '../report-values';
+import { reportText, withReportStatus, yesNo } from '../report-values';
 import { ReportExport } from './report-export';
 
 const reportColumns: ColumnDef<Report>[] = [
@@ -94,11 +91,7 @@ const reportColumns: ColumnDef<Report>[] = [
   {
     id: 'status',
     header: 'Trạng thái cơ sở',
-    cell: (row) => (
-      <Badge tone={facilityStatusTones[row.facilityStatus]}>
-        {facilityStatusMap[row.facilityStatus]}
-      </Badge>
-    ),
+    cell: (row) => <FacilityStatusBadge status={row.facilityStatus} />,
   },
 ];
 
@@ -229,7 +222,12 @@ export function ReportList({
             <DataTable
               tableId="daily-report-reported"
               columns={
-                layout.loading ? [] : arrangeColumns(columns, layout.data)
+                layout.loading
+                  ? []
+                  : arrangeColumns(
+                      withReportStatus(columns, layout.data),
+                      layout.data,
+                    )
               }
               data={list.data?.items ?? []}
               loading={list.loading || layout.loading}

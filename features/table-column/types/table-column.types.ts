@@ -48,8 +48,14 @@ export type ColumnFieldChange = {
 export type TableColumn = {
   id: string;
   builtin: boolean;
-  role: 'insurance' | 'ownerType' | 'appendix' | 'approval' | null;
-  linkedRole: 'ownerType' | 'appendix' | null;
+  role:
+    | 'insurance'
+    | 'ownerType'
+    | 'appendix'
+    | 'approval'
+    | 'facilityStatus'
+    | null;
+  linkedRole: 'ownerType' | 'appendix' | 'facilityStatus' | null;
   label: string;
   type: ColumnType | null;
   required: boolean;

@@ -34,6 +34,7 @@ import type {
 import { columnTypeInfo } from '../column-types';
 import { changedFieldLabels } from '../builtin-fields';
 import { ColumnFormModal } from './column-form-modal';
+import { roleRules } from '../role-rules';
 import { SortableColumnRow } from './sortable-column-row';
 
 const tableLabels: Record<ManagedTable, string> = {
@@ -57,14 +58,6 @@ type ColumnAction =
   | { kind: 'edit'; column: ManagedTableColumn | null }
   | { kind: 'hide'; column: ManagedTableColumn }
   | { kind: 'delete'; column: ManagedTableColumn };
-
-const roleRules = {
-  insurance: 'Tính bảo hiểm trong báo cáo',
-  ownerType: 'Cột Tổ chức/Cá nhân ở bảng Xử phạt',
-  appendix:
-    'Quy tắc phụ lục, thống kê ngành nghề theo phụ lục và cột Phụ lục ở bảng Xử phạt',
-  approval: 'Quy tắc chỉ áp dụng khi có Phụ lục III',
-};
 
 export default function ColumnSettings() {
   const [table, setTable] = useState<ManagedTable>('facility');

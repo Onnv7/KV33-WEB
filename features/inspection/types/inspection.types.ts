@@ -1,7 +1,7 @@
 import type { CustomValues } from '@/features/table-column/types/table-column.types';
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
 import type { LastUpdate } from '@/shared/types/last-update';
-import type { FacilityStatus } from '@/shared/constants/enum.constant';
+import type { FacilityStatusValue } from '@/features/facility/types/facility.types';
 
 export type InspectionStatus =
   'UPCOMING' | 'DUE_TODAY' | 'OVERDUE' | 'RESCHEDULED' | 'REPORTED';
@@ -39,7 +39,7 @@ export type InspectionSchedule = {
     insuranceRequired: boolean | null;
     customValues?: CustomValues | null;
     inspectedOn: string | null;
-    facilityStatus: FacilityStatus;
+    facilityStatus: FacilityStatusValue | null;
     note: string | null;
   } | null;
 };

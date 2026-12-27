@@ -9,17 +9,14 @@ import {
   inspectionStatusTones,
   lateBadgeTone,
 } from '@/features/inspection/labels';
+import { FacilityStatusBadge } from '@/features/facility/components/facility-status-badge';
 import { useAuth } from '@/features/auth/context/use-auth';
-import {
-  Role,
-  facilityStatusMap,
-  facilityStatusTones,
-} from '@/shared/constants/enum.constant';
+import { Role } from '@/shared/constants/enum.constant';
 import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Modal } from '@/shared/ui/modal';
 import { reportDate, vietnamTime } from '../date-ranges';
-import { reportText, yesNo } from '../report-values';
+import { hasStatusColumn, reportText, yesNo } from '../report-values';
 import type { Report } from '../types/report.types';
 
 function DetailSection({
@@ -148,11 +145,11 @@ export function ReportDetail({
           </DetailRow>
         </DetailSection>
         <DetailSection title="Kết quả">
-          <DetailRow label="Trạng thái cơ sở">
-            <Badge tone={facilityStatusTones[row.facilityStatus]}>
-              {facilityStatusMap[row.facilityStatus]}
-            </Badge>
-          </DetailRow>
+          {hasStatusColumn(reportLayout.data) && (
+            <DetailRow label="Trạng thái cơ sở">
+              <FacilityStatusBadge status={row.facilityStatus} />
+            </DetailRow>
+          )}
           <DetailRow label="Thuộc diện mua bảo hiểm">
             <BooleanBadge value={row.insuranceRequired} tone="sky" />
           </DetailRow>

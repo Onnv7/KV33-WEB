@@ -15,6 +15,17 @@ export function facilityRoleColumn(
   return editableColumns(columns).find((column) => column.role === role);
 }
 
+export function facilityStatusColumn(columns: TableColumn[]) {
+  const column = facilityRoleColumn(columns, 'facilityStatus');
+  return column?.type === 'SELECT' ? column : undefined;
+}
+
+export function facilityDraftDefaults(columns: TableColumn[]): CustomDraft {
+  const column = facilityStatusColumn(columns);
+  const first = column?.options.find((option) => !option.hidden);
+  return column && first ? { [column.id]: first.id } : {};
+}
+
 function appendixRules(columns: TableColumn[]) {
   const column = facilityRoleColumn(columns, 'appendix');
   const appendix = column?.type === 'MULTI_DROPLIST' ? column : undefined;

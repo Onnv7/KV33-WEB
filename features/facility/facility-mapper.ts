@@ -12,7 +12,6 @@ export const facilityMapper = {
     return {
       id: facility.id,
       name: facility.name,
-      facilityStatus: facility.facilityStatus,
       facilityRecordStatus: facility.facilityRecordStatus,
       pc07RecordCode: facility.pc07RecordCode,
       commandCenter: {
@@ -37,7 +36,6 @@ export const facilityMapper = {
       lastUpdate: facility.lastUpdate,
       customValues: facility.customValues,
       name: facility.name ?? '',
-      facilityStatus: facility.facilityStatus ?? '',
       pc07RecordCode: facility.pc07RecordCode ?? '',
       commandCenter: {
         code: facility.commandCenter?.code ?? '',
@@ -56,7 +54,6 @@ export const facilityMapper = {
   ): UpdateFacilityRequest => {
     return {
       name: formData.name,
-      facilityStatus: formData.facilityStatus ?? '',
       facilityRecordStatus: formData.facilityRecordStatus,
       pc07RecordCode: formData.pc07RecordCode,
       commandCenter: {

@@ -30,7 +30,6 @@ export function facilityDefaults(mode: Mode) {
     streetName: '',
     neighborhood: '',
     ward: '',
-    facilityStatus: undefined,
     facilityRecordStatus:
       mode === 'create' ? FacilityRecordStatus.NEW : undefined,
     fieldId: '',
@@ -93,7 +92,6 @@ export function facilityValues(facility: FacilityFormSchema) {
     streetName: facility.streetName ?? '',
     neighborhood: facility.neighborhood ?? '',
     ward: facility.ward ?? '',
-    facilityStatus: facility.facilityStatus ?? undefined,
 
     facilityRecordStatus: facility.facilityRecordStatus ?? undefined,
 

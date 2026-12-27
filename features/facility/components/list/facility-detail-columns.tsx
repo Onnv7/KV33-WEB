@@ -1,23 +1,7 @@
-import { Badge } from '@/shared/ui/badge';
 import { ColumnDef } from '@/shared/ui/data-table';
-import {
-  facilityStatusTones,
-  facilityStatusMap,
-} from '@/shared/constants/enum.constant';
 import { FacilityInRowType } from '@/features/facility/types/facility.types';
 
 export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
-  {
-    id: 'facilityStatus',
-    header: 'Trạng thái cơ sở',
-    align: 'center',
-    width: '150px',
-    cell: (row) => (
-      <Badge tone={facilityStatusTones[row.facilityStatus]}>
-        {facilityStatusMap[row.facilityStatus]}
-      </Badge>
-    ),
-  },
   {
     id: 'facilityCodes',
     header: 'Mã PC07 / Mã Trung tâm chỉ huy',

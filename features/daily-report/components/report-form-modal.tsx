@@ -1,4 +1,7 @@
-import { facilityRoleColumn } from '@/features/facility/facility-column-rules';
+import {
+  facilityRoleColumn,
+  facilityStatusColumn,
+} from '@/features/facility/facility-column-rules';
 import { useState, type FormEvent } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
@@ -9,10 +12,6 @@ import {
   type CustomDraft,
 } from '@/features/table-column/custom-values';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
-import {
-  FacilityStatus,
-  facilityStatusMap,
-} from '@/shared/constants/enum.constant';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { Modal } from '@/shared/ui/modal';
 import { reportDate } from '../date-ranges';
@@ -28,7 +27,8 @@ import { primaryButton, secondaryButton } from './report-controls';
 import { ReportFormFields, type ReportDraft } from './report-form-fields';
 
 type Confirmation =
-  { kind: 'postpone' } | { kind: 'status'; fields: ReportFields };
+  | { kind: 'postpone' }
+  | { kind: 'status'; fields: ReportFields; statusLabel: string };
 
 export function ReportFormModal({
   row,
@@ -62,10 +62,18 @@ export function ReportFormModal({
   const [reportCustomEdits, setReportCustomEdits] = useState<CustomDraft>({});
   const [penaltyCustomEdits, setPenaltyCustomEdits] = useState<CustomDraft>({});
   const [fields, setFields] = useState<ReportDraft>({
-    facilityStatus: report?.facilityStatus ?? FacilityStatus.ACTIVE,
     insuranceRequired: report ? Boolean(report.insuranceRequired) : inAppendix7,
     note: report?.note ?? '',
   });
+  const [statusEdit, setStatusEdit] = useState<string>();
+  const statusColumn = facilityStatusColumn(facilityLayout.data ?? []);
+  const firstStatus = statusColumn?.options.find((option) => !option.hidden);
+  const statusOptions =
+    statusColumn?.options.filter(
+      (option) => !option.hidden || option.id === report?.facilityStatus?.id,
+    ) ?? [];
+  const statusValue =
+    statusEdit ?? (report ? report.facilityStatus?.id : firstStatus?.id) ?? '';
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [error, setError] = useState('');
   const reportLayout = useTableLayout('report');
@@ -148,14 +156,14 @@ export function ReportFormModal({
       setConfirmation({ kind: 'postpone' });
       return;
     }
-    if (!fields.facilityStatus) {
+    if (statusColumn?.required && !statusValue) {
       setError('Vui lòng chọn trạng thái cơ sở.');
       return;
     }
     const values: ReportFields = {
       ...fields,
       insuranceRequired,
-      facilityStatus: fields.facilityStatus as FacilityStatus,
+      facilityStatus: (statusColumn && statusValue) || undefined,
       customValues: {},
       note: fields.note.trim(),
     };
@@ -178,8 +186,16 @@ export function ReportFormModal({
       }
       values.penalty = { customValues: parsed.values };
     }
-    if (values.facilityStatus === FacilityStatus.ACTIVE) save(values);
-    else setConfirmation({ kind: 'status', fields: values });
+    const chosen = statusOptions.find(
+      (option) => option.id === values.facilityStatus,
+    );
+    if (!chosen || chosen.id === firstStatus?.id) save(values);
+    else
+      setConfirmation({
+        kind: 'status',
+        fields: values,
+        statusLabel: chosen.label,
+      });
   }
 
   const close = () => {
@@ -214,7 +230,7 @@ export function ReportFormModal({
         ) : (
           <>
             Lưu báo cáo của <strong>{row.facility.name}</strong> với trạng thái
-            “{facilityStatusMap[confirmation.fields.facilityStatus]}”?
+            “{confirmation.statusLabel}”?
           </>
         )}
       </ConfirmModal>
@@ -270,6 +286,15 @@ export function ReportFormModal({
                 update={update}
                 inAppendix7={inAppendix7}
                 showInsurance={Boolean(insuranceColumn)}
+                status={
+                  statusColumn && {
+                    label: statusColumn.label,
+                    required: statusColumn.required,
+                    options: statusOptions,
+                    value: statusValue,
+                    onChange: setStatusEdit,
+                  }
+                }
               />
               {reportLayout.loading ? (
                 <p role="status">

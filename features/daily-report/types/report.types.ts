@@ -1,7 +1,7 @@
 import type { SumColumn } from '../sum-metrics';
 import type { ColumnFacet, FacetFilters, FacetRows } from './facet.types';
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
-import type { FacilityStatus } from '@/shared/constants/enum.constant';
+import type { FacilityStatusValue } from '@/features/facility/types/facility.types';
 import type {
   CustomValueChanges,
   CustomValues,
@@ -26,11 +26,12 @@ export type PendingReport = Officer & {
   scheduledOn: string;
   postponed: boolean;
   canReport: boolean;
+  facilityStatus: FacilityStatusValue | null;
   facilityValues: CustomValues | null;
 };
 
 export type ReportFields = {
-  facilityStatus: FacilityStatus;
+  facilityStatus?: string;
   insuranceRequired: boolean;
   note: string;
   penalty?: PenaltySaveBody;
@@ -40,7 +41,6 @@ export type ReportFields = {
 export type Report = PendingReport & {
   reportedOn: string;
   late: boolean;
-  facilityStatus: FacilityStatus;
   insuranceRequired: boolean | null;
   note: string | null;
   hasPenalty: boolean;
@@ -78,7 +78,7 @@ export type ReportSummary = OfficerCounts & {
   byType: (CatalogItem & { visits: number })[];
   insurance: { required: number; bought: number; missing: number } | null;
   sumColumns: SumColumn[];
-  byFacilityStatus: Partial<Record<FacilityStatus, number>>;
+  facilityStatuses: (FacilityStatusValue & { count: number })[];
   officers: (Officer & OfficerCounts)[];
 };
 

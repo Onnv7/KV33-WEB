@@ -35,13 +35,6 @@ export enum FacilityRecordStatus {
   NEW = 'NEW',
 }
 
-export enum FacilityStatus {
-  ACTIVE = 'ACTIVE',
-  TEMPORARILY_SUSPENDED = 'TEMPORARILY_SUSPENDED',
-  INACTIVE = 'INACTIVE',
-  DISSOLVED = 'DISSOLVED',
-}
-
 export const facilityRecordStatusMap: Record<FacilityRecordStatus, string> = {
   [FacilityRecordStatus.ACTIVE]: 'Đang hiệu lực',
   [FacilityRecordStatus.ENDED]: 'Đã kết thúc',
@@ -57,26 +50,16 @@ export const facilityRecordStatusTones: Record<
   [FacilityRecordStatus.NEW]: 'emerald',
 };
 
-export const facilityStatusMap: Record<FacilityStatus, string> = {
-  [FacilityStatus.ACTIVE]: 'Đang hoạt động',
-  [FacilityStatus.TEMPORARILY_SUSPENDED]: 'Tạm ngưng hoạt động',
-  [FacilityStatus.INACTIVE]: 'Ngưng hoạt động',
-  [FacilityStatus.DISSOLVED]: 'Giải thể',
+const facilityStatusOptionTones: Record<string, BadgeTone> = {
+  ACTIVE: 'cyan',
+  TEMPORARILY_SUSPENDED: 'amber',
+  INACTIVE: 'red',
+  DISSOLVED: 'neutral',
 };
 
-export const facilityStatusTones: Record<FacilityStatus, BadgeTone> = {
-  [FacilityStatus.ACTIVE]: 'cyan',
-  [FacilityStatus.TEMPORARILY_SUSPENDED]: 'amber',
-  [FacilityStatus.INACTIVE]: 'red',
-  [FacilityStatus.DISSOLVED]: 'neutral',
-};
-
-export const facilityStatusOptions = Object.entries(facilityStatusMap).map(
-  ([value, label]) => ({
-    value,
-    label,
-  }),
-);
+export function facilityStatusTone(optionId: string): BadgeTone {
+  return facilityStatusOptionTones[optionId] ?? 'neutral';
+}
 
 export const batchStatusMap: Record<BatchStatus, string> = {
   [BatchStatus.OPEN]: 'Đang mở',

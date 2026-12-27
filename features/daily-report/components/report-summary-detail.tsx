@@ -1,16 +1,13 @@
 import { FacilityRoleValues } from '@/features/facility/components/facility-role-values';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
-import {
-  facilityStatusMap,
-  facilityStatusTones,
-} from '@/shared/constants/enum.constant';
+import { FacilityStatusBadge } from '@/features/facility/components/facility-status-badge';
 import { Badge } from '@/shared/ui/badge';
 import type { ColumnDef } from '@/shared/ui/data-table';
 import { reportDate } from '../date-ranges';
 import { useReportPage } from '../hooks/use-report-page';
 import { reportService } from '../report.service';
-import { reportText, yesNo } from '../report-values';
+import { reportText, withReportStatus, yesNo } from '../report-values';
 import type { Report, ReportFilter } from '../types/report.types';
 import { SummaryDetail } from './summary-detail';
 
@@ -52,11 +49,7 @@ function detailColumns(): ColumnDef<Report>[] {
     {
       id: 'status',
       header: 'Trạng thái cơ sở',
-      cell: (row) => (
-        <Badge tone={facilityStatusTones[row.facilityStatus]}>
-          {facilityStatusMap[row.facilityStatus]}
-        </Badge>
-      ),
+      cell: (row) => <FacilityStatusBadge status={row.facilityStatus} />,
     },
     {
       id: 'penalty',
@@ -90,7 +83,10 @@ export function ReportSummaryDetail({
     <SummaryDetail
       title={title}
       onClose={onClose}
-      columns={arrangeColumns(detailColumns(), layout.data)}
+      columns={arrangeColumns(
+        withReportStatus(detailColumns(), layout.data),
+        layout.data,
+      )}
       list={list}
       tableId="report-summary-detail"
       getRowId={(row) => row.id}

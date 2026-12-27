@@ -1,7 +1,6 @@
 import type { SumColumn } from '../sum-metrics';
 import type { ColumnFacet, FacetFilters, FacetRows } from './facet.types';
 import type { LastUpdate } from '@/shared/types/last-update';
-import type { FacilityStatus } from '@/shared/constants/enum.constant';
 import type {
   CustomValueChanges,
   CustomValues,
@@ -28,7 +27,6 @@ export type Penalty = {
     pc07RecordCode: string | null;
     field: string | null;
     industry: string | null;
-    status: FacilityStatus | null;
   };
   inspectionType: { id: string; name: string };
   officerId: string;

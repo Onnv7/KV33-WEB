@@ -26,6 +26,7 @@ import type {
   ColumnRules,
   ManagedTableColumn,
 } from '../types/table-column.types';
+import { roleRules } from '../role-rules';
 
 const maxOptions = 100;
 const maxLabelLength = 100;
@@ -275,6 +276,11 @@ function ColumnForm({
 
   return (
     <form noValidate onSubmit={handleSubmit} className="space-y-4">
+      {column?.role && type !== column.type && (
+        <p role="status" className="text-sm text-amber-700">
+          Quy tắc sẽ ngừng áp dụng: {roleRules[column.role]}.
+        </p>
+      )}
       <TextInput
         id="column-label"
         variant="compact"

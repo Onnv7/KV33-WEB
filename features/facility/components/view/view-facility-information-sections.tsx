@@ -15,11 +15,9 @@ export type FacilityData = FacilityFormSchema;
 export function FacilityInformationSection({
   facility,
   statusLabel,
-  facilityStatusLabel,
 }: {
   facility: FacilityData;
   statusLabel: ReactNode;
-  facilityStatusLabel: ReactNode;
 }) {
   return (
     <SectionCard
@@ -29,12 +27,6 @@ export function FacilityInformationSection({
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <InfoItem label="Tên cơ sở" value={facility.name} icon={Building2} />
-
-        <InfoItem
-          label="Trạng thái cơ sở"
-          value={facilityStatusLabel}
-          icon={Activity}
-        />
 
         <InfoItem
           label="Trạng thái hồ sơ"

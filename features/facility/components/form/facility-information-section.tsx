@@ -1,12 +1,8 @@
 'use client';
 
-import DropList from '@/shared/ui/drop-list';
-
 import {
   FacilityRecordStatus,
   facilityRecordStatusMap,
-  facilityStatusOptions,
-  FacilityStatus,
 } from '@/shared/constants/enum.constant';
 
 import { FieldTitleForm } from '@/shared/ui/field-title-form';
@@ -22,7 +18,6 @@ export function FacilityInformationSection({
     editing,
     form: {
       register,
-      watch,
       setValue,
       formState: { errors },
     },
@@ -92,23 +87,6 @@ export function FacilityInformationSection({
             />
           </FieldTitleForm>
         )}
-        <FieldTitleForm
-          label="Trạng thái cơ sở"
-          required
-          error={errors.facilityStatus?.message}
-        >
-          <DropList
-            value={watch('facilityStatus') ?? ''}
-            onChange={(value) =>
-              setValue('facilityStatus', value as FacilityStatus, {
-                shouldValidate: true,
-                shouldDirty: true,
-              })
-            }
-            options={facilityStatusOptions}
-            placeholder="-- Chọn trạng thái cơ sở --"
-          />
-        </FieldTitleForm>
         <FieldTitleForm
           label="Mã hồ sơ PC07"
           required={rules.pc07RecordCode.required}

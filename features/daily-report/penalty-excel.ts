@@ -5,7 +5,6 @@ import {
   editableColumns,
 } from '@/features/table-column/custom-values';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
-import { facilityStatusMap } from '@/shared/constants/enum.constant';
 import {
   downloadExcelWorkbook,
   styleExportSheet,
@@ -34,12 +33,16 @@ export function buildPenaltyWorkbook(
   facilityLayout: TableColumn[] = [],
 ) {
   const customColumns = editableColumns(layout);
-  const roleColumns = layout
-    .filter((column) => !column.hidden && column.linkedRole)
-    .flatMap((column) => {
-      const source = facilityRoleColumn(facilityLayout, column.linkedRole!);
-      return source ? [{ ...source, label: column.label }] : [];
-    });
+  const statusColumn = facilityRoleColumn(facilityLayout, 'facilityStatus');
+  const roleColumns = [
+    ...(statusColumn ? [statusColumn] : []),
+    ...layout
+      .filter((column) => !column.hidden && column.linkedRole)
+      .flatMap((column) => {
+        const source = facilityRoleColumn(facilityLayout, column.linkedRole!);
+        return source ? [{ ...source, label: column.label }] : [];
+      }),
+  ];
   const workbook = new Workbook();
   const list = workbook.addWorksheet('Xử phạt');
   list.columns = [
@@ -50,7 +53,6 @@ export function buildPenaltyWorkbook(
     { header: 'Phường', width: 22 },
     { header: 'Lĩnh vực', width: 26 },
     { header: 'Ngành nghề', width: 26 },
-    { header: 'Trạng thái cơ sở', width: 26 },
     { header: 'Loại kiểm tra', width: 26 },
     { header: 'Cán bộ', width: 26 },
     {
@@ -81,7 +83,6 @@ export function buildPenaltyWorkbook(
       reportText(facility.ward),
       reportText(facility.field),
       reportText(facility.industry),
-      facility.status ? facilityStatusMap[facility.status] : 'Chưa phân loại',
       reportText(row.inspectionType?.name),
       reportText(row.officerName),
       dateCell(row.inspectionReportedOn),
@@ -111,7 +112,7 @@ export function buildPenaltyWorkbook(
   totalRow.font = { bold: true };
   customColumns.forEach((column, index) => {
     if (column.type === 'MONEY')
-      totalRow.getCell(index + 13 + roleColumns.length).numFmt = '#,##0';
+      totalRow.getCell(index + 12 + roleColumns.length).numFmt = '#,##0';
   });
 
   const totals = workbook.addWorksheet('Tổng hợp');

@@ -1,14 +1,10 @@
 import type { LastUpdate } from '@/shared/types/last-update';
 import type { CustomValues } from '@/features/table-column/types/table-column.types';
-import {
-  FacilityRecordStatus,
-  FacilityStatus,
-} from '@/shared/constants/enum.constant';
+import { FacilityRecordStatus } from '@/shared/constants/enum.constant';
 
 export type FacilityInRowType = {
   id: string;
   name: string;
-  facilityStatus: FacilityStatus;
   facilityRecordStatus: FacilityRecordStatus;
   pc07RecordCode: string | null;
   commandCenter: {
@@ -40,3 +36,5 @@ export type FacilityStatisticsType = {
   };
   columns: import('@/features/table-column/types/table-column.types').ColumnStatistics[];
 };
+
+export type FacilityStatusValue = { id: string; label: string };
