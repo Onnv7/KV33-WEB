@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useResource } from '@/shared/hooks/use-resource';
 import { useDailyReport } from '../context/daily-report-context';
 import { dateRange } from '../date-ranges';
 import { useReportPage } from '../hooks/use-report-page';
@@ -17,6 +18,10 @@ type Tab = (typeof tabs)[number];
 
 export default function OutreachScreen() {
   const context = useDailyReport();
+  const officers = useResource(
+    context.canFilterOfficers ? `outreach-officers:${context.accountId}` : null,
+    outreachApi.officers,
+  );
   const [tab, setTab] = useState<Tab>('list');
   const [dialog, setDialog] = useState<
     | { kind: 'form'; target?: Outreach }
@@ -79,7 +84,7 @@ export default function OutreachScreen() {
         <OutreachList
           list={list}
           resourceKey={context.resourceKey}
-          officers={context.officers}
+          officers={context.canFilterOfficers ? officers : undefined}
           isAdmin={context.isAdmin}
           canWrite={context.canWriteOutreach}
           windowClosed={context.windowClosed}
@@ -96,12 +101,13 @@ export default function OutreachScreen() {
       >
         <OutreachSummary
           resourceKey={context.resourceKey}
-          officers={context.officers}
+          officers={context.canFilterOfficers ? officers : undefined}
         />
       </div>
       {dialog?.kind === 'form' && context.canWriteOutreach && (
         <OutreachFormModal
           target={dialog.target}
+          officers={context.canFilterOfficers ? officers : undefined}
           disabled={context.windowClosed}
           onClose={() => setDialog(null)}
           onSaved={saved}

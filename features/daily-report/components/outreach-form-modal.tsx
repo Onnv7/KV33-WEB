@@ -18,6 +18,7 @@ import { AppError } from '@/shared/errors/app-error';
 import { inputClass } from '@/shared/ui/form-classes';
 import { useDailyReport } from '../context/daily-report-context';
 import { outreachApi } from '../outreach.api';
+import type { OfficerResource } from './report-controls';
 import type { Outreach } from '../types/outreach.types';
 import { primaryButton, secondaryButton } from './report-controls';
 
@@ -26,13 +27,15 @@ export function OutreachFormModal({
   disabled,
   onClose,
   onSaved,
+  officers,
 }: {
   target?: Outreach;
   disabled: boolean;
   onClose: () => void;
   onSaved: () => void;
+  officers?: OfficerResource;
 }) {
-  const { isAdmin, accountId, officers } = useDailyReport();
+  const { isAdmin, accountId } = useDailyReport();
   const { user } = useAuth();
   const layout = useTableLayout('outreach');
   const [day, setDay] = useState(target?.day ?? todayInVietnam());

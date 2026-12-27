@@ -81,8 +81,10 @@ export function OfficerFilter({
 
 export function ReportSearch({
   onSearch,
+  placeholder = 'Tên cơ sở, mã PC07…',
 }: {
   onSearch: (keyword: string) => void;
+  placeholder?: string;
 }) {
   const [keyword, setKeyword] = useState('');
   const id = useId();
@@ -99,7 +101,7 @@ export function ReportSearch({
         variant="compact"
         type="search"
         label="Tìm kiếm"
-        placeholder="Tên cơ sở, mã PC07…"
+        placeholder={placeholder}
         maxLength={150}
         value={keyword}
         onChange={(event) => setKeyword(event.target.value)}

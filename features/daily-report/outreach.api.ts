@@ -14,6 +14,12 @@ const outreachPath = (id: string) =>
   `${ApiPath.OUTREACH}/${encodeURIComponent(id)}`;
 
 export const outreachApi = {
+  async officers() {
+    const { data } = await axiosAuth.get<
+      ApiResponse<{ id: string; fullName: string }[]>
+    >(`${ApiPath.OUTREACH}/officers`);
+    return data.data;
+  },
   async list(query: OutreachFilter & Pagination) {
     const { data } = await axiosAuth.get<ApiResponse<ReportPage<Outreach>>>(
       ApiPath.OUTREACH,

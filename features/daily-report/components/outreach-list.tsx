@@ -98,6 +98,7 @@ export function OutreachList({
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <ReportSearch
+            placeholder="Tên cơ sở / đơn vị…"
             onSearch={(keyword) =>
               changeFilters({ search: keyword || undefined })
             }
