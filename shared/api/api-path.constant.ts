@@ -10,6 +10,7 @@ export const ApiPath = {
   CATALOG: `${prefix}/catalog`,
   REPORT: `${prefix}/report`,
   OUTREACH: `${prefix}/outreach`,
+  FIGURES: `${prefix}/figures`,
   PENALTY: `${prefix}/penalty`,
   TABLE_COLUMN: `${prefix}/table-column`,
 };

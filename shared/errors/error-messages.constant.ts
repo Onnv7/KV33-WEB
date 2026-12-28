@@ -81,4 +81,7 @@ export const SUB_ERROR_CODE_MAP: Record<number, string> = {
   737: 'Loại kiểm tra này đã ẩn hoặc không còn.',
   738: 'Phải báo cáo kiểm tra trước khi nhập xử phạt.',
   739: 'Số liệu xử phạt không hợp lệ.',
+  754: 'Bạn không có quyền với dòng số liệu này.',
+  755: 'Đã hết giờ nhập hoặc dòng không thuộc ngày hôm nay.',
+  756: 'Dữ liệu số liệu ngày không hợp lệ.',
 };

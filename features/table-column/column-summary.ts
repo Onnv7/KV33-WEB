@@ -30,6 +30,9 @@ const builtinTypeLabels: Record<ManagedTable, Record<string, string>> = {
     date: 'Ngày',
     updated: 'Ngày giờ',
   },
+  figures: {
+    officer: 'Cán bộ',
+  },
   penalty: {
     facility: 'Cơ sở',
     owner: 'Droplist',

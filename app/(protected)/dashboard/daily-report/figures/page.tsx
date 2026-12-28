@@ -1,5 +1,5 @@
-import { ComingSoon } from '@/features/daily-report/components/coming-soon';
+import FiguresScreen from '@/features/daily-report/components/figures-screen';
 
 export default function FiguresPage() {
-  return <ComingSoon title="Số liệu ngày" />;
+  return <FiguresScreen />;
 }
