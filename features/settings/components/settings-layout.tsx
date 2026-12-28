@@ -16,6 +16,10 @@ const sections = [
     label: 'Cột dữ liệu',
     href: RouteConstant.dashboard.settings.columns,
   },
+  {
+    label: 'Báo cáo Word',
+    href: RouteConstant.dashboard.settings.dailyWord,
+  },
 ];
 
 export default function SettingsLayout({ children }: { children: ReactNode }) {

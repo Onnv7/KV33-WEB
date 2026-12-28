@@ -14,6 +14,7 @@ export const RouteConstant = {
       penalties: `${routeLv1.dashboard}/daily-report/penalties`,
       outreach: `${routeLv1.dashboard}/daily-report/outreach`,
       figures: `${routeLv1.dashboard}/daily-report/figures`,
+      word: `${routeLv1.dashboard}/daily-report/word`,
     },
     inspection: `${routeLv1.dashboard}/inspection-schedule`,
     account: `${routeLv1.dashboard}/account`,
@@ -22,6 +23,7 @@ export const RouteConstant = {
       route: `${routeLv1.dashboard}/settings`,
       dailyReport: `${routeLv1.dashboard}/settings/daily-report`,
       columns: `${routeLv1.dashboard}/settings/columns`,
+      dailyWord: `${routeLv1.dashboard}/settings/daily-word`,
     },
   },
 };

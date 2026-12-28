@@ -1,0 +1,92 @@
+export type SourceId = 'inspection' | 'penalty' | 'outreach' | 'figures';
+
+export type FieldType =
+  'number' | 'money' | 'text' | 'boolean' | 'date' | 'select' | 'multi';
+
+export type Filter =
+  | { fieldId: string; op: 'includes'; optionIds: string[] }
+  | { fieldId: string; op: 'isTrue' }
+  | { fieldId: string; op: 'isFalse' }
+  | { fieldId: string; op: 'nonEmpty' }
+  | { fieldId: string; op: 'contains'; text: string };
+
+export type NumberFormat = 'plain' | 'pad2' | 'thousands' | 'money';
+
+export type PlaceholderSource =
+  | { kind: 'date'; format: 'report' | 'previous' | 'long' }
+  | { kind: 'text'; text: string }
+  | { kind: 'count'; source: SourceId; filters: Filter[]; format: NumberFormat }
+  | {
+      kind: 'sum';
+      source: SourceId;
+      fieldId: string;
+      filters: Filter[];
+      format: NumberFormat;
+    }
+  | {
+      kind: 'list';
+      source: SourceId;
+      filters: Filter[];
+      item: string;
+      fallbackItem: { whenZero: string; item: string } | null;
+      separator: string;
+      lastSeparator: string;
+      empty: string;
+    };
+
+export type TableCell =
+  | { kind: 'template'; text: string }
+  | { kind: 'mark'; filters: Filter[]; mark: string };
+
+export type TableSource = {
+  source: SourceId;
+  filters: Filter[];
+  sortBy: string[];
+  cells: TableCell[];
+  whenEmpty: 'remove' | 'keep';
+};
+
+export type DailyWordConfig = {
+  placeholders: Record<string, PlaceholderSource>;
+  tables: Record<string, TableSource>;
+};
+
+export type TemplateView = {
+  fileName: string;
+  uploadedAt: string;
+  keys: string[];
+  tables: string[];
+  config: DailyWordConfig;
+  autoTime: string | null;
+  red: boolean;
+  dropZeroLines: boolean;
+  outputName: string;
+  lastAutoRun: string | null;
+};
+
+export type ReportFile = {
+  id: string;
+  reportDate: string;
+  fileName: string;
+  createdAt: string;
+  size: number;
+  automatic: boolean;
+};
+
+export type SourceField = {
+  id: string;
+  label: string;
+  type: FieldType;
+  options?: { id: string; label: string }[];
+};
+
+export type Source = {
+  id: SourceId;
+  label: string;
+  fields: SourceField[];
+};
+
+export type TemplateSettings = Pick<
+  TemplateView,
+  'config' | 'autoTime' | 'red' | 'dropZeroLines' | 'outputName'
+>;

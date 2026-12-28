@@ -3,6 +3,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '@/features/auth/context/use-auth';
+import { Role } from '@/shared/constants/enum.constant';
 import { RouteConstant } from '@/shared/constants/route.constant';
 import { DailyReportProvider } from '../context/daily-report-context';
 
@@ -25,12 +27,23 @@ const sections = [
   },
 ];
 
+const wordSection = {
+  label: 'Báo cáo Word',
+  href: RouteConstant.dashboard.dailyReport.word,
+};
+
 export default function DailyReportLayout({
   children,
 }: {
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const { user, isLoading } = useAuth();
+  const isAdmin = user?.role === Role.ADMIN;
+  if (!isLoading && !isAdmin && pathname === wordSection.href)
+    return <p className="text-sm">Bạn không có quyền xem trang này.</p>;
+
+  const visibleSections = isAdmin ? [...sections, wordSection] : sections;
   return (
     <section className="flex h-full min-w-0 flex-col gap-3">
       <DailyReportProvider
@@ -39,7 +52,7 @@ export default function DailyReportLayout({
             aria-label="Nhóm báo cáo ngày"
             className="-mb-px flex flex-wrap gap-1"
           >
-            {sections.map(({ label, href }) => (
+            {visibleSections.map(({ label, href }) => (
               <Link
                 key={href}
                 href={href}
