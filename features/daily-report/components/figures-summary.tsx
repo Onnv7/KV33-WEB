@@ -1,13 +1,11 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Download } from 'lucide-react';
-import { todayInVietnam } from '@/features/inspection/schedule-month';
 import { formatDate } from '@/shared/format-date';
 import { formatNumber } from '@/shared/format-number';
 import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
-import TextInput from '@/shared/ui/text-input';
 import { useDailyReport } from '../context/daily-report-context';
 import { dateRange } from '../date-ranges';
 import { figuresApi } from '../figures.api';
@@ -17,6 +15,7 @@ import type {
 } from '../types/figures.types';
 import { headerCell } from './figures-table';
 import {
+  DateRangeFilter,
   filterPanel,
   LoadError,
   secondaryButton,
@@ -26,11 +25,7 @@ import {
 export function FiguresSummary() {
   const { resourceKey } = useDailyReport();
   const toast = useToast();
-  const id = useId();
-  const [range, setRange] = useState(() => ({
-    from: dateRange('month').from,
-    to: todayInVietnam(),
-  }));
+  const [range, setRange] = useState(() => dateRange('month'));
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const summary = useResource(
@@ -66,21 +61,8 @@ export function FiguresSummary() {
   return (
     <div className="space-y-3">
       <div className={filterPanel}>
-        <div className="flex flex-wrap items-end gap-3">
-          {(['from', 'to'] as const).map((field) => (
-            <div key={field}>
-              <TextInput
-                id={`${id}-${field}`}
-                variant="compact"
-                type="date"
-                label={field === 'from' ? 'Từ ngày' : 'Đến ngày'}
-                value={range[field]}
-                onChange={(event) =>
-                  setRange({ ...range, [field]: event.target.value })
-                }
-              />
-            </div>
-          ))}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <DateRangeFilter range={range} onChange={setRange} />
           <button
             type="button"
             className={`${secondaryButton} h-10`}
@@ -91,11 +73,6 @@ export function FiguresSummary() {
             {busy ? 'Đang xuất…' : 'Xuất Excel'}
           </button>
         </div>
-        {!validRange(range) && (
-          <p role="alert" className="text-destructive text-sm">
-            Chọn đủ hai ngày và bảo đảm ngày bắt đầu không sau ngày kết thúc.
-          </p>
-        )}
       </div>
       {summary.error && (
         <LoadError retry={summary.retry}>Không tải được số liệu.</LoadError>
