@@ -2,12 +2,14 @@ import { axiosAuth } from '@/shared/api/axios-auth';
 import { ApiPath } from '@/shared/api/api-path.constant';
 import { FacilityRecordStatus } from '@/shared/constants/enum.constant';
 import {
+  BatchUpdateFacilityRequest,
   CreateFacilityListRequest,
   CreateFacilityRequest,
   DeleteFacilityListRequest,
   UpdateFacilityRequest,
 } from './types/facility-request.types';
 import {
+  BatchUpdateFacilityResponse,
   GetAllFacilityResponse,
   GetFacilityResponse,
   GetFacilityStatisticsResponse,
@@ -31,6 +33,15 @@ export type FacilityFilters = Omit<
 >;
 
 export const facilityApi = {
+  batchUpdate: async (batchId: string, body: BatchUpdateFacilityRequest) => {
+    const { data } = await axiosAuth.patch<ApiResponse<BatchUpdateFacilityResponse>>(
+      ApiPath.FACILITY + '/batch-update',
+      body,
+      { params: { batchId } },
+    );
+    return data.data;
+  },
+
   getAllFacilityList: async (params: FacilityListParams) => {
     const { data } = await axiosAuth.get<ApiResponse<GetAllFacilityResponse>>(
       ApiPath.FACILITY,

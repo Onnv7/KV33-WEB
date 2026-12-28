@@ -47,6 +47,8 @@ function mapFacilityList({
 }
 
 export const facilityService = {
+  batchUpdate: facilityApi.batchUpdate,
+
   getAllFacilityList: async (options: FacilityListOptions) => {
     const response = await facilityApi.getAllFacilityList(listParams(options));
     return mapFacilityList(response);

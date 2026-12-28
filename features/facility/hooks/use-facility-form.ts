@@ -62,6 +62,9 @@ export function useFacilityForm(mode: Mode, columns?: TableColumn[]) {
   const isEnding =
     savedRecordStatus === FacilityRecordStatus.ACTIVE &&
     recordStatus === FacilityRecordStatus.ENDED;
+  const isReopening =
+    savedRecordStatus === FacilityRecordStatus.ENDED &&
+    recordStatus === FacilityRecordStatus.ACTIVE;
   const industryOptions = useIndustryOptions(
     selectedFieldId ? [selectedFieldId] : [],
   );
@@ -76,6 +79,7 @@ export function useFacilityForm(mode: Mode, columns?: TableColumn[]) {
     recordStatus,
     savedRecordStatus,
     isEnding,
+    isReopening,
     industryLoading,
     fieldOptions,
     industryOptions,

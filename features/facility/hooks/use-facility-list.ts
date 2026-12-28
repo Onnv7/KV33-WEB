@@ -84,6 +84,8 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
     batches.find((batch) => batch.id === selectedBatchId)?.status ===
     BatchStatus.OPEN;
   const canModify = !!selectedBatchId && (isBatchOpen || isAdmin);
+  const canEditMine = isMine && canModify;
+  const canEditAll = !isMine && isAdmin && !!selectedBatchId;
 
   const handleDeleteFacilities = async () => {
     if (
@@ -239,6 +241,8 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
     reloadFacilities,
     isBatchOpen,
     canModify,
+    canEditMine,
+    canEditAll,
     handleDeleteFacilities,
     accountId,
     scope,

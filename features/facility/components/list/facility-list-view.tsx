@@ -21,6 +21,8 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
   const layout = useTableLayout('facility');
   const groups = useColumnGroups('facility');
   const {
+    canEditMine,
+    canEditAll,
     isMine,
     isAdmin,
     selectedBatchId,
@@ -50,7 +52,6 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
     isBatchOpen,
     handleDeleteFacilities,
   } = model;
-  const canEditMine = isMine && canModify;
   const columns = canEditMine
     ? getMyFacilityColumns({
         onEdit: (facilityId) => {
@@ -63,7 +64,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
           setViewOpen(true);
         },
         onEdit:
-          isAdmin && canModify
+          canEditAll
             ? (facilityId) => {
                 setEditingFacilityId(facilityId);
               }

@@ -50,3 +50,21 @@ export interface UpdateFacilityRequest {
 export interface DeleteFacilityListRequest {
   facilityIdList: string[];
 }
+
+export type QuickEditChanges = Partial<
+  Pick<
+    UpdateFacilityRequest,
+    | 'name'
+    | 'pc07RecordCode'
+    | 'commandCenter'
+    | 'streetName'
+    | 'neighborhood'
+    | 'ward'
+    | 'industryId'
+    | 'customValues'
+  >
+>;
+
+export type BatchUpdateFacilityRequest = {
+  items: { facilityId: string; changes: QuickEditChanges }[];
+};

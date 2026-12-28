@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
@@ -10,7 +10,12 @@ type ModalProps = {
   maxWidth?: string;
   showCloseButton?: boolean;
   fitContent?: boolean;
+  heightClassName?: string;
+  closeOnEscape?: boolean;
 };
+
+let openModalCount = 0;
+let previousBodyOverflow = '';
 
 export function Modal({
   open,
@@ -20,22 +25,39 @@ export function Modal({
   maxWidth = 'max-w-3xl',
   showCloseButton = true,
   fitContent = false,
+  heightClassName = fitContent ? 'max-h-[85vh]' : 'h-[85vh]',
+  closeOnEscape = true,
 }: ModalProps) {
+  const close = useEffectEvent(onClose);
+
   useEffect(() => {
     if (!open) return;
 
+    if (openModalCount === 0) {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    openModalCount += 1;
+
+    return () => {
+      openModalCount -= 1;
+      if (openModalCount === 0) document.body.style.overflow = previousBodyOverflow;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !closeOnEscape) return;
+
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') close();
     };
 
     document.addEventListener('keydown', handleEscape);
-    document.body.style.overflow = 'hidden';
 
     return () => {
       document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = '';
     };
-  }, [open, onClose]);
+  }, [open, closeOnEscape]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -50,7 +72,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`flex ${fitContent ? 'max-h-[85vh]' : 'h-[85vh]'} w-full ${maxWidth} border-border bg-card flex-col overflow-hidden rounded-xl border shadow-2xl`}
+        className={`flex ${heightClassName} w-full ${maxWidth} border-border bg-card flex-col overflow-hidden rounded-xl border shadow-2xl`}
       >
         <div className="border-border flex shrink-0 items-center justify-between border-b px-5 py-4">
           <h2 className="text-foreground text-base font-semibold">{title}</h2>

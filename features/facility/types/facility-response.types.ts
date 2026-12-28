@@ -72,3 +72,7 @@ export type GetFacilityResponse = {
   managementOfficer: string;
   canDelete: boolean;
 };
+export type BatchUpdateFacilityResponse = {
+  saved: string[];
+  failed: { facilityId: string; message: string }[];
+};

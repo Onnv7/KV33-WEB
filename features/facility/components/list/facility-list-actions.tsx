@@ -1,8 +1,10 @@
 'use client';
 
-import { Search, RotateCcw, Plus, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
+import { Search, RotateCcw, Plus, Trash2, X, Pencil } from 'lucide-react';
 import { CreateFacilityModal } from '@/features/facility/components/create/create-facility-modal';
 import { FacilityExportButtons } from './facility-export-buttons';
+import { QuickEditModal } from '../quick-edit/quick-edit-modal';
 
 import type { useFacilityList } from '../../hooks/use-facility-list';
 export function FacilityListActions({
@@ -10,7 +12,10 @@ export function FacilityListActions({
 }: {
   model: ReturnType<typeof useFacilityList>;
 }) {
+  const [quickEditOpen, setQuickEditOpen] = useState(false);
   const {
+    canEditMine,
+    canEditAll,
     isAdmin,
     canDelete,
     batches,
@@ -57,6 +62,30 @@ export function FacilityListActions({
           appliedFilters={appliedFilters}
           totalItems={totalItems}
         />
+        {(canEditMine || canEditAll) && !deleteMode && selectedBatchId && (
+          <>
+            <button
+              type="button"
+              onClick={() => setQuickEditOpen(true)}
+              className="border-primary/40 bg-background text-primary hover:bg-primary/5 inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium shadow-sm transition"
+            >
+              <Pencil size={16} />
+              Sửa nhanh
+            </button>
+            {quickEditOpen && (
+              <QuickEditModal
+                batchId={selectedBatchId}
+                scope={scope}
+                accountId={accountId}
+                filters={appliedFilters}
+                onClose={(saved) => {
+                  setQuickEditOpen(false);
+                  if (saved) reloadFacilities();
+                }}
+              />
+            )}
+          </>
+        )}
         {canDelete &&
           canModify &&
           (!deleteMode ? (
