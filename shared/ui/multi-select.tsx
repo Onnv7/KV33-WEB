@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { revealPopup } from './reveal-popup';
+import { FloatingPopup } from './floating-popup';
 import { Check, ChevronDown, X } from 'lucide-react';
 
 export type MultiSelectOption<T extends string = string> = {
@@ -15,7 +15,6 @@ type MultiSelectProps<T extends string = string> = {
   options: MultiSelectOption<T>[];
   placeholder?: string;
   className?: string;
-  inlinePopup?: boolean;
   id?: string;
   disabled?: boolean;
   'aria-label'?: string;
@@ -27,7 +26,6 @@ export function MultiSelect<T extends string = string>({
   options,
   placeholder,
   className,
-  inlinePopup = false,
   id,
   disabled,
   'aria-label': ariaLabel,
@@ -35,24 +33,26 @@ export function MultiSelect<T extends string = string>({
   const [open, setOpen] = useState(false);
   const valueId = id ? `${id}-value` : undefined;
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
       if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
+        !dropdownRef.current?.contains(target) &&
+        !popupRef.current?.contains(target)
       ) {
         setOpen(false);
       }
     };
 
-    const dismissEvent = inlinePopup ? 'click' : 'mousedown';
-    document.addEventListener(dismissEvent, handleClickOutside, true);
+    document.addEventListener('mousedown', handleClickOutside, true);
 
     return () => {
-      document.removeEventListener(dismissEvent, handleClickOutside, true);
+      document.removeEventListener('mousedown', handleClickOutside, true);
     };
-  }, [inlinePopup]);
+  }, []);
 
   const toggleOption = (optionValue: T) => {
     const exists = value.includes(optionValue);
@@ -78,6 +78,7 @@ export function MultiSelect<T extends string = string>({
   return (
     <div ref={dropdownRef} className={`relative ${className ?? ''}`}>
       <button
+        ref={triggerRef}
         type="button"
         id={id}
         disabled={disabled}
@@ -136,9 +137,10 @@ export function MultiSelect<T extends string = string>({
       </button>
 
       {open && !disabled && (
-        <div
-          ref={inlinePopup ? revealPopup : undefined}
-          className={`border-border bg-card mt-2 w-full overflow-hidden rounded-xl border p-1.5 ${inlinePopup ? 'scroll-mb-24' : 'absolute top-full left-0 z-50 min-w-[220px] shadow-xl'}`}
+        <FloatingPopup
+          anchorRef={triggerRef}
+          popupRef={popupRef}
+          minWidth={220}
         >
           <div className="max-h-64 overflow-y-auto">
             {options.length === 0 ? (
@@ -206,7 +208,7 @@ export function MultiSelect<T extends string = string>({
               Xong
             </button>
           </div>
-        </div>
+        </FloatingPopup>
       )}
     </div>
   );

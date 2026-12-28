@@ -359,7 +359,6 @@ function ColumnForm({
           {groups && (
             <FieldTitleForm label="Nhóm" htmlFor="column-group">
               <DropList
-                inlinePopup
                 id="column-group"
                 disabled={busy}
                 value={groupId}

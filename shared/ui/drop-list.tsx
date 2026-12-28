@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { revealPopup } from './reveal-popup';
+import { FloatingPopup } from './floating-popup';
 
 type SelectOption = {
   label: string;
@@ -18,7 +18,6 @@ type CustomSelectProps = {
   disabled?: boolean;
   showSearch?: boolean;
   selectedLabel?: string;
-  inlinePopup?: boolean;
   remoteSearch?: {
     onChange: (keyword: string) => void;
     placeholder?: string;
@@ -39,13 +38,13 @@ export default function DropList({
   disabled,
   showSearch = true,
   selectedLabel,
-  inlinePopup = false,
   remoteSearch,
 }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -66,21 +65,21 @@ export default function DropList({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
       if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
+        !dropdownRef.current?.contains(target) &&
+        !popupRef.current?.contains(target)
       ) {
         setOpen(false);
       }
     };
 
-    const dismissEvent = inlinePopup ? 'click' : 'mousedown';
-    document.addEventListener(dismissEvent, handleClickOutside, true);
+    document.addEventListener('mousedown', handleClickOutside, true);
 
     return () => {
-      document.removeEventListener(dismissEvent, handleClickOutside, true);
+      document.removeEventListener('mousedown', handleClickOutside, true);
     };
-  }, [inlinePopup]);
+  }, []);
 
   useEffect(() => {
     if (!open || !showSearch) return;
@@ -147,9 +146,10 @@ export default function DropList({
 
       {/* DROPDOWN MENU */}
       {open && !disabled && (
-        <div
-          ref={inlinePopup ? revealPopup : undefined}
-          className={`border-border bg-card animate-in fade-in slide-in-from-top-1 mt-2 w-full overflow-hidden rounded-xl border p-1.5 duration-150 ${inlinePopup ? 'scroll-mb-24' : `absolute top-full left-0 z-50 shadow-xl shadow-black/10 ${remoteSearch ? '' : 'min-w-max'}`}`}
+        <FloatingPopup
+          anchorRef={triggerRef}
+          popupRef={popupRef}
+          className={`animate-in fade-in duration-150 ${remoteSearch ? '' : 'w-max'}`}
         >
           {/* SEARCH */}
           {showSearch && (
@@ -216,7 +216,7 @@ export default function DropList({
             )}
           </div>
           {remoteSearch?.footer}
-        </div>
+        </FloatingPopup>
       )}
     </div>
   );

@@ -153,7 +153,6 @@ export function AccountFormModal({
               }))}
               onChange={(value) => setRole(value as Role)}
               showSearch={false}
-              inlinePopup
             />
           </FieldTitleForm>
         </div>

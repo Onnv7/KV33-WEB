@@ -192,7 +192,6 @@ export function CustomValueFields({
           return (
             <FieldTitleForm key={column.id} {...titled}>
               <DropList
-                inlinePopup
                 id={controlId}
                 disabled={disabled}
                 value={textValue}
@@ -213,7 +212,6 @@ export function CustomValueFields({
           return (
             <FieldTitleForm key={column.id} {...titled}>
               <MultiSelect
-                inlinePopup
                 id={controlId}
                 disabled={disabled}
                 aria-label={column.label}

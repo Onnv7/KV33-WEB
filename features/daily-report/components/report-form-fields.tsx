@@ -45,7 +45,6 @@ export function ReportFormFields({
             htmlFor={`${id}-status`}
           >
             <DropList
-              inlinePopup
               id={`${id}-status`}
               value={status.value}
               placeholder="Chọn trạng thái cơ sở"
