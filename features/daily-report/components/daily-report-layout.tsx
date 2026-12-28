@@ -33,26 +33,29 @@ export default function DailyReportLayout({
   const pathname = usePathname();
   return (
     <section className="flex h-full min-w-0 flex-col gap-3">
-      <DailyReportProvider>
-        <nav
-          aria-label="Nhóm báo cáo ngày"
-          className="border-border flex shrink-0 flex-wrap gap-1 border-b"
-        >
-          {sections.map(({ label, href }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={pathname === href ? 'page' : undefined}
-              className={`border-b-2 px-3 py-2 text-sm font-medium transition ${
-                pathname === href
-                  ? 'border-primary text-primary'
-                  : 'text-muted-foreground hover:text-foreground border-transparent'
-              }`}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+      <DailyReportProvider
+        nav={
+          <nav
+            aria-label="Nhóm báo cáo ngày"
+            className="-mb-px flex flex-wrap gap-1"
+          >
+            {sections.map(({ label, href }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={pathname === href ? 'page' : undefined}
+                className={`border-b-2 px-3 py-2 text-sm font-medium transition ${
+                  pathname === href
+                    ? 'border-primary text-primary'
+                    : 'text-muted-foreground hover:text-foreground border-transparent'
+                }`}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        }
+      >
         <div className="min-h-0 min-w-0 flex-1">{children}</div>
       </DailyReportProvider>
     </section>

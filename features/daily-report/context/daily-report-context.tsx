@@ -40,7 +40,13 @@ export function useDailyReport() {
   return context;
 }
 
-export function DailyReportProvider({ children }: { children: ReactNode }) {
+export function DailyReportProvider({
+  nav,
+  children,
+}: {
+  nav: ReactNode;
+  children: ReactNode;
+}) {
   const { user, isLoading } = useAuth();
   if (isLoading)
     return (
@@ -64,6 +70,7 @@ export function DailyReportProvider({ children }: { children: ReactNode }) {
       canWrite={canWrite}
       canWriteOutreach={canWriteOutreach}
       canFilterOfficers={canFilterOfficers}
+      nav={nav}
     >
       {children}
     </DailyReportState>
@@ -71,6 +78,7 @@ export function DailyReportProvider({ children }: { children: ReactNode }) {
 }
 
 function DailyReportState({
+  nav,
   children,
   accountId,
   isAdmin,
@@ -78,6 +86,7 @@ function DailyReportState({
   canWriteOutreach,
   canFilterOfficers,
 }: {
+  nav: ReactNode;
   children: ReactNode;
   accountId: string;
   isAdmin: boolean;
@@ -106,20 +115,24 @@ function DailyReportState({
   };
   return (
     <DailyReportContext.Provider value={value}>
-      <WindowBar
-        data={windowResource.data}
-        error={windowResource.error}
-        refresh={refresh}
-      >
-        {isAdmin && (
-          <Link
-            href={RouteConstant.dashboard.settings.dailyReport}
-            className={secondaryButton}
-          >
-            Cài đặt giờ nhập
-          </Link>
-        )}
-      </WindowBar>
+      <div className="border-border flex shrink-0 flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b">
+        {nav}
+        <WindowBar
+          compact
+          data={windowResource.data}
+          error={windowResource.error}
+          refresh={refresh}
+        >
+          {isAdmin && (
+            <Link
+              href={RouteConstant.dashboard.settings.dailyReport}
+              className={secondaryButton}
+            >
+              Cài đặt giờ nhập
+            </Link>
+          )}
+        </WindowBar>
+      </div>
       {children}
     </DailyReportContext.Provider>
   );

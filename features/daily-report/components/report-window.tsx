@@ -10,7 +10,9 @@ export function WindowBar({
   error,
   children,
   refresh,
+  compact = false,
 }: {
+  compact?: boolean;
   data?: ReportWindow;
   error: boolean;
   children?: ReactNode;
@@ -23,7 +25,13 @@ export function WindowBar({
     ? reportDate(knownTime.toISOString()).slice(0, 5)
     : '';
   return (
-    <div className="border-border bg-card flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1">
+    <div
+      className={
+        compact
+          ? 'flex shrink-0 flex-wrap items-center gap-2 self-center py-1'
+          : 'border-border bg-card flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1'
+      }
+    >
       {error ? (
         <LoadError retry={refresh}>Không tải được giờ nhập báo cáo.</LoadError>
       ) : (
