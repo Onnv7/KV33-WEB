@@ -1,14 +1,19 @@
 'use client';
-import { useEffectEvent } from 'react';
-
-import { createContext, ReactNode, useEffect, useState } from 'react';
+import {
+  createContext,
+  ReactNode,
+  useEffect,
+  useEffectEvent,
+  useState,
+} from 'react';
+import { useRouter } from 'next/navigation';
 import { authService } from '@/features/auth/auth.service';
+import { profileService } from '@/features/profile/profile.service';
 import { tokenStore } from '@/shared/storage/token';
 import { localStore } from '@/shared/storage/local-storage';
-import { AuthContextValue, UserAuthData } from './auth-provider.type';
-import { useRouter } from 'next/navigation';
-import { profileService } from '@/features/profile/profile.service';
 import { RouteConstant } from '@/shared/constants/route.constant';
+import type { AuthContextValue, UserAuthData } from './auth-provider.type';
+
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -17,30 +22,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const router = useRouter();
-
-  const login: AuthContextValue['login'] = async (data) => {
-    const responseData = await authService.handleOnLogin({ ...data });
-
-    const { accessToken, accountId } = responseData;
-
-    tokenStore.set(accessToken);
-    localStore.set('account-id', accountId);
-
-    setAccessToken(accessToken);
-
-    const profile = await profileService.getProfile(String(accountId));
-
-    setUser({
-      accountId,
-      firstName: profile.firstName,
-      lastName: profile.lastName,
-      role: profile.role,
-    });
-
-    setIsAuthenticated(true);
-    setIsLoading(false);
-  };
-
   const logout = () => {
     setUser(null);
     setAccessToken(null);
@@ -48,42 +29,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(false);
     tokenStore.clear();
     localStore.remove('account-id');
-    router.replace('/');
+    router.replace(RouteConstant.login.route);
   };
-
-  const value: AuthContextValue = {
-    user,
-    accessToken,
-    isAuthenticated,
-    isLoading,
-    login,
-    logout,
-  };
-  const restoreSession = useEffectEvent(async () => {
-    const accessToken = tokenStore.get();
-    const accountId = localStore.get('account-id');
-    if (accessToken && accountId) {
-      setAccessToken(accessToken);
-      const profile = await profileService.getProfile(String(accountId));
-      if (!profile) {
-        localStore.clear();
-        tokenStore.clear();
-        router.replace(RouteConstant.login.route);
-      }
+  const login: AuthContextValue['login'] = async (data) => {
+    const result = await authService.handleOnLogin(data);
+    try {
+      const profile = await profileService.getMe();
+      setAccessToken(tokenStore.get() ?? result.accessToken);
       setUser({
-        accountId: accountId,
+        accountId: profile.id,
         firstName: profile.firstName,
         lastName: profile.lastName,
         role: profile.role,
       });
       setIsAuthenticated(true);
       setIsLoading(false);
-    } else {
+    } catch (error) {
+      tokenStore.clear();
+      throw error;
+    }
+  };
+  const restoreSession = useEffectEvent(async () => {
+    if (!tokenStore.get()) {
+      logout();
+      return;
+    }
+    try {
+      const profile = await profileService.getMe();
+      setAccessToken(tokenStore.get());
+      setUser({
+        accountId: profile.id,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        role: profile.role,
+      });
+      setIsAuthenticated(true);
+      setIsLoading(false);
+    } catch {
       logout();
     }
   });
   useEffect(() => {
     void Promise.resolve().then(() => restoreSession());
   }, []);
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider
+      value={{ user, accessToken, isAuthenticated, isLoading, login, logout }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }

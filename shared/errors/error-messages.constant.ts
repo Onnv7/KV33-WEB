@@ -39,6 +39,8 @@ export const ERROR_CODE_MAP: Record<number, ApiErrorInfo> = {
 export const SUB_ERROR_CODE_MAP: Record<number, string> = {
   // DATA_SEND_INVALID
   501: 'Ngày kiểm tra phải từ hôm nay trở đi.',
+  502: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
+  503: 'Mật khẩu hiện tại không đúng.',
 
   // EXISTED
   601: 'Tên đăng nhập đã tồn tại.',
@@ -55,6 +57,8 @@ export const SUB_ERROR_CODE_MAP: Record<number, string> = {
 
   // FORBIDDEN
   801: 'Tài khoản đã bị vô hiệu hóa.',
+  802: 'Không thể tự khóa hoặc đổi vai trò của chính mình.',
+  803: 'Không thể thay đổi tài khoản quản trị chính.',
 
   // UNAUTHORIZED
   301: 'Thông tin đăng nhập không chính xác.',
@@ -68,6 +72,7 @@ export const SUB_ERROR_CODE_MAP: Record<number, string> = {
   707: 'Chỉ hồ sơ đang hiệu lực mới được chuyển sang kết thúc.',
   706: 'Cần có đợt đang mở để đăng ký lịch kiểm tra.',
   708: 'Hồ sơ đã được chuyển sang đợt sau. Hãy đổi trạng thái ở đợt mới nhất.',
+  709: 'Phải còn ít nhất một quản trị viên đang hoạt động.',
   720: 'Bạn không có quyền với lịch kiểm tra này.',
   721: 'Lịch đã báo cáo hoặc có dữ liệu liên quan, không thể thực hiện.',
   722: 'Cơ sở không do cán bộ này quản lý.',

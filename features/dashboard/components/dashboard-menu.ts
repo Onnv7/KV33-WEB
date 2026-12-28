@@ -60,17 +60,7 @@ export function getDashboardMenu(role: Role | null) {
           {
             label: 'Quản lý tài khoản',
             icon: Users,
-            href: '/dashboard/account',
-            children: [
-              {
-                label: 'Danh sách tài khoản',
-                href: '/dashboard/account/list',
-              },
-              {
-                label: 'Thêm tài khoản',
-                href: '/dashboard/account/new',
-              },
-            ],
+            href: RouteConstant.dashboard.account,
           },
           {
             label: 'Cài đặt',
@@ -84,6 +74,8 @@ export function getDashboardMenu(role: Role | null) {
 }
 
 export function getPageTitle(role: Role | null, pathname: string) {
+  if (pathname === RouteConstant.dashboard.profile) return 'Thông tin cá nhân';
+  if (pathname === RouteConstant.dashboard.account) return 'Quản lý tài khoản';
   const page = getDashboardMenu(role)
     .flatMap((item) => item.children ?? [item])
     .find(

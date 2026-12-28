@@ -1,6 +1,7 @@
 const prefix = '';
 
 export const ApiPath = {
+  ACCOUNT: `${prefix}/account`,
   PROFILE: `${prefix}/profile`,
   AUTH: `${prefix}/auth`,
   FACILITY: `${prefix}/facility`,

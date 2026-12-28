@@ -1,12 +1,22 @@
 import { axiosAuth } from '@/shared/api/axios-auth';
 import { ApiPath } from '@/shared/api/api-path.constant';
-import { GetProfileResponse } from './types/profile-response.types';
-import { ApiResponse } from '@/shared/types/api-response.types';
+import type {
+  GetProfileResponse,
+  ProfileUpdate,
+} from './types/profile-response.types';
+import type { ApiResponse } from '@/shared/types/api-response.types';
 
 export const profileApi = {
-  async getProfile(accountId: string) {
+  async getMe() {
     const { data } = await axiosAuth.get<ApiResponse<GetProfileResponse>>(
-      `${ApiPath.PROFILE}/${accountId}`,
+      `${ApiPath.PROFILE}/me`,
+    );
+    return data.data;
+  },
+  async updateMe(body: ProfileUpdate) {
+    const { data } = await axiosAuth.put<ApiResponse<GetProfileResponse>>(
+      `${ApiPath.PROFILE}/me`,
+      body,
     );
     return data.data;
   },

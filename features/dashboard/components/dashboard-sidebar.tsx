@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/context/use-auth';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Badge } from '@/shared/ui/badge';
+import { RouteConstant } from '@/shared/constants/route.constant';
 import { Role, roleLabels, roleTones } from '@/shared/constants/enum.constant';
 
 interface DashboardSidebarProps {
@@ -18,7 +19,7 @@ export default function DashboardSidebar({
   sidebarOpen,
   setSidebarOpen,
 }: DashboardSidebarProps) {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const pathname = usePathname();
   const [expandedMenu, setExpandedMenu] = useState<string | null>(
     'Quản lý cơ sở',
@@ -83,10 +84,7 @@ export default function DashboardSidebar({
                 {sidebarOpen && (
                   <>
                     {item.href ? (
-                      <Link
-                        href={item.href}
-                        className="flex-1 leading-5"
-                      >
+                      <Link href={item.href} className="flex-1 leading-5">
                         {item.label}
                       </Link>
                     ) : (
@@ -168,21 +166,27 @@ export default function DashboardSidebar({
       {/* User info */}
       <div className="border-t border-[var(--color-border)] p-4">
         <div className="flex items-center gap-3">
-          <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold">
-            {role === Role.ADMIN ? 'A' : 'U'}
-          </div>
-
-          {sidebarOpen && (
-            <div className="min-w-0 flex-1">
-              <p className="text-foreground truncate text-sm font-semibold">
+          <Link
+            href={RouteConstant.dashboard.profile}
+            className="flex min-w-0 flex-1 items-center gap-3"
+            title="Thông tin cá nhân"
+          >
+            <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold">
+              {role === Role.ADMIN ? 'A' : 'U'}
+            </div>
+            {sidebarOpen && (
+              <div className="min-w-0 flex-1">
+                <p className="text-foreground truncate text-sm font-semibold">
+                  {[user?.lastName, user?.firstName].filter(Boolean).join(' ')}
+                </p>
                 {role ? (
                   <Badge tone={roleTones[role]}>{roleLabels[role]}</Badge>
                 ) : (
                   'Người dùng'
                 )}
-              </p>
-            </div>
-          )}
+              </div>
+            )}
+          </Link>
 
           {sidebarOpen && (
             <button

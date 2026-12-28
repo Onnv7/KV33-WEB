@@ -2,10 +2,17 @@ import { Role } from '@/shared/constants/enum.constant';
 
 export interface GetProfileResponse {
   id: string;
+  username: string;
   role: Role | null;
   firstName: string;
   lastName: string;
-  email: string;
-  phoneNumber: string;
-  birthDate: Date;
+  email: string | null;
+  phoneNumber: string | null;
+  birthDate: string | null;
+  status: 'ACTIVE' | 'INACTIVE';
 }
+
+export type ProfileUpdate = Pick<
+  GetProfileResponse,
+  'email' | 'phoneNumber' | 'birthDate'
+>;

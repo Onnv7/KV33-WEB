@@ -1,8 +1,3 @@
 import { profileApi } from './profile.api';
 
-export const profileService = {
-  getProfile: async (accountId: string) => {
-    const response = await profileApi.getProfile(accountId);
-    return response;
-  },
-};
+export const profileService = profileApi;
