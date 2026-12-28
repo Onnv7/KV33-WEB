@@ -142,7 +142,7 @@ function SummaryTable({
 }) {
   const cells = (values: FigureValues) =>
     summary.columns.map((column) => (
-      <td key={column.id} className="px-3 py-2 text-right tabular-nums">
+      <td key={column.id} className="px-3 py-2 text-center tabular-nums">
         {formatNumber(values[column.id] ?? 0)}
       </td>
     ));
@@ -153,13 +153,13 @@ function SummaryTable({
         <table className="w-full min-w-max border-collapse text-sm">
           <thead className="bg-muted">
             <tr>
-              <th className={`${headerCell} text-muted-foreground text-left`}>
+              <th className={`${headerCell} text-muted-foreground text-center`}>
                 {title}
               </th>
               {summary.columns.map((column) => (
                 <th
                   key={column.id}
-                  className={`${headerCell} text-muted-foreground text-right`}
+                  className={`${headerCell} text-muted-foreground text-center`}
                 >
                   {column.label}
                 </th>
@@ -182,7 +182,7 @@ function SummaryTable({
                   key={row.key}
                   className="hover:bg-muted/40 transition-colors"
                 >
-                  <td className="px-3 py-2">{row.name}</td>
+                  <td className="px-3 py-2 text-center">{row.name}</td>
                   {cells(row.values)}
                 </tr>
               ))
@@ -190,7 +190,7 @@ function SummaryTable({
           </tbody>
           <tfoot>
             <tr className="bg-muted border-border border-t font-semibold">
-              <td className="px-3 py-2">Tổng cộng</td>
+              <td className="px-3 py-2 text-center">Tổng cộng</td>
               {cells(summary.totals)}
             </tr>
           </tfoot>

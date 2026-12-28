@@ -61,7 +61,7 @@ export function FiguresTable({
           <th rowSpan={depth} className={`${headerTone()} w-12 text-center`}>
             #
           </th>
-          <th rowSpan={depth} className={`${headerTone()} w-44 text-left`}>
+          <th rowSpan={depth} className={`${headerTone()} w-44 text-center`}>
             {officerLabel}
           </th>
           {groups.map(({ name, columns: members }) =>
@@ -77,7 +77,7 @@ export function FiguresTable({
               <th
                 key={members[0].id}
                 rowSpan={depth}
-                className={`${headerTone(members[0].tone)} min-w-36 text-right`}
+                className={`${headerTone(members[0].tone)} min-w-36 text-center`}
               >
                 {members[0].label}
               </th>
@@ -94,7 +94,7 @@ export function FiguresTable({
               .map((column) => (
                 <th
                   key={column.id}
-                  className={`${headerTone(column.tone)} min-w-36 text-right`}
+                  className={`${headerTone(column.tone)} min-w-36 text-center`}
                 >
                   {column.label}
                 </th>
@@ -118,7 +118,7 @@ export function FiguresTable({
               <td className={bodyCell}>
                 <select
                   aria-label={`${officerLabel} dòng ${index + 1}`}
-                  className={inputClass()}
+                  className={`${inputClass()} text-center [text-align-last:center]`}
                   disabled={!isAdmin || !row.editable}
                   value={row.officerId}
                   onChange={(event) => onOfficer(row.key, event.target.value)}
@@ -178,7 +178,7 @@ export function FiguresTable({
       </tbody>
       <tfoot className="bg-muted sticky bottom-0">
         <tr className="border-border border-t text-sm font-semibold">
-          <td colSpan={2} className={`${bodyCell} py-2.5 text-left`}>
+          <td colSpan={2} className={`${bodyCell} py-2.5 text-center`}>
             Tổng cộng
           </td>
           {columns.map((column) => {
@@ -186,7 +186,7 @@ export function FiguresTable({
             return (
               <td
                 key={column.id}
-                className={`${bodyCell} px-4 text-right tabular-nums`}
+                className={`${bodyCell} px-4 text-center tabular-nums`}
               >
                 {total === null ? '' : formatNumber(total)}
               </td>
@@ -228,7 +228,7 @@ function FigureInput({
   return (
     <input
       aria-label={label}
-      className={`${inputClass()} text-right tabular-nums`}
+      className={`${inputClass()} text-center tabular-nums`}
       inputMode={integer ? 'numeric' : 'decimal'}
       min={0}
       disabled={disabled}
