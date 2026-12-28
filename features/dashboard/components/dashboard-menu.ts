@@ -74,7 +74,6 @@ export function getDashboardMenu(role: Role | null) {
 }
 
 export function getPageTitle(role: Role | null, pathname: string) {
-  if (pathname === RouteConstant.dashboard.profile) return 'Thông tin cá nhân';
   if (pathname === RouteConstant.dashboard.account) return 'Quản lý tài khoản';
   const page = getDashboardMenu(role)
     .flatMap((item) => item.children ?? [item])

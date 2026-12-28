@@ -4,7 +4,6 @@ import { useAuth } from '@/features/auth/context/use-auth';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Badge } from '@/shared/ui/badge';
-import { RouteConstant } from '@/shared/constants/route.constant';
 import { Role, roleLabels, roleTones } from '@/shared/constants/enum.constant';
 
 interface DashboardSidebarProps {
@@ -14,6 +13,7 @@ interface DashboardSidebarProps {
 }
 
 import { getDashboardMenu } from './dashboard-menu';
+import { ProfileModal } from '@/features/profile/components/profile-modal';
 export default function DashboardSidebar({
   role,
   sidebarOpen,
@@ -24,6 +24,7 @@ export default function DashboardSidebar({
   const [expandedMenu, setExpandedMenu] = useState<string | null>(
     'Quản lý cơ sở',
   );
+  const [profileOpen, setProfileOpen] = useState(false);
   const menuItems = getDashboardMenu(role);
   return (
     <aside
@@ -166,9 +167,10 @@ export default function DashboardSidebar({
       {/* User info */}
       <div className="border-t border-[var(--color-border)] p-4">
         <div className="flex items-center gap-3">
-          <Link
-            href={RouteConstant.dashboard.profile}
-            className="flex min-w-0 flex-1 items-center gap-3"
+          <button
+            type="button"
+            onClick={() => setProfileOpen(true)}
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
             title="Thông tin cá nhân"
           >
             <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold">
@@ -186,7 +188,7 @@ export default function DashboardSidebar({
                 )}
               </div>
             )}
-          </Link>
+          </button>
 
           {sidebarOpen && (
             <button
@@ -200,6 +202,7 @@ export default function DashboardSidebar({
           )}
         </div>
       </div>
+      {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
     </aside>
   );
 }

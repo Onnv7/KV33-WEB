@@ -9,8 +9,22 @@ import { Badge } from '@/shared/ui/badge';
 import TextInput from '@/shared/ui/text-input';
 import { SectionTitleForm } from '@/shared/ui/section-title-form';
 import { useToast } from '@/shared/toast/use-toast';
+import { Modal } from '@/shared/ui/modal';
 
-export default function ProfileScreen() {
+export function ProfileModal({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Thông tin cá nhân"
+      maxWidth="max-w-2xl"
+    >
+      <ProfileContent />
+    </Modal>
+  );
+}
+
+function ProfileContent() {
   const toast = useToast();
   const [profile, setProfile] = useState<GetProfileResponse | null>(null);
   const [failed, setFailed] = useState(false);
@@ -116,7 +130,7 @@ export default function ProfileScreen() {
     );
   if (!profile) return null;
   return (
-    <div className="flex h-full min-w-0 flex-col gap-4 overflow-y-auto">
+    <div className="flex min-w-0 flex-col gap-4">
       <div className="border-border bg-card rounded-xl border p-4">
         <SectionTitleForm title="Thông tin cá nhân">
           <form onSubmit={save} noValidate className="space-y-4">
