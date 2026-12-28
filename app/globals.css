@@ -50,4 +50,5 @@
 body {
   background: var(--color-background);
   color: var(--color-foreground);
+  accent-color: var(--color-primary);
 }
