@@ -149,7 +149,7 @@ export default function DropList({
         <FloatingPopup
           anchorRef={triggerRef}
           popupRef={popupRef}
-          className={`animate-in fade-in duration-150 ${remoteSearch ? '' : 'w-max'}`}
+          className={remoteSearch ? undefined : 'w-max'}
         >
           {/* SEARCH */}
           {showSearch && (
