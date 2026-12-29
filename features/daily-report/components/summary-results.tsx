@@ -86,6 +86,7 @@ function scheduleCards(data: ReportSummary): HeadlineCard[] {
   return (['pending', 'postponed'] as const).map((key) => ({
     ...styles[key],
     id: key,
+    passive: true,
     label: totalLabels[key],
     value: formatCount(data[key]),
     lines: data.officers
@@ -162,6 +163,7 @@ export function SummaryResults({
             : []),
           ...scheduleCards(data),
         ]}
+        onSelect={(title) => openDetail(title, {})}
       />
       <FacetBreakdown
         facet={facet}

@@ -9,6 +9,7 @@ export type HeadlineCard = {
   tone: string;
   value: string;
   lines: { id: string; name: string; value: string }[];
+  passive?: boolean;
 };
 
 const lineLimit = 4;
@@ -61,7 +62,7 @@ export function FacetHeadlines({
     >
       {ordered.map((card) => {
         const className = `min-w-0 rounded-xl p-3 text-left ${card.tone}`;
-        return onSelect ? (
+        return onSelect && !card.passive ? (
           <button
             key={card.id}
             type="button"
