@@ -120,6 +120,7 @@ export function ReportList({
   const { filters, changeFilters } = list;
   const layout = useTableLayout('report');
   const groups = useColumnGroups('report');
+  const facilityLayout = useTableLayout('facility');
   const valid = validRange(filters);
   const columns: ColumnDef<Report>[] = [
     ...reportColumns,
@@ -229,7 +230,7 @@ export function ReportList({
                   : arrangeColumns(
                       withReportStatus(columns, layout.data),
                       layout.data,
-                      [],
+                      facilityLayout.data,
                       groups.data,
                     )
               }

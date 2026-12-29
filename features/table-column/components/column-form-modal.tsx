@@ -4,6 +4,8 @@ import { Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import DropList from '@/shared/ui/drop-list';
+import { useTableLayout } from '../hooks/use-table-layout';
+import { facilitySources } from '../source-values';
 import { FieldTitleForm } from '@/shared/ui/field-title-form';
 import { Modal } from '@/shared/ui/modal';
 import { RowAction } from '@/shared/ui/row-action';
@@ -30,6 +32,7 @@ import type {
   ColumnDraft,
   ColumnGroup,
   ColumnType,
+  ManagedTable,
   ColumnRules,
   ManagedTableColumn,
 } from '../types/table-column.types';
@@ -51,6 +54,7 @@ type EditableOption = {
 };
 
 type ColumnFormModalProps = {
+  table: ManagedTable;
   open: boolean;
   column: ManagedTableColumn | null;
   groups: ColumnGroup[] | null;
@@ -61,6 +65,7 @@ type ColumnFormModalProps = {
 };
 
 export function ColumnFormModal({
+  table,
   open,
   column,
   groups,
@@ -74,6 +79,7 @@ export function ColumnFormModal({
   return (
     <ColumnForm
       key={column?.id ?? 'new'}
+      table={table}
       column={column}
       groups={groups}
       columns={columns}
@@ -85,6 +91,7 @@ export function ColumnFormModal({
 }
 
 function ColumnForm({
+  table,
   column,
   groups,
   columns,
@@ -92,6 +99,7 @@ function ColumnForm({
   onClose,
   onSubmit,
 }: {
+  table: ManagedTable;
   column: ManagedTableColumn | null;
   groups: ColumnGroup[] | null;
   columns: ManagedTableColumn[];
@@ -104,6 +112,12 @@ function ColumnForm({
   const usedOptionIds = new Set(column?.usedOptionIds ?? []);
 
   const [label, setLabel] = useState(column?.label ?? '');
+  const [sourceKey, setSourceKey] = useState(column?.sourceKey ?? '');
+  const facilityLayout = useTableLayout('facility');
+  const sources = facilitySources(facilityLayout.data ?? []);
+  const source = sources.find(({ key }) => key === sourceKey);
+  const canUseSource =
+    !column && ['report', 'penalty', 'outreach'].includes(table);
   const [groupId, setGroupId] = useState(column?.groupId ?? '');
   const [color, setColor] = useState<ColumnColor | null>(() => {
     if (column) return column.color;
@@ -145,6 +159,7 @@ function ColumnForm({
   );
   const snapshot = JSON.stringify({
     label,
+    sourceKey,
     color,
     groupId,
     type,
@@ -173,6 +188,13 @@ function ColumnForm({
       ? columns.map((other) => (other.id === draftId ? draftColumn : other))
       : [...columns, draftColumn],
   ).get(draftId);
+
+  function changeSource(key: string) {
+    const next = sources.find((item) => item.key === key);
+    if (!label.trim() || label === source?.label) setLabel(next?.label ?? '');
+    setSourceKey(key);
+    setError('');
+  }
 
   function addOption() {
     if (options.length >= maxOptions) return;
@@ -235,6 +257,27 @@ function ColumnForm({
       });
       return;
     }
+    if (sourceKey) {
+      const shared = {
+        label: trimmedLabel,
+        color,
+        ...(groups ? { groupId: groupId || null } : {}),
+      };
+      void onSubmit(
+        column
+          ? shared
+          : {
+              ...shared,
+              sourceKey,
+              type: source?.type ?? 'TEXT',
+              required: false,
+              options: [],
+              rules: {},
+            },
+      );
+      return;
+    }
+
     if (!type) {
       setError('Vui lòng chọn kiểu dữ liệu.');
       return;
@@ -337,6 +380,31 @@ function ColumnForm({
               Quy tắc sẽ ngừng áp dụng: {roleRules[column.role]}.
             </p>
           )}
+          {canUseSource && (
+            <FieldTitleForm label="Lấy từ bảng Cơ sở" htmlFor="column-source">
+              <DropList
+                id="column-source"
+                disabled={busy || facilityLayout.loading}
+                value={sourceKey}
+                placeholder="Không (tự nhập)"
+                options={[
+                  { value: '', label: 'Không (tự nhập)' },
+                  ...sources.map((item) => ({
+                    value: item.key,
+                    label: item.label,
+                  })),
+                ]}
+                onChange={changeSource}
+              />
+            </FieldTitleForm>
+          )}
+
+          {column?.sourceKey && (
+            <p className="text-muted-foreground text-sm">
+              Dữ liệu lấy từ cột {source?.label ?? column.label} của bảng Cơ sở.
+            </p>
+          )}
+
           <TextInput
             id="column-label"
             variant="compact"
@@ -397,7 +465,7 @@ function ColumnForm({
             </FieldTitleForm>
           )}
 
-          {!builtin && (
+          {!builtin && !sourceKey && (
             <>
               <fieldset className="space-y-1.5">
                 <legend className="text-foreground mb-1.5 text-sm font-medium">

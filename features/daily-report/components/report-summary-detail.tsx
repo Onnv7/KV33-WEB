@@ -77,6 +77,7 @@ export function ReportSummaryDetail({
 }) {
   const layout = useTableLayout('report');
   const groups = useColumnGroups('report');
+  const facilityLayout = useTableLayout('facility');
   const list = useReportPage(
     empty ? null : 'report-summary-detail',
     () => filters,
@@ -90,7 +91,7 @@ export function ReportSummaryDetail({
       columns={arrangeColumns(
         withReportStatus(detailColumns(), layout.data),
         layout.data,
-        [],
+        facilityLayout.data,
         groups.data,
       )}
       list={list}

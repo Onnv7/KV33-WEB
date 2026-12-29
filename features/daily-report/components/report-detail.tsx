@@ -1,5 +1,6 @@
 import { FacilityRoleValues } from '@/features/facility/components/facility-role-values';
-import { editableColumns } from '@/features/table-column/custom-values';
+import { visibleCustomColumns } from '@/features/table-column/custom-values';
+import { SourceValueView } from '@/features/table-column/components/source-value';
 import { isNumeric } from '@/features/table-column/column-types';
 import { CustomValueView } from '@/features/table-column/components/custom-value';
 import { useColumnSections } from '@/features/table-column/hooks/use-column-sections';
@@ -75,14 +76,17 @@ function CustomRows({
   table,
   columns,
   values,
+  facilityValues,
   alignNumbers,
 }: {
   table: ManagedTable;
   columns: TableColumn[];
   values?: CustomValues | null;
+  facilityValues: CustomValues | null;
   alignNumbers?: boolean;
 }) {
   const { sections, grouped } = useColumnSections(table, columns);
+  const facilityLayout = useTableLayout('facility');
   return sections.map((section) => (
     <Fragment key={section.id}>
       {grouped && (
@@ -96,7 +100,15 @@ function CustomRows({
           label={column.label}
           numeric={alignNumbers && isNumeric(column.type)}
         >
-          <CustomValueView column={column} value={values?.[column.id]} />
+          {column.sourceKey ? (
+            <SourceValueView
+              column={column}
+              facilityColumns={facilityLayout.data ?? []}
+              facilityValues={facilityValues}
+            />
+          ) : (
+            <CustomValueView column={column} value={values?.[column.id]} />
+          )}
         </DetailRow>
       ))}
     </Fragment>
@@ -105,16 +117,19 @@ function CustomRows({
 
 function PenaltyCustomRows({
   penalty,
+  facilityValues,
 }: {
   penalty: NonNullable<Report['penalty']>;
+  facilityValues: CustomValues | null;
 }) {
   const layout = useTableLayout('penalty');
-  const columns = layout.data ? editableColumns(layout.data) : [];
+  const columns = layout.data ? visibleCustomColumns(layout.data) : [];
   return (
     <CustomRows
       table="penalty"
       columns={columns}
       values={penalty.customValues}
+      facilityValues={facilityValues}
       alignNumbers
     />
   );
@@ -130,7 +145,7 @@ export function ReportDetail({
   const { user } = useAuth();
   const reportLayout = useTableLayout('report');
   const reportCustomColumns = reportLayout.data
-    ? editableColumns(reportLayout.data)
+    ? visibleCustomColumns(reportLayout.data)
     : [];
   const { facility } = row;
   const reportedDate = reportDate(row.reportedOn);
@@ -194,6 +209,7 @@ export function ReportDetail({
             table="report"
             columns={reportCustomColumns}
             values={row.customValues}
+            facilityValues={row.facilityValues}
           />
         </DetailSection>
         {row.penalty && (
@@ -201,7 +217,10 @@ export function ReportDetail({
             <DetailRow label="Ngày báo cáo xử phạt">
               {reportDate(row.penalty.reportedOn)}
             </DetailRow>
-            <PenaltyCustomRows penalty={row.penalty} />
+            <PenaltyCustomRows
+              penalty={row.penalty}
+              facilityValues={row.facilityValues}
+            />
           </DetailSection>
         )}
         {user?.role === Role.ADMIN && row.lastUpdate && (

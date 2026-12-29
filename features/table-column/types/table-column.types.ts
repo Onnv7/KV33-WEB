@@ -79,6 +79,7 @@ export type TableColumn = {
   locked: boolean;
   fields: ColumnField[];
   color: ColumnColor | null;
+  sourceKey: string | null;
 };
 
 export type ManagedTableColumn = TableColumn & {
@@ -95,6 +96,7 @@ export type ColumnDraft = {
   options: { id?: string; label: string; hidden: boolean }[];
   groupId?: string | null;
   color?: ColumnColor | null;
+  sourceKey?: string;
 };
 
 export type ColumnChange = Partial<ColumnDraft> & {

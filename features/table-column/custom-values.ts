@@ -15,8 +15,12 @@ const EMAIL_PATTERN = /^[^\s@]{1,64}@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const NUMBER_PATTERN = /^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$/;
 
-export function editableColumns(columns: TableColumn[]): TableColumn[] {
+export function visibleCustomColumns(columns: TableColumn[]): TableColumn[] {
   return columns.filter((column) => !column.builtin && !column.hidden);
+}
+
+export function editableColumns(columns: TableColumn[]): TableColumn[] {
+  return visibleCustomColumns(columns).filter((column) => !column.sourceKey);
 }
 
 function dayText(value: string) {

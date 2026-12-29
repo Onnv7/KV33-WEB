@@ -2,8 +2,9 @@ import { facilityRoleColumn } from '@/features/facility/facility-column-rules';
 import { Workbook } from 'exceljs';
 import {
   customValueText,
-  editableColumns,
+  visibleCustomColumns,
 } from '@/features/table-column/custom-values';
+import { sourceCellText } from '@/features/table-column/source-values';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import {
   downloadExcelWorkbook,
@@ -39,12 +40,14 @@ export function buildReportWorkbook(
   layout: TableColumn[] = [],
   facilityLayout: TableColumn[] = [],
 ) {
-  const customColumns = editableColumns(layout);
+  const customColumns = visibleCustomColumns(layout);
   const showStatus = hasStatusColumn(layout);
-  const roleColumns = (['ownerType', 'appendix2', 'appendix'] as const).flatMap((role) => {
-    const column = facilityRoleColumn(facilityLayout, role);
-    return column ? [column] : [];
-  });
+  const roleColumns = (['ownerType', 'appendix2', 'appendix'] as const).flatMap(
+    (role) => {
+      const column = facilityRoleColumn(facilityLayout, role);
+      return column ? [column] : [];
+    },
+  );
   const workbook = new Workbook();
   const list = workbook.addWorksheet('Đã báo cáo');
   const hasLastUpdate = reports.some(({ lastUpdate }) => lastUpdate);
@@ -114,6 +117,8 @@ export function buildReportWorkbook(
         customValueText(column, row.facilityValues?.[column.id]),
       ),
       ...customColumns.map((column) => {
+        if (column.sourceKey)
+          return sourceCellText(column, facilityLayout, row.facilityValues);
         const value = row.customValues?.[column.id];
         if (typeof value === 'number') return value;
         return customValueText(column, value);

@@ -479,6 +479,7 @@ function ColumnList({
       )}
 
       <ColumnFormModal
+        table={table}
         groups={groups}
         columns={list}
         open={action?.kind === 'edit'}

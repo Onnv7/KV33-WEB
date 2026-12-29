@@ -2,6 +2,7 @@ import type { ColumnDef } from '@/shared/ui/data-table';
 import { columnPalette, resolveColumnColors } from './column-colors';
 import { isNumeric } from './column-types';
 import { CustomValueView } from './components/custom-value';
+import { SourceValueView } from './components/source-value';
 import type {
   ColumnGroup,
   CustomValues,
@@ -48,7 +49,10 @@ export function arrangeColumns<
     }
     const group = groups.find(({ id }) => id === item.groupId)?.name;
     if (!item.builtin) {
-      return [{ ...customColumn<T>(item), group, tone }];
+      const custom = item.sourceKey
+        ? sourceColumn<T>(item, facilityColumns)
+        : customColumn<T>(item);
+      return [{ ...custom, group, tone }];
     }
     const column = builtins.get(item.id);
     return column
@@ -56,6 +60,26 @@ export function arrangeColumns<
       : [];
   });
   return [...arranged, ...columns.filter(({ id }) => !managed.has(id))];
+}
+
+function sourceColumn<T extends { facilityValues?: CustomValues | null }>(
+  column: TableColumn,
+  facilityColumns: TableColumn[],
+): ColumnDef<T> {
+  return {
+    id: column.id,
+    header: column.label,
+    align: isNumeric(column.type) ? 'right' : 'left',
+    cell: ({ facilityValues }) => (
+      <span className="block max-w-84 wrap-anywhere whitespace-normal">
+        <SourceValueView
+          column={column}
+          facilityColumns={facilityColumns}
+          facilityValues={facilityValues}
+        />
+      </span>
+    ),
+  };
 }
 
 function customColumn<T extends { customValues?: CustomValues | null }>(

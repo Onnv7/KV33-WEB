@@ -9,6 +9,7 @@ import type { DateRange } from './report.types';
 
 export type Outreach = {
   id: string;
+  facilityValues: CustomValues | null;
   day: string;
   officerId: string | null;
   officerName: string | null;

@@ -94,6 +94,7 @@ export function OutreachExport({
         rows,
         summary,
         layout?.filter((column) => isAdmin || column.id !== 'updated'),
+        facilityLayout.data,
       );
       toast.success({
         title: 'Đã xuất Excel',

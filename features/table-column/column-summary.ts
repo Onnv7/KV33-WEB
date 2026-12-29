@@ -57,8 +57,8 @@ export function builtinTypeLabel(table: ManagedTable, column: TableColumn) {
   return builtinTypeLabels[table][column.id] ?? '—';
 }
 
-export function sourceLabel({ builtin, linkedRole }: TableColumn) {
-  if (linkedRole) return 'Từ bảng Cơ sở';
+export function sourceLabel({ builtin, linkedRole, sourceKey }: TableColumn) {
+  if (linkedRole || sourceKey) return 'Từ bảng Cơ sở';
   return builtin ? 'Có sẵn' : 'Tự thêm';
 }
 
@@ -95,8 +95,12 @@ export function constraintLabels({ builtin, rules, fields }: TableColumn) {
   return labels;
 }
 
-export function usageLabel({ builtin, usageCount }: ManagedTableColumn) {
-  if (builtin) return '—';
+export function usageLabel({
+  builtin,
+  usageCount,
+  sourceKey,
+}: ManagedTableColumn) {
+  if (builtin || sourceKey) return '—';
   return usageCount > 0
     ? `${usageCount.toLocaleString('vi-VN')} dòng`
     : 'Trống';

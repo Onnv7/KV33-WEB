@@ -1,5 +1,6 @@
 import { Workbook } from 'exceljs';
 import { customValueText } from '@/features/table-column/custom-values';
+import { sourceCellText } from '@/features/table-column/source-values';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import {
   downloadExcelWorkbook,
@@ -16,6 +17,7 @@ export function buildOutreachWorkbook(
   rows: Outreach[],
   summary: OutreachSummary,
   layout: TableColumn[] = [],
+  facilityLayout: TableColumn[] = [],
 ) {
   const workbook = new Workbook();
   const sheet = workbook.addWorksheet('Tuyên truyền');
@@ -27,6 +29,8 @@ export function buildOutreachWorkbook(
   for (const row of rows)
     sheet.addRow(
       columns.map((column) => {
+        if (column.sourceKey)
+          return sourceCellText(column, facilityLayout, row.facilityValues);
         if (!column.builtin) {
           const value = row.customValues?.[column.id];
           return typeof value === 'number'
@@ -112,9 +116,10 @@ export async function downloadOutreachWorkbook(
   rows: Outreach[],
   summary: OutreachSummary,
   layout: TableColumn[] = [],
+  facilityLayout: TableColumn[] = [],
 ) {
   await downloadExcelWorkbook(
-    buildOutreachWorkbook(filters, rows, summary, layout),
+    buildOutreachWorkbook(filters, rows, summary, layout, facilityLayout),
     `Tuyen_truyen_${filters.from}_${filters.to}.xlsx`,
   );
 }

@@ -30,6 +30,7 @@ export function sumMetric<T extends { sums: Record<string, number> }>(
           locked: false,
           fields: [],
           color: null,
+          sourceKey: null,
         },
         value,
       ),
