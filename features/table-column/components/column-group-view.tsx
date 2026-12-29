@@ -93,7 +93,7 @@ export function ColumnGroupView({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-muted-foreground text-sm">
-          Cột có sẵn giữ vị trí riêng trong biểu mẫu nên không xếp vào nhóm.
+          Kéo cột vào nhóm để sắp xếp thứ tự hiển thị.
         </p>
         <button
           type="button"

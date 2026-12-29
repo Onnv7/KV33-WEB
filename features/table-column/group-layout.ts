@@ -28,10 +28,9 @@ export function groupContainers(
   groups: ColumnGroup[],
   columns: ManagedTableColumn[],
 ): ColumnGroupLayout[] {
-  const custom = columns.filter((column) => !column.builtin);
   const known = new Set(groups.map(({ id }) => id));
   const idsOf = (matches: (groupId: string | null) => boolean) =>
-    custom.filter(({ groupId }) => matches(groupId)).map(({ id }) => id);
+    columns.filter(({ groupId }) => matches(groupId)).map(({ id }) => id);
   return [
     ...groups.map(({ id }) => ({
       id,
@@ -60,7 +59,6 @@ export function applyContainers(
     );
   }
   return columns.map((column) => {
-    if (column.builtin) return column;
     const groupId = groupOf.get(column.id);
     const next = groupId ? queues.get(groupId)?.shift() : undefined;
     return next && groupId

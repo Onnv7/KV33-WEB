@@ -46,13 +46,13 @@ export function arrangeColumns<
           ]
         : [];
     }
+    const group = groups.find(({ id }) => id === item.groupId)?.name;
     if (!item.builtin) {
-      const group = groups.find(({ id }) => id === item.groupId)?.name;
       return [{ ...customColumn<T>(item), group, tone }];
     }
     const column = builtins.get(item.id);
     return column
-      ? [{ ...column, header: item.label, hidden: false, tone }]
+      ? [{ ...column, header: item.label, hidden: false, group, tone }]
       : [];
   });
   return [...arranged, ...columns.filter(({ id }) => !managed.has(id))];

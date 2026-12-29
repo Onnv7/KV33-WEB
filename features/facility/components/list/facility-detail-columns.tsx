@@ -3,38 +3,52 @@ import { FacilityInRowType } from '@/features/facility/types/facility.types';
 
 export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
   {
-    id: 'facilityCodes',
-    header: 'Mã PC07 / Mã Trung tâm chỉ huy',
+    id: 'pc07Code',
+    header: 'Mã PC07',
     sort: { key: 'pc07RecordCode' },
-    align: 'center',
-    width: '250px',
+    width: '180px',
     cell: (row) => (
-      <div className="w-full space-y-1.5 text-left">
-        <p className="font-medium whitespace-nowrap">
-          {row.pc07RecordCode || '—'}
-        </p>
-        <p className="text-muted-foreground whitespace-nowrap">
-          {row.commandCenter?.code || '—'}
-        </p>
-      </div>
+      <span className="whitespace-nowrap">{row.pc07RecordCode || '—'}</span>
     ),
   },
   {
-    id: 'address',
-    header: 'Địa chỉ',
-    sort: { key: 'streetName' },
-    align: 'center',
-    width: '230px',
+    id: 'commandCenterCode',
+    header: 'Mã Trung tâm chỉ huy',
+    width: '180px',
     cell: (row) => (
-      <div className="w-full min-w-[180px] text-left">
-        <p>{row.streetName || '—'}</p>
-        <p className="text-muted-foreground mt-1 text-xs">
-          {[row.neighborhood, row.ward].filter(Boolean).join(', ') || '—'}
-        </p>
-      </div>
+      <span className="whitespace-nowrap">
+        {row.commandCenter?.code || '—'}
+      </span>
     ),
   },
-
+  {
+    id: 'streetName',
+    header: 'Số nhà, đường',
+    sort: { key: 'streetName' },
+    width: '200px',
+    cell: (row) => row.streetName || '—',
+  },
+  {
+    id: 'neighborhood',
+    header: 'Khu phố',
+    sort: { key: 'neighborhood' },
+    width: '140px',
+    cell: (row) => row.neighborhood || '—',
+  },
+  {
+    id: 'ward',
+    header: 'Phường',
+    sort: { key: 'ward' },
+    width: '160px',
+    cell: (row) => row.ward || '—',
+  },
+  {
+    id: 'field',
+    header: 'Lĩnh vực',
+    sort: { key: 'field' },
+    width: '180px',
+    cell: (row) => row.field?.name || '—',
+  },
   {
     id: 'industry',
     header: 'Ngành nghề',
@@ -48,13 +62,6 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
         </p>
       </div>
     ),
-  },
-  {
-    id: 'field',
-    header: 'Lĩnh vực',
-    sort: { key: 'field' },
-    width: '180px',
-    cell: (row) => row.field?.name || '—',
   },
   {
     id: 'managementOfficer',

@@ -230,6 +230,7 @@ function ColumnForm({
       void onSubmit({
         label: trimmedLabel,
         color,
+        ...(groups ? { groupId: groupId || null } : {}),
         ...(parsed.changes.length ? { fields: parsed.changes } : {}),
       });
       return;
@@ -377,26 +378,27 @@ function ColumnForm({
             />
           )}
 
+          {groups && (
+            <FieldTitleForm label="Nhóm" htmlFor="column-group">
+              <DropList
+                id="column-group"
+                disabled={busy}
+                value={groupId}
+                placeholder="Không có nhóm"
+                options={[
+                  { value: '', label: 'Không có nhóm' },
+                  ...groups.map(({ id, name }) => ({
+                    value: id,
+                    label: name,
+                  })),
+                ]}
+                onChange={setGroupId}
+              />
+            </FieldTitleForm>
+          )}
+
           {!builtin && (
             <>
-              {groups && (
-                <FieldTitleForm label="Nhóm" htmlFor="column-group">
-                  <DropList
-                    id="column-group"
-                    disabled={busy}
-                    value={groupId}
-                    placeholder="Không có nhóm"
-                    options={[
-                      { value: '', label: 'Không có nhóm' },
-                      ...groups.map(({ id, name }) => ({
-                        value: id,
-                        label: name,
-                      })),
-                    ]}
-                    onChange={setGroupId}
-                  />
-                </FieldTitleForm>
-              )}
               <fieldset className="space-y-1.5">
                 <legend className="text-foreground mb-1.5 text-sm font-medium">
                   Kiểu dữ liệu <span className="text-red-500">*</span>
