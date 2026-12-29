@@ -1,18 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import {
-  LoadError,
-  filterPanel,
-  primaryButton,
-  secondaryButton,
-} from '@/features/daily-report/components/report-controls';
+import { useState } from 'react';
+import { LoadError } from '@/features/daily-report/components/report-controls';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
 import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
-import { choiceClass } from '@/shared/ui/form-classes';
-import { SectionTitleForm } from '@/shared/ui/section-title-form';
 import { dailyWordApi } from '../daily-word.api';
 import { downloadWord } from '../daily-word-download';
 import type {
@@ -21,15 +14,9 @@ import type {
   TemplateView,
 } from '../types/daily-word.types';
 import { useWordActions } from '../use-word-actions';
-import { PlaceholderEditor } from './placeholder-editor';
-import { TableEditor } from './table-editor';
-import { WordInput } from './word-fields';
-
-const uploadFormat = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: 'Asia/Ho_Chi_Minh',
-  dateStyle: 'short',
-  timeStyle: 'short',
-});
+import { TemplateSettingsHeader } from './template-settings-header';
+import { WordDesigner } from './word-designer';
+import { WordSaveBar } from './word-save-bar';
 
 const confirmations = {
   reset: {
@@ -76,7 +63,7 @@ function SettingsEditor({
   const [draft, setDraft] = useState(() => settingsOf(initial));
   const [previewDate, setPreviewDate] = useState(todayInVietnam);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [templateVersion, setTemplateVersion] = useState(0);
   const toast = useToast();
   const { busy, error, clearError, run, preview } = useWordActions();
   const dirty = JSON.stringify(draft) !== JSON.stringify(settingsOf(saved));
@@ -105,10 +92,10 @@ function SettingsEditor({
       requestConfirmation({ kind: 'upload', file });
       return;
     }
-    void run(
-      async () => accept(await dailyWordApi.uploadTemplate(file)),
-      'Đã tải mẫu lên.',
-    );
+    void run(async () => {
+      accept(await dailyWordApi.uploadTemplate(file));
+      setTemplateVersion((version) => version + 1);
+    }, 'Đã tải mẫu lên.');
   }
 
   function confirm() {
@@ -125,6 +112,7 @@ function SettingsEditor({
               ? await dailyWordApi.resetTemplate()
               : await dailyWordApi.uploadTemplate(confirmation.file);
           accept(view);
+          setTemplateVersion((version) => version + 1);
           setConfirmation(null);
         }
       },
@@ -141,225 +129,46 @@ function SettingsEditor({
   return (
     <div className="space-y-3">
       <fieldset disabled={busy} className="min-w-0 space-y-3">
-        <div className={filterPanel}>
-          <SectionTitleForm title="File mẫu">
-            <p className="text-foreground text-sm">
-              {saved.fileName} ·{' '}
-              {uploadFormat.format(new Date(saved.uploadedAt))}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".docx"
-                hidden
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  event.currentTarget.value = '';
-                  if (file) upload(file);
-                }}
-              />
-              <button
-                type="button"
-                className={primaryButton}
-                onClick={() => fileInput.current?.click()}
-              >
-                Tải mẫu lên
-              </button>
-              <button
-                type="button"
-                className={secondaryButton}
-                onClick={() => {
-                  void run(async () =>
-                    downloadWord(
-                      await dailyWordApi.downloadTemplate(),
-                      saved.fileName,
-                    ),
-                  );
-                }}
-              >
-                Tải mẫu đang dùng
-              </button>
-              <button
-                type="button"
-                className={secondaryButton}
-                onClick={() => requestConfirmation({ kind: 'reset' })}
-              >
-                Khôi phục mẫu mặc định
-              </button>
-            </div>
-            <p className="text-muted-foreground text-sm">
-              Viết {'{{ten}}'} cho chỗ điền. Đặt [BANG:ten] trong một ô của dòng
-              tiêu đề bảng. Dùng dòng ngay dưới làm dòng mẫu. Dòng có chữ “Tổng
-              cộng” được giữ.
-            </p>
-          </SectionTitleForm>
-        </div>
-        <div className={filterPanel}>
-          <SectionTitleForm title="Chung">
-            <div className="grid items-start gap-3 sm:grid-cols-2">
-              <div className="flex items-end gap-3">
-                <WordInput
-                  label="Giờ tự tạo"
-                  type="time"
-                  value={draft.autoTime ?? ''}
-                  disabled={draft.autoTime === null}
-                  onChange={(autoTime) => setDraft({ ...draft, autoTime })}
-                />
-                <label className="flex h-10 shrink-0 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-label="Tự tạo báo cáo"
-                    className={choiceClass}
-                    checked={draft.autoTime !== null}
-                    onChange={(event) =>
-                      setDraft({
-                        ...draft,
-                        autoTime: event.currentTarget.checked
-                          ? (saved.autoTime ?? '')
-                          : null,
-                      })
-                    }
-                  />
-                  {draft.autoTime === null ? 'Tắt' : 'Bật'}
-                </label>
-              </div>
-              <WordInput
-                label="Tên file"
-                value={draft.outputName}
-                onChange={(outputName) => setDraft({ ...draft, outputName })}
-                helperText="Có thể dùng {dd}, {MM}, {yyyy}."
-              />
-            </div>
-            {invalidTime && (
-              <p role="alert" className="text-destructive text-sm">
-                Chọn giờ tự tạo.
-              </p>
-            )}
-            <div className="flex flex-wrap gap-4">
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className={choiceClass}
-                  checked={draft.red}
-                  onChange={(event) =>
-                    setDraft({ ...draft, red: event.currentTarget.checked })
-                  }
-                />
-                Tô đỏ phần được điền
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className={choiceClass}
-                  checked={draft.dropZeroLines}
-                  onChange={(event) =>
-                    setDraft({
-                      ...draft,
-                      dropZeroLines: event.currentTarget.checked,
-                    })
-                  }
-                />
-                Bỏ dòng có số bằng 0
-              </label>
-            </div>
-          </SectionTitleForm>
-        </div>
-        <div className={filterPanel}>
-          <SectionTitleForm title="Chỗ điền">
-            {saved.keys.length === 0 && (
-              <p className="text-muted-foreground text-sm">
-                File mẫu không có chỗ điền.
-              </p>
-            )}
-            {saved.keys.map((name) => (
-              <PlaceholderEditor
-                key={name}
-                name={name}
-                sources={sources}
-                value={draft.config.placeholders[name]}
-                onChange={(value) =>
-                  setDraft({
-                    ...draft,
-                    config: {
-                      ...draft.config,
-                      placeholders: {
-                        ...draft.config.placeholders,
-                        [name]: value,
-                      },
-                    },
-                  })
-                }
-              />
-            ))}
-          </SectionTitleForm>
-        </div>
-        <div className={filterPanel}>
-          <SectionTitleForm title="Bảng">
-            {saved.tables.length === 0 && (
-              <p className="text-muted-foreground text-sm">
-                File mẫu không có bảng được đánh dấu.
-              </p>
-            )}
-            {saved.tables.map((name) => (
-              <TableEditor
-                key={name}
-                name={name}
-                sources={sources}
-                value={draft.config.tables[name]}
-                onChange={(value) =>
-                  setDraft({
-                    ...draft,
-                    config: {
-                      ...draft.config,
-                      tables: { ...draft.config.tables, [name]: value },
-                    },
-                  })
-                }
-              />
-            ))}
-          </SectionTitleForm>
-        </div>
+        <TemplateSettingsHeader
+          saved={saved}
+          draft={draft}
+          onChange={setDraft}
+          onUpload={upload}
+          onDownload={() =>
+            void run(async () => {
+              downloadWord(
+                await dailyWordApi.downloadTemplate(),
+                saved.fileName,
+              );
+            })
+          }
+          onReset={() => requestConfirmation({ kind: 'reset' })}
+        />
+        <WordDesigner
+          key={templateVersion}
+          draft={draft}
+          saved={saved}
+          sources={sources}
+          date={previewDate}
+          onDateChange={setPreviewDate}
+          onConfigChange={(config) =>
+            setDraft((current) => ({ ...current, config }))
+          }
+        />
       </fieldset>
-      <div className={`sticky bottom-0 z-10 ${filterPanel}`}>
-        {error && !confirmation && (
-          <p role="alert" className="text-destructive text-sm">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-wrap items-end justify-end gap-2">
-          <div className="w-44">
-            <WordInput
-              label="Ngày xem trước"
-              type="date"
-              value={previewDate}
-              onChange={setPreviewDate}
-              disabled={busy}
-            />
-          </div>
-          <button
-            type="button"
-            className={secondaryButton}
-            disabled={busy || !previewDate || invalidTime}
-            onClick={() => {
-              if (dirty)
-                requestConfirmation({ kind: 'preview', date: previewDate });
-              else void run(() => preview(previewDate));
-            }}
-          >
-            Xem trước
-          </button>
-          <button
-            type="button"
-            className={primaryButton}
-            disabled={busy || !dirty || invalidTime}
-            onClick={() => void run(save, 'Đã lưu thiết lập.')}
-          >
-            Lưu thiết lập
-          </button>
-        </div>
-      </div>
+      <WordSaveBar
+        dirty={dirty}
+        busy={busy}
+        invalidTime={invalidTime}
+        date={previewDate}
+        error={confirmation ? undefined : error}
+        onPreview={() => {
+          if (dirty)
+            requestConfirmation({ kind: 'preview', date: previewDate });
+          else void run(() => preview(previewDate));
+        }}
+        onSave={() => void run(save, 'Đã lưu thiết lập.')}
+      />
       <ConfirmModal
         open={Boolean(prompt)}
         title={prompt?.title ?? ''}

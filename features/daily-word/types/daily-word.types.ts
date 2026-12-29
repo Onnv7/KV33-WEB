@@ -90,3 +90,31 @@ export type TemplateSettings = Pick<
   TemplateView,
   'config' | 'autoTime' | 'red' | 'dropZeroLines' | 'outputName'
 >;
+
+export type OutlineSegment =
+  | { text: string }
+  | { key: string; value: string; zero: boolean; configured: boolean };
+
+export type OutlineParagraph = {
+  kind: 'paragraph';
+  segments: OutlineSegment[];
+  dropped: boolean;
+};
+
+export type OutlineCell = OutlineSegment[];
+
+export type OutlineTable = {
+  kind: 'table';
+  key: string | null;
+  removed: boolean;
+  rows: { cells: OutlineCell[]; generated: boolean }[];
+};
+
+export type OutlineBlock = OutlineParagraph | OutlineTable;
+
+export type Outline = {
+  date: string;
+  blocks: OutlineBlock[];
+  warnings: string[];
+  error: string | null;
+};

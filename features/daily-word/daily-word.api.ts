@@ -3,6 +3,7 @@ import { ApiPath } from '@/shared/api/api-path.constant';
 import { axiosAuth } from '@/shared/api/axios-auth';
 import type { ApiResponse } from '@/shared/types/api-response.types';
 import type {
+  Outline,
   ReportFile,
   Source,
   TemplateSettings,
@@ -51,6 +52,14 @@ export const dailyWordApi = {
     const { data } = await axiosAuth.put<
       TemplateView | ApiResponse<TemplateView>
     >(`${endpoint}/template`, body, apiOptions);
+    return unwrap(data);
+  },
+  async outline(settings: TemplateSettings, date: string) {
+    const { data } = await axiosAuth.post<Outline | ApiResponse<Outline>>(
+      `${endpoint}/outline`,
+      settings,
+      { ...apiOptions, params: { date } },
+    );
     return unwrap(data);
   },
   async uploadTemplate(file: File) {

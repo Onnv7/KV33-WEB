@@ -11,12 +11,10 @@ import {
 } from './word-fields';
 
 export function TableEditor({
-  name,
   sources,
   value,
   onChange,
 }: {
-  name: string;
   sources: Source[];
   value: TableSource;
   onChange: (value: TableSource) => void;
@@ -33,8 +31,7 @@ export function TableEditor({
   }
 
   return (
-    <fieldset className="border-border min-w-0 space-y-3 rounded-lg border p-3">
-      <legend className="text-foreground px-1 text-sm font-semibold">{`[BANG:${name}]`}</legend>
+    <div className="min-w-0 space-y-3">
       <WordSelect
         label="Nguồn"
         value={value.source}
@@ -153,6 +150,6 @@ export function TableEditor({
         ]}
         onChange={(whenEmpty) => onChange({ ...value, whenEmpty })}
       />
-    </fieldset>
+    </div>
   );
 }

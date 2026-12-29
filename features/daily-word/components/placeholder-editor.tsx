@@ -80,62 +80,69 @@ function ListFields({
         fields={fields}
         rowNumber
       />
-      <WordSelect
-        label="Khi cột sau bằng 0 thì dùng mẫu"
-        value={fallback?.whenZero ?? ''}
-        options={[
-          { value: '', label: 'Không dùng mẫu khác' },
-          ...fields.map(({ label }) => ({ value: label, label })),
-        ]}
-        onChange={(whenZero) =>
-          onChange({
-            ...value,
-            fallbackItem: whenZero
-              ? { whenZero, item: fallback?.item ?? '' }
-              : null,
-          })
-        }
-        search
-      />
-      {fallback && (
-        <WordTextarea
-          label="Mẫu khi cột bằng 0"
-          value={fallback.item}
-          onChange={(item) =>
-            onChange({ ...value, fallbackItem: { ...fallback, item } })
-          }
-          fields={fields}
-          rowNumber
-        />
-      )}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <WordInput
-          label="Ngăn cách"
-          value={value.separator}
-          onChange={(separator) => onChange({ ...value, separator })}
-        />
-        <WordInput
-          label="Ngăn cách cuối"
-          value={value.lastSeparator}
-          onChange={(lastSeparator) => onChange({ ...value, lastSeparator })}
-        />
-        <WordInput
-          label="Khi không có dòng"
-          value={value.empty}
-          onChange={(empty) => onChange({ ...value, empty })}
-        />
-      </div>
+      <details className="border-border rounded-lg border">
+        <summary className="text-foreground hover:bg-muted cursor-pointer rounded-lg px-3 py-2 text-sm font-medium">
+          Nâng cao
+        </summary>
+        <div className="space-y-3 px-3 pb-3">
+          <WordSelect
+            label="Khi cột sau bằng 0 thì dùng mẫu"
+            value={fallback?.whenZero ?? ''}
+            options={[
+              { value: '', label: 'Không dùng mẫu khác' },
+              ...fields.map(({ label }) => ({ value: label, label })),
+            ]}
+            onChange={(whenZero) =>
+              onChange({
+                ...value,
+                fallbackItem: whenZero
+                  ? { whenZero, item: fallback?.item ?? '' }
+                  : null,
+              })
+            }
+            search
+          />
+          {fallback && (
+            <WordTextarea
+              label="Mẫu khi cột bằng 0"
+              value={fallback.item}
+              onChange={(item) =>
+                onChange({ ...value, fallbackItem: { ...fallback, item } })
+              }
+              fields={fields}
+              rowNumber
+            />
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <WordInput
+              label="Ngăn cách"
+              value={value.separator}
+              onChange={(separator) => onChange({ ...value, separator })}
+            />
+            <WordInput
+              label="Ngăn cách cuối"
+              value={value.lastSeparator}
+              onChange={(lastSeparator) =>
+                onChange({ ...value, lastSeparator })
+              }
+            />
+            <WordInput
+              label="Khi không có dòng"
+              value={value.empty}
+              onChange={(empty) => onChange({ ...value, empty })}
+            />
+          </div>
+        </div>
+      </details>
     </>
   );
 }
 
 export function PlaceholderEditor({
-  name,
   sources,
   value,
   onChange,
 }: {
-  name: string;
   sources: Source[];
   value: PlaceholderSource;
   onChange: (value: PlaceholderSource) => void;
@@ -146,8 +153,7 @@ export function PlaceholderEditor({
       : undefined;
   const fields = source?.fields ?? [];
   return (
-    <fieldset className="border-border min-w-0 space-y-3 rounded-lg border p-3">
-      <legend className="text-foreground px-1 text-sm font-semibold">{`{{${name}}}`}</legend>
+    <div className="min-w-0 space-y-3">
       <WordSelect
         label="Loại"
         value={value.kind}
@@ -229,6 +235,6 @@ export function PlaceholderEditor({
           )}
         </>
       )}
-    </fieldset>
+    </div>
   );
 }
