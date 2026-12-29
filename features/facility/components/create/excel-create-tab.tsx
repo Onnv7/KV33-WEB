@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
+
 import {
   Download,
   FileSpreadsheet,
@@ -14,11 +16,13 @@ type ExcelCreateTabProps = {
   batchId: string;
   accountId?: string;
   onCreated: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 };
 export function ExcelCreateTab({
   batchId,
   accountId,
   onCreated,
+  onDirtyChange,
 }: ExcelCreateTabProps) {
   const {
     fileInputRef,
@@ -36,6 +40,9 @@ export function ExcelCreateTab({
     handleClear,
     handleUpload,
   } = useExcelCreate({ batchId, accountId, onCreated });
+  useEffect(() => {
+    onDirtyChange(Boolean(fileName));
+  }, [fileName, onDirtyChange]);
   return (
     <div className="space-y-5">
       <div className="border-border bg-muted/30 rounded-xl border p-4">

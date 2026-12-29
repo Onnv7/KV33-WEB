@@ -9,7 +9,7 @@ import {
 
 import { FacilityLayoutStatus } from '../form/facility-layout-status';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RotateCcw, Save } from 'lucide-react';
 
 import { type FacilityFormSchema } from '@/features/facility/schemas/facility-create.schema';
@@ -32,11 +32,13 @@ type ManualCreateTabProps = {
   batchId: string;
   accountId?: string;
   onCreated: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 };
 export function ManualCreateTab({
   batchId,
   accountId,
   onCreated,
+  onDirtyChange,
 }: ManualCreateTabProps) {
   const { success, warning } = useToast();
   const layout = useTableLayout('facility');
@@ -53,10 +55,15 @@ export function ManualCreateTab({
     form: {
       handleSubmit,
       reset,
-      formState: { isSubmitting },
+      formState: { isSubmitting, isDirty },
     },
     setSelectedFieldId,
   } = model;
+  const dirty =
+    isDirty || JSON.stringify(customDraft) !== JSON.stringify(withDefaults({}));
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
   const onSubmit = async (data: FacilityFormSchema) => {
     if (accountId === '') {
       warning({

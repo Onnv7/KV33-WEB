@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import { FacilityPlansSection } from '../../plans/facility-plans-section';
 import { FacilityLayoutStatus } from '../form/facility-layout-status';
 import { FacilityFields } from '../form/facility-fields';
@@ -36,6 +37,7 @@ export function UpdateFacilityModal({
   const [sortingPlans, setSortingPlans] = useState(false);
   const {
     model,
+    dirty,
     handleSubmit,
     watch,
     isLoading,
@@ -56,12 +58,13 @@ export function UpdateFacilityModal({
     isBatchClosed,
     onUpdated,
   });
+  const guard = useDirtyClose(open && dirty, onClose);
   return (
     <>
       <Modal
         open={open}
         closeOnEscape={!sortingPlans}
-        onClose={onClose}
+        onClose={guard.close}
         title="Chỉnh sửa thông tin cơ sở"
         maxWidth="max-w-5xl"
       >
@@ -136,7 +139,7 @@ export function UpdateFacilityModal({
             <div className="border-border bg-card sticky -bottom-5 z-10 -mx-5 mt-6 -mb-5 flex flex-col-reverse gap-2 border-t px-5 py-4 sm:flex-row sm:justify-between">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={guard.close}
                 disabled={isUpdating || isLoading}
                 className="border-border text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -194,6 +197,7 @@ export function UpdateFacilityModal({
         </div>
       </Modal>
 
+      {guard.confirmation}
       <LoadingOverlay
         isLoading={open && (isLoading || isUpdating)}
         text={

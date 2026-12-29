@@ -5,6 +5,8 @@ import {
   useIndustryOptions,
 } from '@/features/dashboard/context/app-data-provider';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
+import { useLeaveGuard } from '@/shared/hooks/use-leave-guard';
+import { LeaveGuardModal } from '@/shared/ui/leave-guard-modal';
 import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
@@ -43,6 +45,7 @@ export function QuickEditModal({ onClose, ...selection }: QuickEditModalProps) {
   const savingRef = useRef(false);
   const [hasSaved, setHasSaved] = useState(false);
   const toast = useToast();
+  const navigation = useLeaveGuard(drafts.changedCount > 0);
   useEffect(() => {
     searchRef.current?.focus();
   }, []);
@@ -102,7 +105,7 @@ export function QuickEditModal({ onClose, ...selection }: QuickEditModalProps) {
   };
 
   const save = async () => {
-    if (savingRef.current || !drafts.changedCount || invalidCount) return;
+    if (savingRef.current || !drafts.changedCount || invalidCount) return false;
     const body = batchChanges(drafts);
     savingRef.current = true;
     setSaving(true);
@@ -152,8 +155,10 @@ export function QuickEditModal({ onClose, ...selection }: QuickEditModalProps) {
         invalidCount: 0,
         rowErrors,
       });
+      return changedCount === 0;
     } catch (error) {
       console.error('Facility batch update failed:', error);
+      return false;
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -253,6 +258,16 @@ export function QuickEditModal({ onClose, ...selection }: QuickEditModalProps) {
           </div>
         </div>
       </Modal>
+      <LeaveGuardModal
+        open={!!navigation.target}
+        busy={saving}
+        canSave={!invalidCount}
+        onStay={navigation.stay}
+        onDiscard={navigation.leave}
+        onSave={async () => {
+          if (await save()) navigation.leave();
+        }}
+      />
       <ConfirmModal
         open={confirmOpen}
         title="Xác nhận hủy"

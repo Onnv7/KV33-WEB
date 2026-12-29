@@ -47,6 +47,7 @@ export function useUpdateFacility({
     CustomValues | null | undefined
   >(undefined);
   const [customEdits, setCustomEdits] = useState<CustomDraft>({});
+  const [savedDraft, setSavedDraft] = useState<CustomDraft | null>(null);
   const layout = useTableLayout('facility');
   const model = useFacilityForm('update', layout.data);
   const { handleSubmit, reset } = model.form;
@@ -78,6 +79,7 @@ export function useUpdateFacility({
 
         reset(facilityValues(facility));
         setSavedCustomValues(facility.customValues);
+        setSavedDraft(null);
         setCustomEdits({});
       } catch (error) {
         console.error('Facility operation failed:', error);
@@ -119,6 +121,7 @@ export function useUpdateFacility({
 
       reset(facilityValues(facility));
       setSavedCustomValues(facility.customValues);
+      setSavedDraft(null);
       setCustomEdits({});
 
       success({
@@ -171,6 +174,7 @@ export function useUpdateFacility({
         onClose();
       } else {
         reset(facilityValues(data));
+        setSavedDraft(mergedCustomDraft);
       }
     } catch (error) {
       console.error('Facility operation failed:', error);
@@ -193,6 +197,13 @@ export function useUpdateFacility({
     );
   return {
     model,
+    dirty:
+      model.form.formState.isDirty ||
+      JSON.stringify(mergedCustomDraft) !==
+        JSON.stringify(
+          savedDraft ??
+            (layout.data ? customDraft(layout.data, savedCustomValues) : {}),
+        ),
     handleSubmit,
     watch: model.form.watch,
     isLoading,

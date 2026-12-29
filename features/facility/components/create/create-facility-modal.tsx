@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import { FilePenLine, FileSpreadsheet } from 'lucide-react';
 
 import { ModalTabs } from '@/shared/ui/modal-tabs';
@@ -25,12 +26,27 @@ export function CreateFacilityModal({
   onCreated,
 }: CreateFacilityModalProps) {
   const [officerId, setOfficerId] = useState('');
+  const [dirty, setDirty] = useState(false);
+  const pendingTab = useRef<HTMLButtonElement | null>(null);
+  const switching = useRef(false);
   const accountId = isAdmin ? officerId : undefined;
 
   function handleClose() {
+    if (pendingTab.current) {
+      const tab = pendingTab.current;
+      pendingTab.current = null;
+      switching.current = true;
+      setDirty(false);
+      tab.click();
+      switching.current = false;
+      return;
+    }
+    setDirty(false);
     setOfficerId('');
     onClose();
   }
+
+  const guard = useDirtyClose(open && dirty, handleClose);
 
   const tabs = [
     {
@@ -41,6 +57,7 @@ export function CreateFacilityModal({
         <ManualCreateTab
           batchId={batchId}
           accountId={accountId}
+          onDirtyChange={setDirty}
           onCreated={onCreated}
         />
       ),
@@ -53,6 +70,7 @@ export function CreateFacilityModal({
         <ExcelCreateTab
           batchId={batchId}
           accountId={accountId}
+          onDirtyChange={setDirty}
           onCreated={onCreated}
         />
       ),
@@ -60,21 +78,45 @@ export function CreateFacilityModal({
   ];
 
   return (
-    <ModalTabs
-      open={open}
-      onClose={handleClose}
-      title="Tạo cơ sở mới"
-      tabs={tabs}
-      header={
-        isAdmin && (
-          <FacilityOfficerPicker
-            officerId={officerId}
-            onChange={setOfficerId}
-          />
-        )
-      }
-      defaultTab="manual"
-      maxWidth="max-w-6xl"
-    />
+    <>
+      <div
+        onClickCapture={(event) => {
+          const tab = (event.target as HTMLElement).closest<HTMLButtonElement>(
+            '[role="tab"]',
+          );
+          if (
+            !switching.current &&
+            dirty &&
+            tab &&
+            tab.getAttribute('aria-selected') !== 'true'
+          ) {
+            event.stopPropagation();
+            pendingTab.current = tab;
+            guard.close();
+          }
+        }}
+      >
+        <ModalTabs
+          open={open}
+          onClose={() => {
+            pendingTab.current = null;
+            guard.close();
+          }}
+          title="Tạo cơ sở mới"
+          tabs={tabs}
+          header={
+            isAdmin && (
+              <FacilityOfficerPicker
+                officerId={officerId}
+                onChange={setOfficerId}
+              />
+            )
+          }
+          defaultTab="manual"
+          maxWidth="max-w-6xl"
+        />
+      </div>
+      {guard.confirmation}
+    </>
   );
 }
