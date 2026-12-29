@@ -32,6 +32,7 @@ import {
 import { useColumnSections } from '@/features/table-column/hooks/use-column-sections';
 import { CustomValueView } from '@/features/table-column/components/custom-value';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
+import { FacilityPlansSection } from '../../plans/facility-plans-section';
 
 interface ViewFacilityModalProps {
   open: boolean;
@@ -153,6 +154,15 @@ export function ViewFacilityModal({
                 fieldName={fieldName}
                 industryName={industryName}
               />
+
+              {open && facilityId && (
+                <FacilityPlansSection
+                  key={facilityId}
+                  batchId={batchId}
+                  facilityId={facilityId}
+                  mode="view"
+                />
+              )}
 
               {sections.map((section) => (
                 <SectionCard

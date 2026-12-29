@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { FacilityPlanUsage } from '../../plans/facility-plan-usage';
 import { DataTable } from '@/shared/ui/data-table';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { getAllFacilityColumns, getMyFacilityColumns } from './facility-config';
@@ -15,6 +17,7 @@ type FacilityListViewProps = {
 };
 
 export function FacilityListView({ scope }: FacilityListViewProps) {
+  const [planUsageRevision, setPlanUsageRevision] = useState(0);
   const model = useFacilityList({ scope });
   const groups = useColumnGroups('facility');
   const {
@@ -44,6 +47,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
     pageSize,
     totalItems,
     reloadFacilities,
+    reloadCount,
     isBatchOpen,
     handleDeleteFacilities,
     layout,
@@ -84,6 +88,12 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
       <FacilityFilterPanel model={model} />
+      {isAdmin && !isMine && (
+        <FacilityPlanUsage
+          revision={planUsageRevision}
+          facilityRevision={reloadCount}
+        />
+      )}
       <div className="min-h-96 min-w-0 flex-1">
         <DataTable
           tableId={isMine ? 'my-facility-table' : 'all-facility-table'}
@@ -135,10 +145,14 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
               facilityId={editingFacilityId ?? ''}
               batchId={selectedBatchId ?? ''}
               isBatchClosed={!!selectedBatchId && !isBatchOpen}
+              canUpdateFacility={canEditMine || canEditAll}
               onClose={() => {
                 setEditingFacilityId(null);
               }}
               onUpdated={reloadFacilities}
+              onPlanUsageChanged={() =>
+                setPlanUsageRevision((revision) => revision + 1)
+              }
             />
           </>
         )}

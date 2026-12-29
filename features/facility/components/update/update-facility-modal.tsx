@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { FacilityPlansSection } from '../../plans/facility-plans-section';
 import { FacilityLayoutStatus } from '../form/facility-layout-status';
 import { FacilityFields } from '../form/facility-fields';
 
@@ -16,7 +18,9 @@ interface UpdateFacilityModalProps {
   facilityId: string;
   batchId: string;
   isBatchClosed: boolean;
+  canUpdateFacility: boolean;
   onUpdated?: () => void;
+  onPlanUsageChanged?: () => void;
 }
 
 export function UpdateFacilityModal({
@@ -25,8 +29,11 @@ export function UpdateFacilityModal({
   facilityId,
   batchId,
   isBatchClosed,
+  canUpdateFacility,
   onUpdated,
+  onPlanUsageChanged,
 }: UpdateFacilityModalProps) {
+  const [sortingPlans, setSortingPlans] = useState(false);
   const {
     model,
     handleSubmit,
@@ -53,6 +60,7 @@ export function UpdateFacilityModal({
     <>
       <Modal
         open={open}
+        closeOnEscape={!sortingPlans}
         onClose={onClose}
         title="Chỉnh sửa thông tin cơ sở"
         maxWidth="max-w-5xl"
@@ -111,6 +119,18 @@ export function UpdateFacilityModal({
                 draft={mergedCustomDraft}
                 onChange={changeCustomDraft}
                 disabled={isUpdating || isLoading}
+              />
+            )}
+            {open && facilityId && (
+              <FacilityPlansSection
+                key={facilityId}
+                batchId={batchId}
+                facilityId={facilityId}
+                mode="update"
+                canUpdateFacility={canUpdateFacility}
+                disabled={isLoading || isUpdating}
+                onUsageChanged={onPlanUsageChanged}
+                onSortingChange={setSortingPlans}
               />
             )}
             <div className="border-border bg-card sticky -bottom-5 z-10 -mx-5 mt-6 -mb-5 flex flex-col-reverse gap-2 border-t px-5 py-4 sm:flex-row sm:justify-between">
