@@ -25,6 +25,7 @@ import {
 } from './quick-edit-drafts';
 import type { QuickEditColumn } from './quick-edit-drafts';
 import { QuickEditGrid } from './quick-edit-grid';
+import { useWardOptions } from '../../wards';
 
 type QuickEditModalProps = {
   batchId: string;
@@ -56,9 +57,10 @@ export function QuickEditModal({ onClose, ...selection }: QuickEditModalProps) {
     [fieldOptions],
   );
   const industryOptions = useIndustryOptions(fieldIds);
+  const wardOptions = useWardOptions();
   const columns = useMemo(
-    () => quickEditColumns(layout.data ?? [], industryOptions),
-    [layout.data, industryOptions],
+    () => quickEditColumns(layout.data ?? [], industryOptions, wardOptions),
+    [layout.data, industryOptions, wardOptions],
   );
   const facilities = useResource(
     batchId,

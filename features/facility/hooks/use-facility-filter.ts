@@ -14,12 +14,7 @@ import type { ColumnFilter } from '@/shared/ui/data-table';
 import type { Officer } from '@/features/account/account.api';
 import type { FacilityFilters } from '../facility.api';
 import { facilityIndustryFilter } from './facility-industry-filter';
-import { wardOptions } from '../wards';
-
-const wardFilterOptions = [
-  ...wardOptions,
-  { value: 'none', label: 'Chưa nhập' },
-];
+import { useAllWardOptions } from '../wards';
 
 const statusOptions = Object.entries(facilityRecordStatusMap).map(
   ([value, label]) => ({ value: value as FacilityRecordStatus, label }),
@@ -31,6 +26,11 @@ export default function useFacilityFilter(
   officers?: Officer[],
 ) {
   const [wardFilter, setWardFilter] = useState<string[]>([]);
+  const wardOptions = useAllWardOptions();
+  const wardFilterOptions = useMemo(
+    () => [...wardOptions, { value: 'none', label: 'Chưa nhập' }],
+    [wardOptions],
+  );
   const [officerFilter, setOfficerFilter] = useState<string[]>([]);
   const officerOptions = useMemo(
     () => [

@@ -1,6 +1,4 @@
-export type Catalog = 'inspection-types';
+export type Catalog = 'inspection-types' | 'wards';
 export type CatalogItem = { id: string; name: string };
-export type AdminCatalogItem = CatalogItem & {
-  isActive: boolean;
-  inUse: boolean;
-};
+export type ListedCatalogItem = CatalogItem & { isActive: boolean };
+export type AdminCatalogItem = ListedCatalogItem & { inUse: boolean };

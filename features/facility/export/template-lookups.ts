@@ -11,8 +11,6 @@ interface LookupOption {
   value: string;
 }
 
-const wards = ['Dĩ An', 'Tân Đông Hiệp', 'Đông Hòa'];
-
 const yesNoOptions: LookupOption[] = [
   { label: 'Có', value: 'true' },
   { label: 'Không', value: 'false' },
@@ -25,7 +23,9 @@ export function createLookupData(
   fields: GetIndustryListResponse['field'][],
   industries: ExcelIndustryWithField[],
   columns: TableColumn[],
+  wards: string[],
 ): void {
+  if (wards.length === 0) addNamedRange(workbook, 'WardLabels', 'C', 1);
   addLookupList(
     workbook,
     sheet,

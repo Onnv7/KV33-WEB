@@ -17,8 +17,9 @@ import {
 } from '@dnd-kit/sortable';
 import { Eye, EyeOff, ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
-import CatalogSettings from '@/features/catalog/components/catalog-settings';
-import type { Catalog } from '@/features/catalog/types/catalog.types';
+import CatalogSettings, {
+  type SettingsCatalog,
+} from '@/features/catalog/components/catalog-settings';
 import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
@@ -62,8 +63,16 @@ const tableLabels: Record<ManagedTable, string> = {
 
 const tables = Object.keys(tableLabels) as ManagedTable[];
 
-const columnCatalogs: Partial<Record<ManagedTable, Record<string, Catalog>>> = {
+const columnCatalogs: Partial<
+  Record<ManagedTable, Record<string, SettingsCatalog>>
+> = {
+  facility: {
+    ward: 'wards',
+    field: 'field-industry',
+    industry: 'field-industry',
+  },
   report: { type: 'inspection-types' },
+  outreach: { ward: 'wards' },
 };
 
 const primaryButton =

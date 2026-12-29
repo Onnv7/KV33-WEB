@@ -5,6 +5,7 @@ import type {
   AdminCatalogItem,
   Catalog,
   CatalogItem,
+  ListedCatalogItem,
 } from './types/catalog.types';
 
 function catalogPath(catalog: Catalog) {
@@ -19,6 +20,12 @@ export const catalogApi = {
   async list(catalog: Catalog) {
     const { data } = await axiosAuth.get<ApiResponse<CatalogItem[]>>(
       catalogPath(catalog),
+    );
+    return data.data;
+  },
+  async listWithHidden(catalog: Catalog) {
+    const { data } = await axiosAuth.get<ApiResponse<ListedCatalogItem[]>>(
+      catalogPath(catalog) + '/with-hidden',
     );
     return data.data;
   },

@@ -16,7 +16,6 @@ import type {
   QuickEditChanges,
 } from '../../types/facility-request.types';
 import type { FacilityInRowType } from '../../types/facility.types';
-import { wardOptions } from '../../wards';
 
 type BuiltinKey = Exclude<keyof QuickEditChanges, 'customValues'>;
 type Option = { value: string; label: string };
@@ -98,6 +97,7 @@ function selectOptions(options: Option[], required: boolean) {
 export function quickEditColumns(
   layout: TableColumn[],
   industryOptions: Option[],
+  wardOptions: Option[],
 ): QuickEditColumn[] {
   const rules = facilityFieldRules(layout);
   const { shape } = createFacilitySchema(rules);

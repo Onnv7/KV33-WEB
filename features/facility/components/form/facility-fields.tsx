@@ -1,7 +1,7 @@
 'use client';
 
 import DropList from '@/shared/ui/drop-list';
-import { wardOptions } from '../../wards';
+import { useWardOptions, wardChoices } from '../../wards';
 
 import { FieldTitleForm } from '@/shared/ui/field-title-form';
 import { SectionTitleForm } from '@/shared/ui/section-title-form';
@@ -27,6 +27,7 @@ export function FacilityFields({ model }: { model: FacilityFormModel }) {
     formState: { errors },
   } = form;
   const ward = watch('ward') ?? '';
+  const wardOptions = wardChoices(useWardOptions(), ward);
   const industryId = (editing ? selectedIndustryId : watch('industryId')) ?? '';
   const clearable = (
     value: string,

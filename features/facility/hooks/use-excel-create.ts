@@ -7,6 +7,7 @@ import { editableColumns } from '@/features/table-column/custom-values';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import { recomputeCustomDuplicates } from '@/features/facility/import/custom-columns';
 import { industryApi } from '@/features/industry/industry.api';
+import { catalogApi } from '@/features/catalog/catalog.api';
 import { excelService } from '@/features/facility/export/facility-excel.service';
 import { useToast } from '@/shared/toast/use-toast';
 import { facilityService } from '@/features/facility/facility.service';
@@ -52,7 +53,12 @@ export function useExcelCreate({
       const industryGroups = await industryApi.getIndustryList();
 
       const columns = await tableColumnApi.list('facility');
-      await excelService.downloadFacilityTemplate(industryGroups, columns);
+      const wards = await catalogApi.list('wards');
+      await excelService.downloadFacilityTemplate(
+        industryGroups,
+        columns,
+        wards.map(({ name }) => name),
+      );
 
       success({
         title: 'Tải biểu mẫu thành công',

@@ -9,30 +9,133 @@ import { useToast } from '@/shared/toast/use-toast';
 import { Badge } from '@/shared/ui/badge';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
+import DropList from '@/shared/ui/drop-list';
 import { Modal } from '@/shared/ui/modal';
 import TextInput from '@/shared/ui/text-input';
+import {
+  industryAdminApi,
+  type IndustryList,
+} from '@/features/industry/industry.api';
 import { catalogApi } from '../catalog.api';
-import type { AdminCatalogItem, Catalog } from '../types/catalog.types';
+import type { Catalog } from '../types/catalog.types';
 
 const primaryButton =
   'whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white disabled:opacity-50';
 const secondaryButton =
   'whitespace-nowrap rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50';
 
-type CatalogAction =
-  | { kind: 'edit'; item?: AdminCatalogItem }
-  | { kind: 'delete'; item: AdminCatalogItem };
+const inUseHint = 'Đang có dữ liệu, chỉ có thể ẩn';
 
-export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
-  const [busy, setBusy] = useState(false);
-  const items = useResource('admin-catalog:' + catalog, () =>
-    catalogApi.listAll(catalog),
+export type SettingsCatalog = Catalog | 'field-industry';
+type ManagedList = Catalog | IndustryList;
+
+type ListRow = {
+  id: string;
+  name: string;
+  isActive: boolean;
+  inUse: boolean;
+  code?: string;
+  fieldId?: string;
+  fieldName?: string;
+};
+
+type ListAction =
+  | { kind: 'edit'; item?: ListRow }
+  | { kind: 'delete'; item: ListRow };
+
+const industryTabs: { list: IndustryList; label: string }[] = [
+  { list: 'fields', label: 'Lĩnh vực' },
+  { list: 'industries', label: 'Ngành nghề' },
+];
+
+function isIndustryList(list: ManagedList): list is IndustryList {
+  return list === 'fields' || list === 'industries';
+}
+
+const listApi = {
+  rows(list: ManagedList): Promise<ListRow[]> {
+    return isIndustryList(list)
+      ? industryAdminApi.list(list)
+      : catalogApi.listAll(list);
+  },
+  create(list: ManagedList, item: Omit<ListRow, 'id' | 'isActive' | 'inUse'>) {
+    return isIndustryList(list)
+      ? industryAdminApi.create(list, {
+          name: item.name,
+          fieldId: item.fieldId,
+        })
+      : catalogApi.create(list, item.name);
+  },
+  update(
+    list: ManagedList,
+    id: string,
+    change: { name?: string; isActive?: boolean; fieldId?: string },
+  ) {
+    return isIndustryList(list)
+      ? industryAdminApi.update(list, id, change)
+      : catalogApi.update(list, id, {
+          name: change.name,
+          isActive: change.isActive,
+        });
+  },
+  remove(list: ManagedList, id: string) {
+    return isIndustryList(list)
+      ? industryAdminApi.remove(list, id)
+      : catalogApi.remove(list, id);
+  },
+};
+
+export default function CatalogSettings({
+  catalog,
+}: {
+  catalog: SettingsCatalog;
+}) {
+  const [tab, setTab] = useState<IndustryList>('fields');
+  if (catalog !== 'field-industry') return <ListSettings list={catalog} />;
+  return (
+    <div className="space-y-3">
+      <div
+        role="group"
+        aria-label="Danh mục"
+        className="border-border bg-card inline-flex gap-1 rounded-lg border p-1"
+      >
+        {industryTabs.map(({ list, label }) => (
+          <button
+            key={list}
+            type="button"
+            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+              tab === list
+                ? 'bg-muted text-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+            aria-pressed={tab === list}
+            onClick={() => setTab(list)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <ListSettings key={tab} list={tab} />
+    </div>
   );
-  const [action, setAction] = useState<CatalogAction | null>(null);
+}
+
+function ListSettings({ list }: { list: ManagedList }) {
+  const [busy, setBusy] = useState(false);
+  const items = useResource('admin-catalog:' + list, () => listApi.rows(list));
+  const fields = useResource(
+    list === 'industries' ? 'admin-catalog:fields' : null,
+    () => industryAdminApi.list('fields'),
+  );
+  const [fieldFilter, setFieldFilter] = useState('');
+  const [action, setAction] = useState<ListAction | null>(null);
   const [name, setName] = useState('');
+  const [fieldId, setFieldId] = useState('');
   const [error, setError] = useState('');
   const submitting = useRef(false);
   const toast = useToast();
+  const hasCode = isIndustryList(list);
+  const withField = list === 'industries';
 
   async function run(change: () => Promise<void>, title: string) {
     if (submitting.current) return;
@@ -51,9 +154,10 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
     }
   }
 
-  function edit(item?: AdminCatalogItem) {
+  function edit(item?: ListRow) {
     setError('');
     setName(item?.name ?? '');
+    setFieldId(item?.fieldId ?? fieldFilter);
     setAction({ kind: 'edit', item });
   }
 
@@ -61,30 +165,64 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
     if (!submitting.current) setAction(null);
   }
 
+  const editing = action?.kind === 'edit' ? action : null;
   const guard = useDirtyClose(
-    action?.kind === 'edit' && name !== (action.item?.name ?? ''),
+    !!editing &&
+      (name !== (editing.item?.name ?? '') ||
+        (withField && fieldId !== (editing.item?.fieldId ?? fieldFilter))),
     close,
   );
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current || action?.kind !== 'edit') return;
+    if (submitting.current || !editing) return;
     const trimmedName = name.trim();
+    const item = editing.item;
     if (!trimmedName) {
       setError('Vui lòng nhập tên.');
       return;
     }
-    const id = action.item?.id;
+    if (withField && !fieldId) {
+      setError('Vui lòng chọn lĩnh vực.');
+      return;
+    }
     void run(
       () =>
-        id
-          ? catalogApi.update(catalog, id, { name: trimmedName })
-          : catalogApi.create(catalog, trimmedName),
-      id ? 'Đã đổi tên mục' : 'Đã thêm mục',
+        item
+          ? listApi.update(list, item.id, {
+              name: trimmedName,
+              ...(withField && { fieldId }),
+            })
+          : listApi.create(list, {
+              name: trimmedName,
+              fieldId: withField ? fieldId : undefined,
+            }),
+      item ? 'Đã cập nhật mục' : 'Đã thêm mục',
     );
   }
 
-  const columns: ColumnDef<AdminCatalogItem>[] = [
+  const fieldOptions = (fields.data ?? []).map((field) => ({
+    value: field.id,
+    label: field.isActive ? field.name : field.name + ' (đã ẩn)',
+  }));
+  const pickerOptions = (fields.data ?? [])
+    .filter((field) => field.isActive || field.id === editing?.item?.fieldId)
+    .map(({ id, name }) => ({ value: id, label: name }));
+  const rows = (items.data ?? []).filter(
+    (item) => !fieldFilter || item.fieldId === fieldFilter,
+  );
+
+  const columns: ColumnDef<ListRow>[] = [
+    ...(hasCode
+      ? [
+          {
+            id: 'code',
+            header: 'Mã',
+            width: '7rem',
+            cell: ({ code }: ListRow) => code,
+          },
+        ]
+      : []),
     {
       id: 'name',
       header: 'Tên',
@@ -94,6 +232,19 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
         </span>
       ),
     },
+    ...(withField
+      ? [
+          {
+            id: 'field',
+            header: 'Lĩnh vực',
+            cell: ({ fieldName }: ListRow) => (
+              <span className="block max-w-[min(24rem,40vw)] wrap-anywhere whitespace-normal">
+                {fieldName}
+              </span>
+            ),
+          },
+        ]
+      : []),
     {
       id: 'status',
       header: 'Trạng thái',
@@ -117,8 +268,8 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
         <div className="flex gap-2">
           <RowAction
             icon={Pencil}
-            label={`Đổi tên ${item.name}`}
-            hint="Đổi tên"
+            label={`${withField ? 'Sửa' : 'Đổi tên'} ${item.name}`}
+            hint={withField ? 'Sửa' : 'Đổi tên'}
             disabled={busy}
             onClick={() => edit(item)}
           />
@@ -131,9 +282,7 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
             onClick={() =>
               void run(
                 () =>
-                  catalogApi.update(catalog, item.id, {
-                    isActive: !item.isActive,
-                  }),
+                  listApi.update(list, item.id, { isActive: !item.isActive }),
                 item.isActive ? 'Đã ẩn mục' : 'Đã hiện mục',
               )
             }
@@ -141,11 +290,7 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
           <RowAction
             icon={Trash2}
             label={`Xóa ${item.name}`}
-            hint={
-              item.inUse
-                ? 'Mục đang được dùng nên không xóa được, bạn có thể ẩn đi.'
-                : 'Xóa'
-            }
+            hint={item.inUse ? inUseHint : 'Xóa'}
             tone="danger"
             disabled={busy || item.inUse}
             onClick={() => setAction({ kind: 'delete', item })}
@@ -157,7 +302,20 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {withField ? (
+          <DropList
+            value={fieldFilter}
+            onChange={setFieldFilter}
+            options={[{ value: '', label: 'Tất cả lĩnh vực' }, ...fieldOptions]}
+            placeholder="Lọc theo lĩnh vực"
+            ariaLabel="Lọc theo lĩnh vực"
+            showSearch
+            className="w-full max-w-sm"
+          />
+        ) : (
+          <span />
+        )}
         <button
           type="button"
           className={primaryButton}
@@ -181,20 +339,22 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
       ) : (
         <div className="h-[min(55vh,32rem)] min-h-72">
           <DataTable
-            tableId={catalog}
+            tableId={list}
             columns={columns}
-            data={items.data ?? []}
+            data={rows}
             loading={items.loading}
             getRowId={({ id }) => id}
             emptyMessage="Danh mục chưa có mục nào."
           />
         </div>
       )}
-      {action?.kind === 'edit' && (
+      {editing && (
         <Modal
           open
           fitContent
-          title={action.item ? 'Đổi tên mục' : 'Thêm mục'}
+          title={
+            editing.item ? (withField ? 'Sửa mục' : 'Đổi tên mục') : 'Thêm mục'
+          }
           maxWidth="max-w-md"
           onClose={guard.close}
         >
@@ -212,6 +372,26 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
                 setError('');
               }}
             />
+            {withField && (
+              <div className="space-y-1.5">
+                <span className="text-sm font-medium">
+                  Lĩnh vực <span className="text-destructive">*</span>
+                </span>
+                <DropList
+                  value={fieldId}
+                  onChange={(value) => {
+                    setFieldId(value);
+                    setError('');
+                  }}
+                  options={pickerOptions}
+                  placeholder="Chọn lĩnh vực"
+                  ariaLabel="Lĩnh vực"
+                  showSearch
+                  disabled={busy}
+                  className="w-full"
+                />
+              </div>
+            )}
             {error && (
               <p role="alert" className="text-destructive text-sm">
                 {error}
@@ -243,10 +423,7 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
           isLoading={busy}
           onClose={close}
           onConfirm={() =>
-            void run(
-              () => catalogApi.remove(catalog, action.item.id),
-              'Đã xóa mục',
-            )
+            void run(() => listApi.remove(list, action.item.id), 'Đã xóa mục')
           }
         >
           Xóa <strong>{action.item.name}</strong>?

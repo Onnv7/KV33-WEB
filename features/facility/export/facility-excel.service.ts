@@ -25,6 +25,7 @@ class ExcelService {
   async downloadFacilityTemplate(
     industryGroups: GetIndustryListResponse[],
     allColumns: TableColumn[] = [],
+    wards: string[] = [],
   ): Promise<void> {
     const columns = editableColumns(allColumns);
     const workbook = new ExcelJS.Workbook();
@@ -55,10 +56,11 @@ class ExcelService {
       fields,
       industries,
       columns,
+      wards,
     );
 
     const rules = facilityFieldRules(allColumns);
-    createMainWorksheet(worksheet, fields, industries, columns, rules);
+    createMainWorksheet(worksheet, fields, industries, columns, rules, wards);
     createDropdowns(worksheet, industryGroups, columns, rules);
     createInstructionsSheet(workbook, columns);
 

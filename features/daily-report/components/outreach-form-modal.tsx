@@ -1,7 +1,7 @@
 import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '@/features/auth/context/use-auth';
-import { wardOptions } from '@/features/facility/wards';
+import { useWardOptions, wardChoices } from '@/features/facility/wards';
 import type { FacilityItemType } from '@/features/facility/types/facility-response.types';
 import { inspectionService } from '@/features/inspection/inspection.service';
 import { formatFacilityAddress } from '@/features/inspection/facility-address';
@@ -46,6 +46,7 @@ export function OutreachFormModal({
     target?.facilityId ?? null,
   );
   const [ward, setWard] = useState(target?.ward ?? '');
+  const wardOptions = wardChoices(useWardOptions(), ward);
   const [draft, setDraft] = useState<CustomDraft>({});
   const [batchId, setBatchId] = useState<string>();
   const [results, setResults] = useState<FacilityItemType[]>([]);

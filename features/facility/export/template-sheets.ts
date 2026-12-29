@@ -61,6 +61,7 @@ export function createMainWorksheet(
   industries: ExcelIndustryWithField[],
   columns: TableColumn[],
   rules: FacilityFieldRules,
+  wards: string[],
 ): void {
   worksheet.columns = headers.map((item) => ({
     header: `${item.header}${!item.field || rules[item.field].required ? ' *' : ''}`,
@@ -111,7 +112,7 @@ export function createMainWorksheet(
 
     streetName: 'Đường số 1',
     neighborhood: 'Khu phố 1',
-    ward: 'Dĩ An',
+    ward: wards[0] ?? '',
     field: sampleField?.name ?? '',
     industry: sampleIndustry?.name ?? '',
   });
