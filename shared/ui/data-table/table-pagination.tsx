@@ -43,7 +43,7 @@ export function TablePagination({
   return (
     <>
       {pagination && (
-        <div className="border-border bg-card flex shrink-0 flex-col gap-2 border-t px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="border-border bg-card hidden shrink-0 flex-col gap-2 border-t px-3 py-2 sm:flex sm:flex-row sm:items-center sm:justify-between">
           {/* INFORMATION */}
           <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
             <span>Hiển thị</span>
@@ -120,6 +120,47 @@ export function TablePagination({
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {pagination && (
+        <div className="border-border flex items-center justify-between gap-2 border-t px-3 py-2 sm:hidden">
+          <button
+            type="button"
+            aria-label="Trang trước"
+            disabled={pagination.page <= 1 || loading}
+            onClick={() => pagination.onPageChange(pagination.page - 1)}
+            className="border-border flex h-9 w-9 items-center justify-center rounded-md border disabled:opacity-40"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span className="text-sm">
+            Trang {pagination.page}/{Math.max(1, totalPages)}
+          </span>
+          <button
+            type="button"
+            aria-label="Trang sau"
+            disabled={
+              pagination.page >= totalPages || totalPages === 0 || loading
+            }
+            onClick={() => pagination.onPageChange(pagination.page + 1)}
+            className="border-border flex h-9 w-9 items-center justify-center rounded-md border disabled:opacity-40"
+          >
+            <ChevronRight size={16} />
+          </button>
+          <select
+            aria-label="Số bản ghi mỗi trang"
+            value={pagination.pageSize}
+            onChange={(e) =>
+              pagination.onPageSizeChange(Number(e.target.value))
+            }
+            className="border-border bg-background h-9 rounded-md border px-2 text-sm"
+          >
+            {[5, 10, 20, 50, 100].map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
         </div>
       )}
     </>

@@ -41,7 +41,8 @@ export function Modal({
 
     return () => {
       openModalCount -= 1;
-      if (openModalCount === 0) document.body.style.overflow = previousBodyOverflow;
+      if (openModalCount === 0)
+        document.body.style.overflow = previousBodyOverflow;
     };
   }, [open]);
 
@@ -63,7 +64,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -72,7 +73,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`flex ${heightClassName} w-full ${maxWidth} border-border bg-card flex-col overflow-hidden rounded-xl border shadow-2xl`}
+        className={`flex ${heightClassName} w-full ${maxWidth} border-border bg-card flex-col overflow-hidden rounded-t-xl border shadow-2xl max-sm:!h-[100dvh] max-sm:!max-h-[100dvh] sm:rounded-xl`}
       >
         <div className="border-border flex shrink-0 items-center justify-between border-b px-5 py-4">
           <h2 className="text-foreground text-base font-semibold">{title}</h2>
@@ -89,7 +90,9 @@ export function Modal({
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+        <div className="max-sm:[&_form>div:last-child:has(>button[type=submit])]:bg-card min-h-0 flex-1 overflow-y-auto p-5 max-sm:[&_form>div:last-child:has(>button[type=submit])]:sticky max-sm:[&_form>div:last-child:has(>button[type=submit])]:bottom-0 max-sm:[&_form>div:last-child:has(>button[type=submit])]:pb-2">
+          {children}
+        </div>
       </div>
     </div>,
     document.body,

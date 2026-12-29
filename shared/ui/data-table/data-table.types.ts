@@ -40,6 +40,7 @@ export type PaginationConfig = {
 };
 
 export type DataTableProps<T> = {
+  mobileCards?: boolean;
   tableId: string;
   columns: ColumnDef<T>[];
   data: T[];
