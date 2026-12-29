@@ -16,7 +16,7 @@ import {
   loadFacilityExport,
 } from '@/features/facility/export/load-facility-export';
 
-type FacilityExportButtonsProps = {
+type FacilityExportOptions = {
   scope: 'mine' | 'all';
   batch: BatchType | undefined;
   accountId: string | undefined;
@@ -24,13 +24,13 @@ type FacilityExportButtonsProps = {
   totalItems: number;
 };
 
-export function FacilityExportButtons({
+export function useFacilityExport({
   scope,
   batch,
   accountId,
   appliedFilters,
   totalItems,
-}: FacilityExportButtonsProps) {
+}: FacilityExportOptions) {
   const [running, setRunning] = useState(false);
   const busy = useRef(false);
   const toast = useToast();
@@ -41,7 +41,6 @@ export function FacilityExportButtons({
     busy.current = true;
     setRunning(true);
     try {
-      // Request failures already produce a toast through axiosAuth.
       const facilities = await loadFacilityExport({
         scope,
         batchId: batch.id,
@@ -85,7 +84,19 @@ export function FacilityExportButtons({
     }
   };
 
-  const disabled = running || !batch || !accountId || totalItems === 0;
+  return {
+    disabled: running || !batch || !accountId || totalItems === 0,
+    runExport,
+  };
+}
+
+export function FacilityExportButtons({
+  disabled,
+  runExport,
+}: {
+  disabled: boolean;
+  runExport: (action: 'copy' | 'excel') => Promise<void>;
+}) {
   const className =
     'border-border text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition active:scale-95 disabled:pointer-events-none disabled:opacity-50';
   return (

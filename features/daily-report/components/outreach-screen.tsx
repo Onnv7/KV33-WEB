@@ -12,6 +12,10 @@ import { OutreachList } from './outreach-list';
 import { OutreachFormModal } from './outreach-form-modal';
 import { OutreachRemoval } from './outreach-removal';
 import { OutreachSummary } from './outreach-summary';
+import {
+  scrollableTabRowClass,
+  useActiveTabScroll,
+} from './scrollable-tab-row';
 
 const tabs = ['list', 'summary'] as const;
 type Tab = (typeof tabs)[number];
@@ -23,6 +27,7 @@ export default function OutreachScreen() {
     outreachApi.officers,
   );
   const [tab, setTab] = useState<Tab>('list');
+  const tabListRef = useActiveTabScroll<HTMLDivElement>(tab);
   const [dialog, setDialog] = useState<
     | { kind: 'form'; target?: Outreach }
     | { kind: 'delete'; row: Outreach }
@@ -39,11 +44,12 @@ export default function OutreachScreen() {
     context.refresh();
   };
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-3">
       <div
+        ref={tabListRef}
         role="tablist"
         aria-label="Tuyên truyền"
-        className="bg-muted inline-flex w-fit max-w-full flex-wrap gap-1 rounded-lg p-1"
+        className={`bg-muted inline-flex w-fit gap-1 rounded-lg p-1 ${scrollableTabRowClass}`}
       >
         {tabs.map((item, index) => (
           <button
@@ -54,7 +60,7 @@ export default function OutreachScreen() {
             aria-selected={tab === item}
             aria-controls={`outreach-panel-${item}`}
             tabIndex={tab === item ? 0 : -1}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${tab === item ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition ${tab === item ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
             onClick={() => setTab(item)}
             onKeyDown={(event) => {
               const destinations: Record<string, number> = {

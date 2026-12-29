@@ -3,6 +3,10 @@
 import { useState } from 'react';
 import { FiguresEntry } from './figures-entry';
 import { FiguresSummary } from './figures-summary';
+import {
+  scrollableTabRowClass,
+  useActiveTabScroll,
+} from './scrollable-tab-row';
 
 const tabs = ['entry', 'summary'] as const;
 type Tab = (typeof tabs)[number];
@@ -13,8 +17,9 @@ const tabLabels: Record<Tab, string> = {
 
 export default function FiguresScreen() {
   const [tab, setTab] = useState<Tab>('entry');
+  const tabListRef = useActiveTabScroll<HTMLDivElement>(tab);
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-3">
       <div>
         <h2 className="text-lg font-semibold">Số liệu ngày</h2>
         <p className="text-muted-foreground text-sm">
@@ -23,9 +28,10 @@ export default function FiguresScreen() {
         </p>
       </div>
       <div
+        ref={tabListRef}
         role="tablist"
         aria-label="Số liệu ngày"
-        className="bg-muted inline-flex w-fit max-w-full flex-wrap gap-1 rounded-lg p-1"
+        className={`bg-muted inline-flex w-fit gap-1 rounded-lg p-1 ${scrollableTabRowClass}`}
       >
         {tabs.map((item, index) => (
           <button
@@ -36,7 +42,7 @@ export default function FiguresScreen() {
             aria-selected={tab === item}
             aria-controls={`figures-panel-${item}`}
             tabIndex={tab === item ? 0 : -1}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${tab === item ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition ${tab === item ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
             onClick={() => setTab(item)}
             onKeyDown={(event) => {
               const destinations: Record<string, number> = {

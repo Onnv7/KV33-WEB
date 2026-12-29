@@ -28,8 +28,8 @@ export function WindowBar({
     <div
       className={
         compact
-          ? 'flex shrink-0 flex-wrap items-center gap-2 self-center py-1'
-          : 'border-border bg-card flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1'
+          ? 'flex w-full min-w-0 shrink-0 flex-col items-start gap-2 py-1 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:self-center'
+          : 'border-border bg-card flex w-full min-w-0 shrink-0 flex-col items-start justify-between gap-2 rounded-lg border px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:py-1'
       }
     >
       {error ? (
@@ -37,20 +37,22 @@ export function WindowBar({
       ) : (
         <p
           role="status"
-          className="flex items-center gap-2 text-sm font-medium"
+          className="flex min-w-0 items-start gap-2 text-sm font-medium sm:items-center"
         >
           <Clock
             size={17}
             aria-hidden
-            className={
+            className={`mt-0.5 shrink-0 sm:mt-0 ${
               data?.isOpen ? 'text-emerald-600' : 'text-muted-foreground'
-            }
+            }`}
           />
-          {!data
-            ? 'Đang tải giờ nhập báo cáo…'
-            : data.isOpen
-              ? `Đang mở nhập báo cáo${knownTime ? `, khóa lúc ${vietnamTime(knownTime)}${nextDay ? ` ngày ${dayLabel}` : ''}` : ''}`
-              : `Đã khóa nhập báo cáo${knownTime ? `, mở lại lúc ${vietnamTime(knownTime)} ngày ${dayLabel}` : ''}`}
+          <span className="min-w-0">
+            {!data
+              ? 'Đang tải giờ nhập báo cáo…'
+              : data.isOpen
+                ? `Đang mở nhập báo cáo${knownTime ? `, khóa lúc ${vietnamTime(knownTime)}${nextDay ? ` ngày ${dayLabel}` : ''}` : ''}`
+                : `Đã khóa nhập báo cáo${knownTime ? `, mở lại lúc ${vietnamTime(knownTime)} ngày ${dayLabel}` : ''}`}
+          </span>
         </p>
       )}
       {children}

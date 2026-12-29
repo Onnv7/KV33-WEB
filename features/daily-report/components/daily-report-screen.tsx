@@ -19,6 +19,10 @@ import { ReportFormModal } from './report-form-modal';
 import { ReportList } from './report-list';
 import { ReportSummary } from './report-summary';
 import { PenaltyFormModal } from './penalty-form-modal';
+import {
+  scrollableTabRowClass,
+  useActiveTabScroll,
+} from './scrollable-tab-row';
 
 const tabs = {
   pending: 'Chưa báo cáo',
@@ -43,6 +47,7 @@ export default function DailyReportScreen() {
     officers,
   } = useDailyReport();
   const [activeTab, setActiveTab] = useState<Tab>('pending');
+  const tabListRef = useActiveTabScroll<HTMLDivElement>(activeTab);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const pending = useReportPage<PendingReport, PendingFilter>(
     key,
@@ -70,9 +75,10 @@ export default function DailyReportScreen() {
       }
     >
       <div
+        ref={tabListRef}
         role="tablist"
         aria-label="Báo cáo ngày"
-        className="bg-muted inline-flex w-fit max-w-full flex-wrap gap-1 rounded-lg p-1"
+        className={`bg-muted inline-flex w-fit gap-1 rounded-lg p-1 ${scrollableTabRowClass}`}
       >
         {tabOrder.map((tab, index) => (
           <button
@@ -83,7 +89,7 @@ export default function DailyReportScreen() {
             aria-selected={activeTab === tab}
             aria-controls={`report-panel-${tab}`}
             tabIndex={activeTab === tab ? 0 : -1}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+            className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition ${
               activeTab === tab
                 ? 'bg-card text-primary shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'

@@ -1,9 +1,21 @@
 'use client';
 
-import { useState } from 'react';
-import { Plus, Trash2, X, Pencil } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ChevronDown,
+  Copy,
+  FileSpreadsheet,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { CreateFacilityModal } from '@/features/facility/components/create/create-facility-modal';
-import { FacilityExportButtons } from './facility-export-buttons';
+import { FloatingPopup } from '@/shared/ui/floating-popup';
+import {
+  FacilityExportButtons,
+  useFacilityExport,
+} from './facility-export-buttons';
 import { QuickEditModal } from '../quick-edit/quick-edit-modal';
 
 import type { useFacilityList } from '../../hooks/use-facility-list';
@@ -13,6 +25,10 @@ export function FacilityListActions({
   model: ReturnType<typeof useFacilityList>;
 }) {
   const [quickEditOpen, setQuickEditOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
   const {
     canEditMine,
     canEditAll,
@@ -38,8 +54,38 @@ export function FacilityListActions({
     accountId,
     scope,
   } = model;
+  const exportState = useFacilityExport({
+    scope,
+    batch: batches.find((batch) => batch.id === selectedBatchId),
+    accountId,
+    appliedFilters,
+    totalItems,
+  });
+  const canQuickEdit = (canEditMine || canEditAll) && Boolean(selectedBatchId);
+  const canShowDelete = canDelete && canModify;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (
+        !dropdownRef.current?.contains(target) &&
+        !popupRef.current?.contains(target)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside, true);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside, true);
+    };
+  }, [menuOpen]);
+
+  const menuItemClass =
+    'text-foreground hover:bg-muted flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition disabled:pointer-events-none disabled:opacity-50';
+
   return (
-    <div className="border-border flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+    <div className="border-border flex flex-col gap-2 border-t pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div className="text-muted-foreground text-xs">
         Tìm thấy{' '}
         <span className="text-foreground font-semibold">{totalItems}</span> cơ
@@ -51,16 +97,113 @@ export function FacilityListActions({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <FacilityExportButtons
-          scope={scope}
-          batch={batches.find((batch) => batch.id === selectedBatchId)}
-          accountId={accountId}
-          appliedFilters={appliedFilters}
-          totalItems={totalItems}
-        />
-        {(canEditMine || canEditAll) && !deleteMode && selectedBatchId && (
-          <>
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        {!deleteMode && (
+          <div
+            ref={dropdownRef}
+            className={`relative sm:hidden ${canCreate ? 'flex-1' : 'w-full'}`}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && menuOpen) {
+                event.stopPropagation();
+                setMenuOpen(false);
+                triggerRef.current?.focus();
+              }
+            }}
+          >
+            <button
+              ref={triggerRef}
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((prev) => !prev)}
+              className="border-border bg-background text-foreground hover:bg-muted inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium shadow-sm transition"
+            >
+              Thao tác
+              <ChevronDown
+                size={16}
+                aria-hidden
+                className={`text-muted-foreground transition-transform duration-200 ${
+                  menuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+            {menuOpen && (
+              <FloatingPopup
+                anchorRef={triggerRef}
+                popupRef={popupRef}
+                minWidth={192}
+              >
+                <div role="menu" aria-label="Thao tác danh sách cơ sở">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={exportState.disabled}
+                    className={menuItemClass}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void exportState.runExport('copy');
+                    }}
+                  >
+                    <Copy size={15} className="text-muted-foreground" />
+                    Sao chép
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={exportState.disabled}
+                    className={menuItemClass}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void exportState.runExport('excel');
+                    }}
+                  >
+                    <FileSpreadsheet
+                      size={15}
+                      className="text-muted-foreground"
+                    />
+                    Xuất Excel
+                  </button>
+                  {canQuickEdit && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={menuItemClass}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setQuickEditOpen(true);
+                      }}
+                    >
+                      <Pencil size={15} className="text-primary" />
+                      Sửa nhanh
+                    </button>
+                  )}
+                  {canShowDelete && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-700 transition hover:bg-red-50"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setDeleteMode(true);
+                        setSelectedFacilityIds([]);
+                      }}
+                    >
+                      <Trash2 size={15} />
+                      Xóa cơ sở
+                    </button>
+                  )}
+                </div>
+              </FloatingPopup>
+            )}
+          </div>
+        )}
+
+        <div className="hidden sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+          <FacilityExportButtons
+            disabled={exportState.disabled}
+            runExport={exportState.runExport}
+          />
+          {canQuickEdit && !deleteMode && (
             <button
               type="button"
               onClick={() => setQuickEditOpen(true)}
@@ -69,23 +212,8 @@ export function FacilityListActions({
               <Pencil size={16} />
               Sửa nhanh
             </button>
-            {quickEditOpen && (
-              <QuickEditModal
-                batchId={selectedBatchId}
-                scope={scope}
-                accountId={accountId}
-                filters={appliedFilters}
-                onClose={(saved) => {
-                  setQuickEditOpen(false);
-                  if (saved) reloadFacilities();
-                }}
-              />
-            )}
-          </>
-        )}
-        {canDelete &&
-          canModify &&
-          (!deleteMode ? (
+          )}
+          {canShowDelete && !deleteMode && (
             <button
               type="button"
               onClick={() => {
@@ -97,63 +225,79 @@ export function FacilityListActions({
               <Trash2 size={16} />
               Xóa cơ sở
             </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                disabled={selectedFacilityIds.length === 0 || isDeleting}
-                onClick={() => setShowDeleteConfirm(true)}
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-red-200 bg-red-600 px-3 text-sm font-medium text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Trash2 size={16} />
-                {isDeleting
-                  ? 'Đang xóa...'
-                  : `Xóa đã chọn (${selectedFacilityIds.length})`}
-              </button>
+          )}
+        </div>
 
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => {
-                  setDeleteMode(false);
-                  setSelectedFacilityIds([]);
-                }}
-                className="border-border text-muted-foreground hover:bg-muted inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition"
-              >
-                <X size={16} />
-                Hủy
-              </button>
-            </>
-          ))}
-
-        {canCreate && (
+        {canShowDelete && deleteMode && (
           <>
             <button
               type="button"
-              onClick={() => setShowCreateModal(true)}
-              disabled={!isBatchOpen}
-              title={
-                isBatchOpen ? undefined : 'Chỉ tạo được cơ sở trong đợt đang mở'
-              }
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-sm font-medium text-emerald-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-100 hover:text-emerald-800 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={selectedFacilityIds.length === 0 || isDeleting}
+              onClick={() => setShowDeleteConfirm(true)}
+              className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-600 px-3 text-sm font-medium text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:justify-start"
             >
-              <Plus size={16} />
-              Tạo cơ sở
+              <Trash2 size={16} />
+              {isDeleting
+                ? 'Đang xóa...'
+                : `Xóa đã chọn (${selectedFacilityIds.length})`}
             </button>
 
-            <CreateFacilityModal
-              isAdmin={isAdmin}
-              batchId={selectedBatchId ?? ''}
-              open={showCreateModal}
-              onClose={() => setShowCreateModal(false)}
-              onCreated={() => {
-                setPage(1);
-                reloadFacilities();
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => {
+                setDeleteMode(false);
+                setSelectedFacilityIds([]);
               }}
-            />
+              className="border-border text-muted-foreground hover:bg-muted inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition sm:flex-none sm:justify-start"
+            >
+              <X size={16} />
+              Hủy
+            </button>
           </>
         )}
+
+        {canCreate && (
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            disabled={!isBatchOpen}
+            title={
+              isBatchOpen ? undefined : 'Chỉ tạo được cơ sở trong đợt đang mở'
+            }
+            className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-sm font-medium text-emerald-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-100 hover:text-emerald-800 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:justify-start"
+          >
+            <Plus size={16} />
+            Tạo cơ sở
+          </button>
+        )}
       </div>
+
+      {canQuickEdit && quickEditOpen && selectedBatchId && (
+        <QuickEditModal
+          batchId={selectedBatchId}
+          scope={scope}
+          accountId={accountId}
+          filters={appliedFilters}
+          onClose={(saved) => {
+            setQuickEditOpen(false);
+            if (saved) reloadFacilities();
+          }}
+        />
+      )}
+
+      {canCreate && (
+        <CreateFacilityModal
+          isAdmin={isAdmin}
+          batchId={selectedBatchId ?? ''}
+          open={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          onCreated={() => {
+            setPage(1);
+            reloadFacilities();
+          }}
+        />
+      )}
     </div>
   );
 }

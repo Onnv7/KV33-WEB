@@ -11,9 +11,11 @@ import { useToast } from '@/shared/toast/use-toast';
 export function ScheduleExport({
   filters,
   disabled,
+  className = '',
 }: {
   filters: ScheduleFilters;
   disabled: boolean;
+  className?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -59,7 +61,7 @@ export function ScheduleExport({
   return (
     <button
       type="button"
-      className="border-border hover:bg-muted inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium disabled:opacity-50"
+      className={`border-border hover:bg-muted inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium disabled:opacity-50 ${className}`}
       disabled={
         disabled ||
         busy ||
