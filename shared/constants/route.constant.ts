@@ -19,6 +19,10 @@ export const RouteConstant = {
     inspection: `${routeLv1.dashboard}/inspection-schedule`,
     account: `${routeLv1.dashboard}/account`,
     batch: `${routeLv1.dashboard}/batch`,
+    notify: {
+      zalo: `${routeLv1.dashboard}/notify/zalo`,
+      zaloConfiguration: `${routeLv1.dashboard}/notify/zalo/configuration`,
+    },
     settings: {
       route: `${routeLv1.dashboard}/settings`,
       dailyReport: `${routeLv1.dashboard}/settings/daily-report`,

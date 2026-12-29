@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
 import { authApi } from '@/features/auth/auth.api';
+import { ProfileZaloLink } from '@/features/notify/components/profile-zalo-link';
 import { profileApi } from '../profile.api';
 import type { GetProfileResponse } from '../types/profile-response.types';
 import { validateContact } from '../validation';
@@ -12,19 +13,27 @@ import { useToast } from '@/shared/toast/use-toast';
 import { Modal } from '@/shared/ui/modal';
 
 export function ProfileModal({ onClose }: { onClose: () => void }) {
+  const [unlinkOpen, setUnlinkOpen] = useState(false);
   return (
     <Modal
       open
       onClose={onClose}
+      closeOnEscape={!unlinkOpen}
       title="Thông tin cá nhân"
       maxWidth="max-w-2xl"
     >
-      <ProfileContent />
+      <ProfileContent unlinkOpen={unlinkOpen} onUnlinkChange={setUnlinkOpen} />
     </Modal>
   );
 }
 
-function ProfileContent() {
+function ProfileContent({
+  unlinkOpen,
+  onUnlinkChange,
+}: {
+  unlinkOpen: boolean;
+  onUnlinkChange: (open: boolean) => void;
+}) {
   const toast = useToast();
   const [profile, setProfile] = useState<GetProfileResponse | null>(null);
   const [failed, setFailed] = useState(false);
@@ -205,6 +214,10 @@ function ProfileContent() {
           </form>
         </SectionTitleForm>
       </div>
+      <ProfileZaloLink
+        confirmOpen={unlinkOpen}
+        onConfirmChange={onUnlinkChange}
+      />
       <div className="border-border bg-card rounded-xl border p-4">
         <SectionTitleForm title="Đổi mật khẩu">
           <form onSubmit={changePassword} noValidate className="space-y-4">

@@ -1,4 +1,5 @@
 import {
+  Bell,
   Building2,
   CalendarCheck,
   ClipboardList,
@@ -63,6 +64,11 @@ export function getDashboardMenu(role: Role | null) {
             href: RouteConstant.dashboard.account,
           },
           {
+            label: 'Bot thông báo',
+            icon: Bell,
+            href: RouteConstant.dashboard.notify.zalo,
+          },
+          {
             label: 'Cài đặt',
             icon: Settings,
             href: RouteConstant.dashboard.settings.route,
@@ -74,6 +80,12 @@ export function getDashboardMenu(role: Role | null) {
 }
 
 export function getPageTitle(role: Role | null, pathname: string) {
+  const zalo = RouteConstant.dashboard.notify.zalo;
+  if (
+    role === Role.ADMIN &&
+    (pathname === zalo || pathname.startsWith(`${zalo}/`))
+  )
+    return 'Bot thông báo / Zalo';
   if (pathname === RouteConstant.dashboard.account) return 'Quản lý tài khoản';
   const page = getDashboardMenu(role)
     .flatMap((item) => item.children ?? [item])

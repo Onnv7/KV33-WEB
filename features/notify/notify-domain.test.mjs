@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  codeSecondsLeft,
+  insertTag,
+  settingsPayload,
+  validateCommandName,
+  validateReminders,
+} from './notify-domain.ts';
+
+test('settings preserve the stored token unless a replacement is supplied', () => {
+  assert.deepEqual(
+    settingsPayload({
+      token: ' ',
+      enabled: false,
+      mode: 'polling',
+      webhookBaseUrl: '',
+    }),
+    { enabled: false, mode: 'polling' },
+  );
+  assert.deepEqual(
+    settingsPayload({
+      token: ' new-token ',
+      enabled: true,
+      mode: 'webhook',
+      webhookBaseUrl: ' https://bot.example/api/ ',
+    }),
+    {
+      token: 'new-token',
+      enabled: true,
+      mode: 'webhook',
+      webhookBaseUrl: 'https://bot.example/api',
+    },
+  );
+});
+
+test('countdown rounds up until the code expires and handles invalid dates', () => {
+  const now = Date.parse('2026-12-29T00:00:00Z');
+  assert.equal(codeSecondsLeft('2026-12-29T00:10:00Z', now + 1), 600);
+  assert.equal(codeSecondsLeft('2026-12-29T00:10:00Z', now + 599_001), 1);
+  assert.equal(codeSecondsLeft('2026-12-29T00:10:00Z', now + 600_000), 0);
+  assert.equal(codeSecondsLeft('invalid', now), 0);
+});
+
+test('tag insertion replaces the selection and returns the new caret position', () => {
+  assert.deepEqual(insertTag('Chào bạn!', 5, 8, '{ten}'), {
+    text: 'Chào {ten}!',
+    caret: 10,
+  });
+  assert.deepEqual(insertTag('', 0, 0, '{ngay}'), { text: '{ngay}', caret: 6 });
+});
+
+test('custom command names follow the API rules and exclude system names', () => {
+  for (const name of [
+    'lienket',
+    'huylienket',
+    'help',
+    'toi',
+    'homnay',
+    'a',
+    'Bad',
+    '/ok',
+    'a'.repeat(21),
+  ]) {
+    assert.ok(validateCommandName(name), name);
+  }
+  assert.equal(validateCommandName('lich_2'), '');
+  assert.equal(validateCommandName('a'.repeat(20)), '');
+});
+
+test('reminders use HH:mm and schedule lead time is an integer from zero to seven', () => {
+  const schedule = {
+    kind: 'schedule',
+    enabled: true,
+    time: '06:30',
+    daysBefore: 7,
+  };
+  const word = {
+    kind: 'word_report',
+    enabled: true,
+    time: '00:00',
+    daysBefore: 0,
+  };
+  assert.equal(validateReminders([schedule, word]), '');
+  assert.equal(validateReminders([{ ...schedule, daysBefore: 0 }]), '');
+  assert.ok(validateReminders([{ ...schedule, daysBefore: 8 }]));
+  assert.ok(validateReminders([{ ...schedule, daysBefore: 1.5 }]));
+  assert.ok(validateReminders([{ ...schedule, time: '24:00' }]));
+  assert.ok(validateReminders([{ ...schedule, time: '6:30' }]));
+  assert.ok(validateReminders([{ ...word, time: '' }]));
+});
