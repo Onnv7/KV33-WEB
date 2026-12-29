@@ -14,12 +14,14 @@ export function arrangeColumns<
   T extends {
     customValues?: CustomValues | null;
     facilityValues?: CustomValues | null;
+    sourceSnapshot?: CustomValues | null;
   },
 >(
   columns: ColumnDef<T>[],
   layout: TableColumn[] | undefined,
   facilityColumns: TableColumn[] = [],
   groups: ColumnGroup[] = [],
+  showSnapshot = false,
 ): ColumnDef<T>[] {
   if (!layout) return columns;
   const builtins = new Map(columns.map((column) => [column.id, column]));
@@ -50,7 +52,7 @@ export function arrangeColumns<
     const group = groups.find(({ id }) => id === item.groupId)?.name;
     if (!item.builtin) {
       const custom = item.sourceKey
-        ? sourceColumn<T>(item, facilityColumns)
+        ? sourceColumn<T>(item, facilityColumns, showSnapshot)
         : customColumn<T>(item);
       return [{ ...custom, group, tone }];
     }
@@ -62,20 +64,27 @@ export function arrangeColumns<
   return [...arranged, ...columns.filter(({ id }) => !managed.has(id))];
 }
 
-function sourceColumn<T extends { facilityValues?: CustomValues | null }>(
+function sourceColumn<
+  T extends {
+    facilityValues?: CustomValues | null;
+    sourceSnapshot?: CustomValues | null;
+  },
+>(
   column: TableColumn,
   facilityColumns: TableColumn[],
+  showSnapshot: boolean,
 ): ColumnDef<T> {
   return {
     id: column.id,
     header: column.label,
     align: isNumeric(column.type) ? 'right' : 'left',
-    cell: ({ facilityValues }) => (
+    cell: ({ facilityValues, sourceSnapshot }) => (
       <span className="block max-w-84 wrap-anywhere whitespace-normal">
         <SourceValueView
           column={column}
           facilityColumns={facilityColumns}
           facilityValues={facilityValues}
+          snapshot={showSnapshot ? sourceSnapshot : undefined}
         />
       </span>
     ),

@@ -33,6 +33,7 @@ export function PenaltyDetailModal({
         layout.data,
         facilityLayout.data,
         groups.data,
+        true,
       )}
       list={list}
       tableId="penalty-detail"

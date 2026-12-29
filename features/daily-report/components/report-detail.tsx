@@ -77,12 +77,14 @@ function CustomRows({
   columns,
   values,
   facilityValues,
+  snapshot,
   alignNumbers,
 }: {
   table: ManagedTable;
   columns: TableColumn[];
   values?: CustomValues | null;
   facilityValues: CustomValues | null;
+  snapshot?: CustomValues | null;
   alignNumbers?: boolean;
 }) {
   const { sections, grouped } = useColumnSections(table, columns);
@@ -105,6 +107,7 @@ function CustomRows({
               column={column}
               facilityColumns={facilityLayout.data ?? []}
               facilityValues={facilityValues}
+              snapshot={snapshot}
             />
           ) : (
             <CustomValueView column={column} value={values?.[column.id]} />
@@ -130,6 +133,7 @@ function PenaltyCustomRows({
       columns={columns}
       values={penalty.customValues}
       facilityValues={facilityValues}
+      snapshot={penalty.sourceSnapshot}
       alignNumbers
     />
   );
@@ -210,6 +214,7 @@ export function ReportDetail({
             columns={reportCustomColumns}
             values={row.customValues}
             facilityValues={row.facilityValues}
+            snapshot={row.sourceSnapshot}
           />
         </DetailSection>
         {row.penalty && (

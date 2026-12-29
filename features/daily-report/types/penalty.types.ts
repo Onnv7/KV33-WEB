@@ -14,6 +14,7 @@ export type PenaltySaveBody = {
 export type ReportPenalty = {
   reportedOn: string;
   customValues?: CustomValues | null;
+  sourceSnapshot?: CustomValues | null;
 };
 
 export type Penalty = {
@@ -37,6 +38,7 @@ export type Penalty = {
   canDelete: boolean;
   lastUpdate?: LastUpdate;
   customValues?: CustomValues | null;
+  sourceSnapshot?: CustomValues | null;
 };
 
 export type PenaltyTotals = {

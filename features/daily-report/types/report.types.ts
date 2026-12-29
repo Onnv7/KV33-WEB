@@ -50,6 +50,7 @@ export type Report = PendingReport & {
   canDelete: boolean;
   lastUpdate?: LastUpdate;
   customValues?: CustomValues | null;
+  sourceSnapshot?: CustomValues | null;
 };
 
 export type OfficerCounts = {
