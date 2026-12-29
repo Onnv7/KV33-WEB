@@ -4,6 +4,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { BatchStatus, Role } from '@/shared/constants/enum.constant';
 import { useToast } from '@/shared/toast/use-toast';
 import { useAuth } from '@/features/auth/context/use-auth';
+import { accountApi } from '@/features/account/account.api';
+import { useResource } from '@/shared/hooks/use-resource';
 import { batchService } from '@/features/batch/batch.service';
 import { facilityService } from '@/features/facility/facility.service';
 import { BatchType } from '@/features/batch/types/batch.types';
@@ -54,8 +56,16 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
     setTotalItems,
   } = useFacilityPaging();
   const layout = useTableLayout('facility');
+  const isManager =
+    user?.role === Role.ADMIN ||
+    user?.role === Role.LEADER ||
+    user?.role === Role.DEPUTY;
+  const officers = useResource(
+    !isMine && isManager ? 'facility-officers' : null,
+    accountApi.getOfficers,
+  );
   const { filters, headerFilters, clearColumnFilters, hasColumnFilters } =
-    useFacilityFilter(layout.data, () => setPage(1));
+    useFacilityFilter(layout.data, () => setPage(1), officers.data);
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [sorting, setSorting] = useState<TableSorting>();

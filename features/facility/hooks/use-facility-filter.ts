@@ -11,8 +11,15 @@ import { isChoice } from '@/features/table-column/column-types';
 import { editableColumns } from '@/features/table-column/custom-values';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import type { ColumnFilter } from '@/shared/ui/data-table';
+import type { Officer } from '@/features/account/account.api';
 import type { FacilityFilters } from '../facility.api';
 import { facilityIndustryFilter } from './facility-industry-filter';
+import { wardOptions } from '../wards';
+
+const wardFilterOptions = [
+  ...wardOptions,
+  { value: 'none', label: 'Chưa nhập' },
+];
 
 const statusOptions = Object.entries(facilityRecordStatusMap).map(
   ([value, label]) => ({ value: value as FacilityRecordStatus, label }),
@@ -21,7 +28,20 @@ const statusOptions = Object.entries(facilityRecordStatusMap).map(
 export default function useFacilityFilter(
   layout: TableColumn[] | undefined,
   resetPage: () => void,
+  officers?: Officer[],
 ) {
+  const [wardFilter, setWardFilter] = useState<string[]>([]);
+  const [officerFilter, setOfficerFilter] = useState<string[]>([]);
+  const officerOptions = useMemo(
+    () => [
+      ...(officers ?? []).map(({ id, fullName }) => ({
+        value: id,
+        label: fullName,
+      })),
+      { value: 'none', label: 'Chưa phân công' },
+    ],
+    [officers],
+  );
   const [statusFilter, setStatusFilter] = useState<FacilityRecordStatus[]>([]);
   const [columnFilters, setColumnFilters] = useState<Record<string, string[]>>(
     {},
@@ -44,6 +64,8 @@ export default function useFacilityFilter(
     setColumnFilters({});
     setFieldFilters([]);
     setIndustryFilters([]);
+    setWardFilter([]);
+    setOfficerFilter([]);
   };
 
   const customFilters = useMemo(
@@ -112,6 +134,28 @@ export default function useFacilityFilter(
         },
       },
     ],
+    [
+      'ward',
+      {
+        options: wardFilterOptions,
+        selectedValues: wardFilter,
+        onChange: (values) => {
+          setWardFilter(values);
+          resetPage();
+        },
+      },
+    ],
+    [
+      'managementOfficer',
+      {
+        options: officerOptions,
+        selectedValues: officerFilter,
+        onChange: (values) => {
+          setOfficerFilter(values);
+          resetPage();
+        },
+      },
+    ],
     ...customFilters.map(
       ({ id, options, selectedValues }) =>
         [
@@ -132,11 +176,13 @@ export default function useFacilityFilter(
     () => ({
       status: statusFilter,
       industry,
+      ward: wardFilter,
+      officer: officerFilter,
       columns: customFilters.flatMap(({ id, selectedValues }) =>
         selectedValues.map((value) => `${id}:${value}`),
       ),
     }),
-    [statusFilter, industry, customFilters],
+    [statusFilter, industry, wardFilter, officerFilter, customFilters],
   );
 
   return {
@@ -147,6 +193,8 @@ export default function useFacilityFilter(
       statusFilter.length ||
       fieldFilters.length ||
       selectedIndustries.length ||
+      wardFilter.length ||
+      officerFilter.length ||
       filters.columns?.length
     ),
   };

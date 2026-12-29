@@ -24,6 +24,8 @@ export type FacilityListParams = {
   key?: string;
   status?: FacilityRecordStatus[];
   industry?: string[];
+  ward?: string[];
+  officer?: string[];
   columns?: string[];
   sortBy?: string;
   sortDir?: 'asc' | 'desc';
