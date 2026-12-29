@@ -1,4 +1,3 @@
-import { X } from 'lucide-react';
 import { isNumeric } from '@/features/table-column/column-types';
 import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
 import type { CustomDraft } from '@/features/table-column/custom-values';
@@ -8,7 +7,6 @@ import { inputClass } from '@/shared/ui/form-classes';
 import type { ColumnTone } from '@/shared/ui/data-table/data-table.types';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { columnTotal, type FigureGridRow } from '../figures-grid';
-import type { FigureOfficer } from '../types/figures.types';
 
 export type FigureColumn = TableColumn & {
   group?: string;
@@ -35,23 +33,15 @@ export function FiguresTable({
   officerLabel,
   columns,
   rows,
-  officers,
   isAdmin,
-  onOfficer,
   onDraft,
-  onRemove,
 }: {
   officerLabel: string;
   columns: FigureColumn[];
   rows: FigureGridRow[];
-  officers: FigureOfficer[];
   isAdmin: boolean;
-  onOfficer: (key: string, officerId: string) => void;
-  onDraft: (key: string, draft: CustomDraft) => void;
-  onRemove: (key: string) => void;
+  onDraft: (officerId: string, draft: CustomDraft) => void;
 }) {
-  const visible = rows.filter(({ removed }) => !removed);
-  const used = new Set(visible.map(({ officerId }) => officerId));
   const groups = headerGroups(columns);
   const depth = groups.some(({ name }) => name) ? 2 : 1;
   return (
@@ -83,9 +73,6 @@ export function FiguresTable({
               </th>
             ),
           )}
-          <th rowSpan={depth} className={`${headerTone()} w-12`}>
-            <span className="sr-only">Xóa dòng</span>
-          </th>
         </tr>
         {depth === 2 && (
           <tr>
@@ -103,78 +90,40 @@ export function FiguresTable({
         )}
       </thead>
       <tbody className="divide-border divide-y">
-        {visible.map((row, index) => {
-          const name =
-            officers.find(({ id }) => id === row.officerId)?.name ??
-            row.saved?.officerName ??
-            '';
-          return (
-            <tr key={row.key} className="hover:bg-muted/40 transition-colors">
+        {rows.map((row, index) => (
+          <tr
+            key={row.officerId}
+            className="hover:bg-muted/40 transition-colors"
+          >
+            <td
+              className={`${bodyCell} text-muted-foreground text-center text-sm`}
+            >
+              {index + 1}
+            </td>
+            <td className={bodyCell}>
+              <div className="text-center">{row.name}</div>
+              {isAdmin && row.saved?.lastUpdate && (
+                <div className="text-muted-foreground mt-0.5 text-xs">
+                  <LastUpdateInfo value={row.saved.lastUpdate} inline />
+                </div>
+              )}
+            </td>
+            {columns.map((column) => (
               <td
-                className={`${bodyCell} text-muted-foreground text-center text-sm`}
+                key={column.id}
+                className={`${bodyCell} ${column.tone?.cell ?? ''}`}
               >
-                {index + 1}
+                <FigureInput
+                  column={column}
+                  label={`${column.label} của ${row.name || `dòng ${index + 1}`}`}
+                  draft={row.draft}
+                  disabled={!row.editable}
+                  onChange={(draft) => onDraft(row.officerId, draft)}
+                />
               </td>
-              <td className={bodyCell}>
-                <select
-                  aria-label={`${officerLabel} dòng ${index + 1}`}
-                  className={`${inputClass()} text-center [text-align-last:center]`}
-                  disabled={!isAdmin || !row.editable}
-                  value={row.officerId}
-                  onChange={(event) => onOfficer(row.key, event.target.value)}
-                >
-                  {!row.officerId && <option value="">Chọn cán bộ</option>}
-                  {row.officerId &&
-                    !officers.some(({ id }) => id === row.officerId) && (
-                      <option value={row.officerId}>{name}</option>
-                    )}
-                  {officers.map((officer) => (
-                    <option
-                      key={officer.id}
-                      value={officer.id}
-                      disabled={
-                        officer.id !== row.officerId && used.has(officer.id)
-                      }
-                    >
-                      {officer.name}
-                    </option>
-                  ))}
-                </select>
-                {isAdmin && row.saved?.lastUpdate && (
-                  <div className="text-muted-foreground mt-0.5 text-xs">
-                    <LastUpdateInfo value={row.saved.lastUpdate} inline />
-                  </div>
-                )}
-              </td>
-              {columns.map((column) => (
-                <td
-                  key={column.id}
-                  className={`${bodyCell} ${column.tone?.cell ?? ''}`}
-                >
-                  <FigureInput
-                    column={column}
-                    label={`${column.label} của ${name || `dòng ${index + 1}`}`}
-                    draft={row.draft}
-                    disabled={!row.editable}
-                    onChange={(draft) => onDraft(row.key, draft)}
-                  />
-                </td>
-              ))}
-              <td className={`${bodyCell} text-center`}>
-                {row.removable && (
-                  <button
-                    type="button"
-                    aria-label={`Xóa dòng ${index + 1}`}
-                    className="text-muted-foreground hover:text-destructive hover:bg-muted inline-flex size-8 items-center justify-center rounded-md"
-                    onClick={() => onRemove(row.key)}
-                  >
-                    <X size={16} aria-hidden />
-                  </button>
-                )}
-              </td>
-            </tr>
-          );
-        })}
+            ))}
+          </tr>
+        ))}
       </tbody>
       <tfoot className="bg-muted sticky bottom-0">
         <tr className="border-border border-t text-sm font-semibold">
@@ -192,7 +141,6 @@ export function FiguresTable({
               </td>
             );
           })}
-          <td className={bodyCell} />
         </tr>
       </tfoot>
     </table>

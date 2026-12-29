@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import type { CustomDraft } from '@/features/table-column/custom-values';
 import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { formatDate } from '@/shared/format-date';
@@ -22,7 +23,6 @@ import {
   figuresSaveBody,
   gridRows,
   noEdits,
-  type FigureEdit,
   type FigureEdits,
 } from '../figures-grid';
 import { useReportAction } from '../hooks/use-report-action';
@@ -76,9 +76,7 @@ export function FiguresEntry() {
   const edits = editsByDay[day] ?? noEdits;
   const ready = data && layout.data && !groups.loading;
   const rows = ready ? gridRows(data, columns, edits, isAdmin, accountId) : [];
-  const dirty = rows.some(
-    (row) => row.changed && (row.saved || (!row.removed && !row.empty)),
-  );
+  const dirty = rows.some((row) => row.changed && (row.saved || !row.empty));
   const leaveGuard = useLeaveGuard(dirty);
   const failed = resource.error || layout.error;
 
@@ -87,11 +85,8 @@ export function FiguresEntry() {
       ...current,
       [day]: change(current[day] ?? noEdits),
     }));
-  const editRow = (key: string, edit: FigureEdit) =>
-    update((current) => ({
-      ...current,
-      rows: { ...current.rows, [key]: { ...current.rows[key], ...edit } },
-    }));
+  const editRow = (officerId: string, draft: CustomDraft) =>
+    update((current) => ({ ...current, [officerId]: draft }));
 
   const save = (body: FiguresSaveBody, leaveAfter = false) =>
     void run(async () => {
@@ -103,11 +98,7 @@ export function FiguresEntry() {
     }, 'Đã lưu');
 
   function submit(leaveAfter = false) {
-    const { body, error } = figuresSaveBody(
-      rows,
-      columns,
-      (id) => data?.officers.find((item) => item.id === id)?.name ?? '',
-    );
+    const { body, error } = figuresSaveBody(rows, columns);
     if (error) {
       if (leaveAfter) setLeaveError(error);
       else toast.error({ title: 'Chưa thể lưu', message: error });
@@ -119,13 +110,6 @@ export function FiguresEntry() {
       setPending(body);
     } else if (body.rows.length) save(body, leaveAfter);
     else if (leaveAfter) leaveGuard.leave();
-  }
-
-  function addRow() {
-    update((current) => ({
-      ...current,
-      added: [...current.added, `added:${crypto.randomUUID()}`],
-    }));
   }
 
   return (
@@ -210,37 +194,14 @@ export function FiguresEntry() {
               officerLabel={officerLabel}
               columns={columns}
               rows={rows}
-              officers={data.officers}
               isAdmin={isAdmin}
-              onOfficer={(key, officerId) => editRow(key, { officerId })}
-              onDraft={(key, draft) => editRow(key, { draft })}
-              onRemove={(key) =>
-                edits.added.includes(key)
-                  ? update((current) => ({
-                      ...current,
-                      added: current.added.filter((item) => item !== key),
-                    }))
-                  : editRow(key, { removed: true })
-              }
+              onDraft={editRow}
             />
           </fieldset>
         )}
       </div>
       {ready && !failed && data.canWrite && (
-        <div className="border-border flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3">
-          <div>
-            {isAdmin && (
-              <button
-                type="button"
-                className={secondaryButton}
-                disabled={busy}
-                onClick={addRow}
-              >
-                <Plus size={16} aria-hidden />
-                Thêm dòng
-              </button>
-            )}
-          </div>
+        <div className="border-border flex justify-end border-t px-4 py-3">
           <button
             type="button"
             className={`${primaryButton} px-6`}
