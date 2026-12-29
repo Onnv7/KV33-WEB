@@ -116,20 +116,32 @@ export default function DataTable<T>({
                   Chọn tất cả
                 </label>
               )}
-              {visibleColumns
-                .filter(
-                  (column) => column.filter || (column.sort && onSortChange),
-                )
-                .map((column) => (
-                  <ColumnHeaderMenu
-                    key={column.id}
-                    header={column.header}
-                    filter={column.filter}
-                    sort={column.sort}
-                    sorting={sorting}
-                    onSortChange={onSortChange}
-                  />
-                ))}
+              {visibleColumns.some(
+                (column) => column.filter || (column.sort && onSortChange),
+              ) && (
+                <details className="group w-full">
+                  <summary className="border-border text-foreground inline-flex cursor-pointer list-none items-center gap-1.5 rounded-lg border px-3 py-1.5 font-medium">
+                    Sắp xếp / Lọc
+                  </summary>
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    {visibleColumns
+                      .filter(
+                        (column) =>
+                          column.filter || (column.sort && onSortChange),
+                      )
+                      .map((column) => (
+                        <ColumnHeaderMenu
+                          key={column.id}
+                          header={column.header}
+                          filter={column.filter}
+                          sort={column.sort}
+                          sorting={sorting}
+                          onSortChange={onSortChange}
+                        />
+                      ))}
+                  </div>
+                </details>
+              )}
             </div>
           )}
           {loading || data.length === 0 ? (
