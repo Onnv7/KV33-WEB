@@ -2,6 +2,7 @@
 
 import { Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import DropList from '@/shared/ui/drop-list';
 import { FieldTitleForm } from '@/shared/ui/field-title-form';
 import { Modal } from '@/shared/ui/modal';
@@ -71,23 +72,15 @@ export function ColumnFormModal({
   if (!open) return null;
 
   return (
-    <Modal
-      open
-      fitContent
-      title={column ? 'Sửa cột dữ liệu' : 'Thêm cột dữ liệu'}
-      maxWidth="max-w-2xl"
+    <ColumnForm
+      key={column?.id ?? 'new'}
+      column={column}
+      groups={groups}
+      columns={columns}
+      busy={busy}
       onClose={onClose}
-    >
-      <ColumnForm
-        key={column?.id ?? 'new'}
-        column={column}
-        groups={groups}
-        columns={columns}
-        busy={busy}
-        onClose={onClose}
-        onSubmit={onSubmit}
-      />
-    </Modal>
+      onSubmit={onSubmit}
+    />
   );
 }
 
@@ -150,6 +143,28 @@ function ColumnForm({
   const [builtinDrafts, setBuiltinDrafts] = useState(() =>
     fieldDrafts(column?.fields ?? []),
   );
+  const snapshot = JSON.stringify({
+    label,
+    color,
+    groupId,
+    type,
+    required,
+    unique,
+    min,
+    max,
+    maxLength,
+    options: options.map(({ id, label: optionLabel, hidden }) => ({
+      id,
+      label: optionLabel,
+      hidden,
+    })),
+    builtinDrafts,
+  });
+  const [initialSnapshot] = useState(snapshot);
+  const guard = useDirtyClose(snapshot !== initialSnapshot, onClose);
+  const handleClose = () => {
+    if (!busy) guard.close();
+  };
 
   const draftId = column?.id ?? '';
   const draftColumn = { id: draftId, groupId: groupId || null, color };
@@ -307,300 +322,317 @@ function ColumnForm({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-4">
-      {column?.role && type !== column.type && (
-        <p role="status" className="text-sm text-amber-700">
-          Quy tắc sẽ ngừng áp dụng: {roleRules[column.role]}.
-        </p>
-      )}
-      <TextInput
-        id="column-label"
-        variant="compact"
-        label="Tên cột"
-        required
-        autoFocus
-        maxLength={maxLabelLength}
-        disabled={busy}
-        value={label}
-        onChange={(event) => {
-          setLabel(event.target.value);
-          setError('');
-        }}
-      />
-
-      <div className="text-foreground flex items-center gap-2 text-sm font-medium">
-        <span>Màu</span>
-        <ColumnColorPicker
-          label="Màu cột"
-          value={color}
-          shade={shade}
-          disabled={busy}
-          onChange={setColor}
-        />
-        <span className="text-muted-foreground font-normal">
-          {colorLabel(color)}
-        </span>
-      </div>
-
-      {column?.builtin && (
-        <BuiltinFieldSettings
-          column={column}
-          drafts={builtinDrafts}
-          disabled={busy}
-          onChange={(key, draft) => {
-            setBuiltinDrafts((current) => ({ ...current, [key]: draft }));
-            setError('');
-          }}
-        />
-      )}
-
-      {!builtin && (
-        <>
-          {groups && (
-            <FieldTitleForm label="Nhóm" htmlFor="column-group">
-              <DropList
-                id="column-group"
-                disabled={busy}
-                value={groupId}
-                placeholder="Không có nhóm"
-                options={[
-                  { value: '', label: 'Không có nhóm' },
-                  ...groups.map(({ id, name }) => ({ value: id, label: name })),
-                ]}
-                onChange={setGroupId}
-              />
-            </FieldTitleForm>
+    <>
+      <Modal
+        open
+        fitContent
+        title={column ? 'Sửa cột dữ liệu' : 'Thêm cột dữ liệu'}
+        maxWidth="max-w-2xl"
+        onClose={handleClose}
+      >
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
+          {column?.role && type !== column.type && (
+            <p role="status" className="text-sm text-amber-700">
+              Quy tắc sẽ ngừng áp dụng: {roleRules[column.role]}.
+            </p>
           )}
-          <fieldset className="space-y-1.5">
-            <legend className="text-foreground mb-1.5 text-sm font-medium">
-              Kiểu dữ liệu <span className="text-red-500">*</span>
-            </legend>
-            {columnTypeGroups.map((group) => (
-              <div key={group.label} className="space-y-1">
-                <p className="text-muted-foreground text-xs font-medium">
-                  {group.label}
-                </p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {group.types.map((option) => {
-                    const {
-                      label: name,
-                      hint,
-                      icon: Icon,
-                    } = columnTypeInfo[option];
-                    return (
-                      <label
-                        key={option}
-                        className="border-border has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-primary flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-1.5 has-focus-visible:outline-2 has-disabled:cursor-not-allowed has-disabled:opacity-60"
-                      >
-                        <input
-                          type="radio"
-                          name="column-type"
-                          className="sr-only"
-                          disabled={busy || hasUsage}
-                          checked={type === option}
-                          onChange={() => {
-                            setType(option);
-                            if (!supportsUnique(option)) setUnique(false);
-                            if (!supportsMinMax(option)) {
-                              setMin('');
-                              setMax('');
-                            }
-                            if (maxLengthLimit(option) === undefined)
-                              setMaxLength('');
-                            setError('');
-                          }}
-                        />
-                        <Icon size={18} className="shrink-0" aria-hidden />
-                        <span className="min-w-0">
-                          <span className="block text-sm font-medium">
-                            {name}
-                          </span>
-                          <span className="text-muted-foreground block text-xs">
-                            {hint}
-                          </span>
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-            {hasUsage && (
-              <p className="text-muted-foreground text-xs">
-                Đã có dữ liệu nên không đổi được kiểu
-              </p>
-            )}
-          </fieldset>
+          <TextInput
+            id="column-label"
+            variant="compact"
+            label="Tên cột"
+            required
+            autoFocus
+            maxLength={maxLabelLength}
+            disabled={busy}
+            value={label}
+            onChange={(event) => {
+              setLabel(event.target.value);
+              setError('');
+            }}
+          />
 
-          {type !== 'BOOLEAN' && (
-            <fieldset className="space-y-2">
-              <legend className="text-foreground mb-1.5 text-sm font-medium">
-                Ràng buộc
-              </legend>
+          <div className="text-foreground flex items-center gap-2 text-sm font-medium">
+            <span>Màu</span>
+            <ColumnColorPicker
+              label="Màu cột"
+              value={color}
+              shade={shade}
+              disabled={busy}
+              onChange={setColor}
+            />
+            <span className="text-muted-foreground font-normal">
+              {colorLabel(color)}
+            </span>
+          </div>
 
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={required}
-                  disabled={busy}
-                  onChange={(event) => setRequired(event.target.checked)}
-                  className="border-border text-primary focus-visible:outline-primary h-4 w-4 rounded"
-                />
-                <span>Bắt buộc nhập</span>
-              </label>
+          {column?.builtin && (
+            <BuiltinFieldSettings
+              column={column}
+              drafts={builtinDrafts}
+              disabled={busy}
+              onChange={(key, draft) => {
+                setBuiltinDrafts((current) => ({ ...current, [key]: draft }));
+                setError('');
+              }}
+            />
+          )}
 
-              {required &&
-                column &&
-                !column.required &&
-                column.emptyCount > 0 && (
+          {!builtin && (
+            <>
+              {groups && (
+                <FieldTitleForm label="Nhóm" htmlFor="column-group">
+                  <DropList
+                    id="column-group"
+                    disabled={busy}
+                    value={groupId}
+                    placeholder="Không có nhóm"
+                    options={[
+                      { value: '', label: 'Không có nhóm' },
+                      ...groups.map(({ id, name }) => ({
+                        value: id,
+                        label: name,
+                      })),
+                    ]}
+                    onChange={setGroupId}
+                  />
+                </FieldTitleForm>
+              )}
+              <fieldset className="space-y-1.5">
+                <legend className="text-foreground mb-1.5 text-sm font-medium">
+                  Kiểu dữ liệu <span className="text-red-500">*</span>
+                </legend>
+                {columnTypeGroups.map((group) => (
+                  <div key={group.label} className="space-y-1">
+                    <p className="text-muted-foreground text-xs font-medium">
+                      {group.label}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {group.types.map((option) => {
+                        const {
+                          label: name,
+                          hint,
+                          icon: Icon,
+                        } = columnTypeInfo[option];
+                        return (
+                          <label
+                            key={option}
+                            className="border-border has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-primary flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-1.5 has-focus-visible:outline-2 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+                          >
+                            <input
+                              type="radio"
+                              name="column-type"
+                              className="sr-only"
+                              disabled={busy || hasUsage}
+                              checked={type === option}
+                              onChange={() => {
+                                setType(option);
+                                if (!supportsUnique(option)) setUnique(false);
+                                if (!supportsMinMax(option)) {
+                                  setMin('');
+                                  setMax('');
+                                }
+                                if (maxLengthLimit(option) === undefined)
+                                  setMaxLength('');
+                                setError('');
+                              }}
+                            />
+                            <Icon size={18} className="shrink-0" aria-hidden />
+                            <span className="min-w-0">
+                              <span className="block text-sm font-medium">
+                                {name}
+                              </span>
+                              <span className="text-muted-foreground block text-xs">
+                                {hint}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+                {hasUsage && (
                   <p className="text-muted-foreground text-xs">
-                    Đang có {column.emptyCount} dòng trống. Các dòng này phải
-                    điền khi sửa.
+                    Đã có dữ liệu nên không đổi được kiểu
                   </p>
                 )}
-              {supportsUnique(type) && (
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={unique}
-                    disabled={busy}
-                    onChange={(event) => setUnique(event.target.checked)}
-                    className="border-border text-primary focus-visible:outline-primary h-4 w-4 rounded"
-                  />
-                  <span>Không được trùng (duy nhất)</span>
-                </label>
-              )}
-              {supportsMinMax(type) && (
-                <div className="grid grid-cols-2 gap-2">
-                  <TextInput
-                    id="column-min"
-                    variant="compact"
-                    label="Nhỏ nhất"
-                    inputMode="decimal"
-                    disabled={busy}
-                    value={min}
-                    onChange={(event) => {
-                      setMin(event.target.value);
-                      setError('');
-                    }}
-                  />
-                  <TextInput
-                    id="column-max"
-                    variant="compact"
-                    label="Lớn nhất"
-                    inputMode="decimal"
-                    disabled={busy}
-                    value={max}
-                    onChange={(event) => {
-                      setMax(event.target.value);
-                      setError('');
-                    }}
-                  />
-                </div>
-              )}
-              {maxLengthLimit(type) !== undefined && (
-                <TextInput
-                  id="column-max-length"
-                  variant="compact"
-                  label="Độ dài tối đa"
-                  inputMode="numeric"
-                  disabled={busy}
-                  value={maxLength}
-                  onChange={(event) => {
-                    setMaxLength(event.target.value);
-                    setError('');
-                  }}
-                />
-              )}
-            </fieldset>
-          )}
+              </fieldset>
 
-          {isChoice(type) && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-foreground text-sm font-medium">
-                  Lựa chọn
-                </span>
-                <button
-                  type="button"
-                  disabled={busy || options.length >= maxOptions}
-                  onClick={addOption}
-                  className="text-primary hover:bg-primary/10 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium disabled:opacity-50"
-                >
-                  <Plus size={14} aria-hidden />
-                  Thêm lựa chọn
-                </button>
-              </div>
-              <div className="space-y-2">
-                {options.map((option, index) => {
-                  const inUse = Boolean(
-                    option.id && usedOptionIds.has(option.id),
-                  );
-                  return (
-                    <div key={option.key} className="flex items-center gap-2">
+              {type !== 'BOOLEAN' && (
+                <fieldset className="space-y-2">
+                  <legend className="text-foreground mb-1.5 text-sm font-medium">
+                    Ràng buộc
+                  </legend>
+
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={required}
+                      disabled={busy}
+                      onChange={(event) => setRequired(event.target.checked)}
+                      className="border-border text-primary focus-visible:outline-primary h-4 w-4 rounded"
+                    />
+                    <span>Bắt buộc nhập</span>
+                  </label>
+
+                  {required &&
+                    column &&
+                    !column.required &&
+                    column.emptyCount > 0 && (
+                      <p className="text-muted-foreground text-xs">
+                        Đang có {column.emptyCount} dòng trống. Các dòng này
+                        phải điền khi sửa.
+                      </p>
+                    )}
+                  {supportsUnique(type) && (
+                    <label className="flex items-center gap-2 text-sm">
                       <input
-                        type="text"
-                        aria-label={`Lựa chọn ${index + 1}`}
+                        type="checkbox"
+                        checked={unique}
                         disabled={busy}
-                        value={option.label}
-                        placeholder={`Lựa chọn ${index + 1}`}
-                        onChange={(event) =>
-                          updateOptionLabel(option.key, event.target.value)
-                        }
-                        className="border-border bg-card text-foreground focus-visible:outline-primary h-9 min-w-0 flex-1 rounded-lg border px-3 text-sm focus-visible:outline-2 disabled:opacity-60"
+                        onChange={(event) => setUnique(event.target.checked)}
+                        className="border-border text-primary focus-visible:outline-primary h-4 w-4 rounded"
                       />
-                      <RowAction
-                        icon={option.hidden ? Eye : EyeOff}
-                        label={
-                          option.hidden
-                            ? `Hiện lựa chọn ${index + 1}`
-                            : `Ẩn lựa chọn ${index + 1}`
-                        }
-                        hint={option.hidden ? 'Hiện' : 'Ẩn'}
-                        tone="warning"
+                      <span>Không được trùng (duy nhất)</span>
+                    </label>
+                  )}
+                  {supportsMinMax(type) && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <TextInput
+                        id="column-min"
+                        variant="compact"
+                        label="Nhỏ nhất"
+                        inputMode="decimal"
                         disabled={busy}
-                        onClick={() => toggleOptionHidden(option.key)}
+                        value={min}
+                        onChange={(event) => {
+                          setMin(event.target.value);
+                          setError('');
+                        }}
                       />
-                      <RowAction
-                        icon={Trash2}
-                        label={`Xóa lựa chọn ${index + 1}`}
-                        hint={
-                          inUse
-                            ? 'Lựa chọn đang có dữ liệu, chỉ ẩn được'
-                            : 'Xóa'
-                        }
-                        tone="danger"
-                        disabled={busy || inUse}
-                        onClick={() => removeOption(option.key)}
+                      <TextInput
+                        id="column-max"
+                        variant="compact"
+                        label="Lớn nhất"
+                        inputMode="decimal"
+                        disabled={busy}
+                        value={max}
+                        onChange={(event) => {
+                          setMax(event.target.value);
+                          setError('');
+                        }}
                       />
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+                  )}
+                  {maxLengthLimit(type) !== undefined && (
+                    <TextInput
+                      id="column-max-length"
+                      variant="compact"
+                      label="Độ dài tối đa"
+                      inputMode="numeric"
+                      disabled={busy}
+                      value={maxLength}
+                      onChange={(event) => {
+                        setMaxLength(event.target.value);
+                        setError('');
+                      }}
+                    />
+                  )}
+                </fieldset>
+              )}
+
+              {isChoice(type) && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-foreground text-sm font-medium">
+                      Lựa chọn
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busy || options.length >= maxOptions}
+                      onClick={addOption}
+                      className="text-primary hover:bg-primary/10 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium disabled:opacity-50"
+                    >
+                      <Plus size={14} aria-hidden />
+                      Thêm lựa chọn
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {options.map((option, index) => {
+                      const inUse = Boolean(
+                        option.id && usedOptionIds.has(option.id),
+                      );
+                      return (
+                        <div
+                          key={option.key}
+                          className="flex items-center gap-2"
+                        >
+                          <input
+                            type="text"
+                            aria-label={`Lựa chọn ${index + 1}`}
+                            disabled={busy}
+                            value={option.label}
+                            placeholder={`Lựa chọn ${index + 1}`}
+                            onChange={(event) =>
+                              updateOptionLabel(option.key, event.target.value)
+                            }
+                            className="border-border bg-card text-foreground focus-visible:outline-primary h-9 min-w-0 flex-1 rounded-lg border px-3 text-sm focus-visible:outline-2 disabled:opacity-60"
+                          />
+                          <RowAction
+                            icon={option.hidden ? Eye : EyeOff}
+                            label={
+                              option.hidden
+                                ? `Hiện lựa chọn ${index + 1}`
+                                : `Ẩn lựa chọn ${index + 1}`
+                            }
+                            hint={option.hidden ? 'Hiện' : 'Ẩn'}
+                            tone="warning"
+                            disabled={busy}
+                            onClick={() => toggleOptionHidden(option.key)}
+                          />
+                          <RowAction
+                            icon={Trash2}
+                            label={`Xóa lựa chọn ${index + 1}`}
+                            hint={
+                              inUse
+                                ? 'Lựa chọn đang có dữ liệu, chỉ ẩn được'
+                                : 'Xóa'
+                            }
+                            tone="danger"
+                            disabled={busy || inUse}
+                            onClick={() => removeOption(option.key)}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
           )}
-        </>
-      )}
 
-      {error && (
-        <p role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
-      )}
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error}
+            </p>
+          )}
 
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          className={secondaryButton}
-          disabled={busy}
-          onClick={onClose}
-        >
-          Hủy
-        </button>
-        <button type="submit" className={primaryButton} disabled={busy}>
-          {busy ? 'Đang lưu…' : 'Lưu'}
-        </button>
-      </div>
-    </form>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              className={secondaryButton}
+              disabled={busy}
+              onClick={handleClose}
+            >
+              Hủy
+            </button>
+            <button type="submit" className={primaryButton} disabled={busy}>
+              {busy ? 'Đang lưu…' : 'Lưu'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+      {guard.confirmation}
+    </>
   );
 }

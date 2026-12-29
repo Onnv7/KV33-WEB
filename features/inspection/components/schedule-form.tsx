@@ -1,5 +1,6 @@
 'use client';
 
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import DropList from '@/shared/ui/drop-list';
 import { FieldTitleForm } from '@/shared/ui/field-title-form';
 import { Modal } from '@/shared/ui/modal';
@@ -26,6 +27,7 @@ export function RegistrationForm(props: RegistrationFormProps) {
   const {
     isEdit,
     isReported,
+    dirty,
     selectedFacility,
     setSelectedFacility,
     facilityId,
@@ -48,186 +50,191 @@ export function RegistrationForm(props: RegistrationFormProps) {
     handleFacilitySelect,
     handleSubmit,
   } = useScheduleForm(props);
+  const guard = useDirtyClose(dirty, onClose);
+  const handleClose = () => {
+    if (!submitInProgress.current) guard.close();
+  };
   return (
-    <Modal
-      open
-      title={isEdit ? 'Cập nhật lịch kiểm tra' : 'Đăng ký lịch kiểm tra'}
-      onClose={() => {
-        if (!submitInProgress.current) onClose();
-      }}
-      maxWidth="max-w-2xl"
-      showCloseButton={!saving}
-    >
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        <fieldset disabled={saving} className="min-w-0 space-y-4">
-          {isAdmin && (
-            <div className="space-y-1.5">
-              <FieldTitleForm
-                label="Cán bộ phụ trách"
-                htmlFor="inspection-officer"
-                required
-              >
-                <DropList
-                  id="inspection-officer"
-                  disabled={saving || isReported}
-                  value={officerId}
-                  selectedLabel={officerLabel}
-                  placeholder="Chọn cán bộ phụ trách"
-                  options={officers.map((officer) => ({
-                    value: officer.id,
-                    label: officer.fullName,
-                  }))}
-                  onChange={(value) => {
-                    if (value === officerId) return;
-                    setSelectedFacility(undefined);
-                    setFacilityId('');
-                    setOfficerId(value);
-                    if (error) setError('');
-                  }}
-                />
-              </FieldTitleForm>
-              {officersError && onRetryOfficers && !isReported && (
-                <p className="text-destructive flex items-center gap-2 text-xs">
-                  Không thể tải danh sách cán bộ.
-                  <button
-                    type="button"
-                    onClick={onRetryOfficers}
-                    className="underline"
-                  >
-                    Thử lại
-                  </button>
-                </p>
-              )}
-            </div>
-          )}
-
-          <FacilityPicker
-            batch={batch}
-            isAdmin={isAdmin}
-            key={isAdmin ? officerId : accountId}
-            accountId={isAdmin ? officerId : accountId}
-            disabled={saving}
-            isReported={isReported}
-            facilityId={facilityId}
-            selectedFacility={selectedFacility}
-            initialFacility={
-              isEdit && facilityId === initialSchedule?.facility.id
-                ? initialSchedule?.facility
-                : undefined
-            }
-            onSelect={handleFacilitySelect}
-          />
-
-          {isReported && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Lịch đã báo cáo nên không thể thay đổi cơ sở và cán bộ phụ trách.
-              Chỉ có thể sửa ngày, loại kiểm tra và ghi chú.
-            </p>
-          )}
-
-          <SectionTitleForm title="Thông tin lịch kiểm tra">
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <FieldTitleForm
-                label="Ngày kiểm tra"
-                htmlFor="inspection-date"
-                required
-              >
-                <TextInput
-                  id="inspection-date"
-                  variant="compact"
-                  type="date"
+    <>
+      <Modal
+        open
+        title={isEdit ? 'Cập nhật lịch kiểm tra' : 'Đăng ký lịch kiểm tra'}
+        onClose={handleClose}
+        maxWidth="max-w-2xl"
+        showCloseButton={!saving}
+      >
+        <form className="space-y-4" onSubmit={handleSubmit}>
+          <fieldset disabled={saving} className="min-w-0 space-y-4">
+            {isAdmin && (
+              <div className="space-y-1.5">
+                <FieldTitleForm
+                  label="Cán bộ phụ trách"
+                  htmlFor="inspection-officer"
                   required
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                />
-              </FieldTitleForm>
-              <FieldTitleForm
-                label="Loại kiểm tra"
-                htmlFor="inspection-type"
-                required
-              >
-                <DropList
-                  id="inspection-type"
-                  disabled={saving || types.loading}
-                  value={typeId}
-                  options={typeOptions}
-                  onChange={setTypeId}
-                />
-              </FieldTitleForm>
-              {types.loading && (
-                <p role="status" className="text-sm sm:col-span-2">
-                  Đang tải loại kiểm tra…
-                </p>
-              )}
-              {types.error && (
-                <div
-                  role="alert"
-                  className="flex flex-wrap items-center gap-2 text-sm sm:col-span-2"
                 >
-                  <span>Không tải được loại kiểm tra.</span>
-                  <button
-                    type="button"
-                    className={secondaryButton}
-                    onClick={types.retry}
-                  >
-                    Thử lại
-                  </button>
-                </div>
-              )}
-              {types.data?.length === 0 && !typeId && (
-                <p className="text-sm sm:col-span-2">
-                  Không có loại kiểm tra đang hiện.
-                </p>
-              )}
-              <div className="sm:col-span-2">
-                <FieldTitleForm label="Ghi chú" htmlFor="inspection-note">
-                  <textarea
-                    id="inspection-note"
-                    rows={2}
-                    maxLength={1000}
-                    placeholder="Nhập nội dung dự kiến hoặc ghi chú"
-                    className="border-border bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/10 w-full resize-y rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2"
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
+                  <DropList
+                    id="inspection-officer"
+                    disabled={saving || isReported}
+                    value={officerId}
+                    selectedLabel={officerLabel}
+                    placeholder="Chọn cán bộ phụ trách"
+                    options={officers.map((officer) => ({
+                      value: officer.id,
+                      label: officer.fullName,
+                    }))}
+                    onChange={(value) => {
+                      if (value === officerId) return;
+                      setSelectedFacility(undefined);
+                      setFacilityId('');
+                      setOfficerId(value);
+                      if (error) setError('');
+                    }}
                   />
                 </FieldTitleForm>
+                {officersError && onRetryOfficers && !isReported && (
+                  <p className="text-destructive flex items-center gap-2 text-xs">
+                    Không thể tải danh sách cán bộ.
+                    <button
+                      type="button"
+                      onClick={onRetryOfficers}
+                      className="underline"
+                    >
+                      Thử lại
+                    </button>
+                  </p>
+                )}
               </div>
-            </div>
-          </SectionTitleForm>
-        </fieldset>
-        {error && (
-          <p role="alert" className="text-destructive text-sm">
-            {error}
-          </p>
-        )}
-        <div className="border-border flex justify-end gap-2 border-t pt-3">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className={secondaryButton}
-          >
-            Hủy
-          </button>
-          <button
-            type="submit"
-            disabled={
-              saving ||
-              types.loading ||
-              !typeId ||
-              !facilityId ||
-              (isAdmin && !isReported && !officerId)
-            }
-            className="bg-primary hover:bg-primary-hover rounded-lg px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
-          >
-            {saving
-              ? 'Đang lưu…'
-              : isEdit
-                ? 'Lưu thay đổi'
-                : 'Lưu lịch kiểm tra'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+            )}
+
+            <FacilityPicker
+              batch={batch}
+              isAdmin={isAdmin}
+              key={isAdmin ? officerId : accountId}
+              accountId={isAdmin ? officerId : accountId}
+              disabled={saving}
+              isReported={isReported}
+              facilityId={facilityId}
+              selectedFacility={selectedFacility}
+              initialFacility={
+                isEdit && facilityId === initialSchedule?.facility.id
+                  ? initialSchedule?.facility
+                  : undefined
+              }
+              onSelect={handleFacilitySelect}
+            />
+
+            {isReported && (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Lịch đã báo cáo nên không thể thay đổi cơ sở và cán bộ phụ
+                trách. Chỉ có thể sửa ngày, loại kiểm tra và ghi chú.
+              </p>
+            )}
+
+            <SectionTitleForm title="Thông tin lịch kiểm tra">
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                <FieldTitleForm
+                  label="Ngày kiểm tra"
+                  htmlFor="inspection-date"
+                  required
+                >
+                  <TextInput
+                    id="inspection-date"
+                    variant="compact"
+                    type="date"
+                    required
+                    value={date}
+                    onChange={(event) => setDate(event.target.value)}
+                  />
+                </FieldTitleForm>
+                <FieldTitleForm
+                  label="Loại kiểm tra"
+                  htmlFor="inspection-type"
+                  required
+                >
+                  <DropList
+                    id="inspection-type"
+                    disabled={saving || types.loading}
+                    value={typeId}
+                    options={typeOptions}
+                    onChange={setTypeId}
+                  />
+                </FieldTitleForm>
+                {types.loading && (
+                  <p role="status" className="text-sm sm:col-span-2">
+                    Đang tải loại kiểm tra…
+                  </p>
+                )}
+                {types.error && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center gap-2 text-sm sm:col-span-2"
+                  >
+                    <span>Không tải được loại kiểm tra.</span>
+                    <button
+                      type="button"
+                      className={secondaryButton}
+                      onClick={types.retry}
+                    >
+                      Thử lại
+                    </button>
+                  </div>
+                )}
+                {types.data?.length === 0 && !typeId && (
+                  <p className="text-sm sm:col-span-2">
+                    Không có loại kiểm tra đang hiện.
+                  </p>
+                )}
+                <div className="sm:col-span-2">
+                  <FieldTitleForm label="Ghi chú" htmlFor="inspection-note">
+                    <textarea
+                      id="inspection-note"
+                      rows={2}
+                      maxLength={1000}
+                      placeholder="Nhập nội dung dự kiến hoặc ghi chú"
+                      className="border-border bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/10 w-full resize-y rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2"
+                      value={note}
+                      onChange={(event) => setNote(event.target.value)}
+                    />
+                  </FieldTitleForm>
+                </div>
+              </div>
+            </SectionTitleForm>
+          </fieldset>
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error}
+            </p>
+          )}
+          <div className="border-border flex justify-end gap-2 border-t pt-3">
+            <button
+              type="button"
+              onClick={handleClose}
+              disabled={saving}
+              className={secondaryButton}
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={
+                saving ||
+                types.loading ||
+                !typeId ||
+                !facilityId ||
+                (isAdmin && !isReported && !officerId)
+              }
+              className="bg-primary hover:bg-primary-hover rounded-lg px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+            >
+              {saving
+                ? 'Đang lưu…'
+                : isEdit
+                  ? 'Lưu thay đổi'
+                  : 'Lưu lịch kiểm tra'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+      {guard.confirmation}
+    </>
   );
 }

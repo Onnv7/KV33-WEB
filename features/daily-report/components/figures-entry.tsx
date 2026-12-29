@@ -7,11 +7,13 @@ import { arrangeColumns } from '@/features/table-column/arrange-columns';
 import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { formatDate } from '@/shared/format-date';
+import { useLeaveGuard } from '@/shared/hooks/use-leave-guard';
 import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
 import { Badge } from '@/shared/ui/badge';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { inputClass } from '@/shared/ui/form-classes';
+import { LeaveGuardModal } from '@/shared/ui/leave-guard-modal';
 import LoadingOverlay from '@/shared/ui/loading-overlay';
 import { useDailyReport } from '../context/daily-report-context';
 import { dateOnly } from '../date-ranges';
@@ -42,6 +44,8 @@ export function FiguresEntry() {
   const [loaded, setLoaded] = useState<FiguresDay>();
   const [editsByDay, setEditsByDay] = useState<Record<string, FigureEdits>>({});
   const [pending, setPending] = useState<FiguresSaveBody | null>(null);
+  const [leaveError, setLeaveError] = useState('');
+  const [leaveAfterSave, setLeaveAfterSave] = useState(false);
   const resource = useResource(
     `figures:${resourceKey}:${day}`,
     () => figuresApi.day(day),
@@ -51,6 +55,7 @@ export function FiguresEntry() {
   const groups = useColumnGroups('figures');
   const { busy, run } = useReportAction(() => {
     setPending(null);
+    setLeaveAfterSave(false);
     setEditsByDay((current) => ({ ...current, [day]: noEdits }));
   }, 'Đã lưu số liệu ngày.');
 
@@ -74,6 +79,7 @@ export function FiguresEntry() {
   const dirty = rows.some(
     (row) => row.changed && (row.saved || (!row.removed && !row.empty)),
   );
+  const leaveGuard = useLeaveGuard(dirty);
   const failed = resource.error || layout.error;
 
   const update = (change: (current: FigureEdits) => FigureEdits) =>
@@ -87,23 +93,32 @@ export function FiguresEntry() {
       rows: { ...current.rows, [key]: { ...current.rows[key], ...edit } },
     }));
 
-  const save = (body: FiguresSaveBody) =>
+  const save = (body: FiguresSaveBody, leaveAfter = false) =>
     void run(async () => {
       setLoaded(await figuresApi.save(day, body));
+      if (leaveAfter) {
+        setLeaveError('');
+        leaveGuard.leave();
+      }
     }, 'Đã lưu');
 
-  function submit() {
+  function submit(leaveAfter = false) {
     const { body, error } = figuresSaveBody(
       rows,
       columns,
       (id) => data?.officers.find((item) => item.id === id)?.name ?? '',
     );
     if (error) {
-      toast.error({ title: 'Chưa thể lưu', message: error });
+      if (leaveAfter) setLeaveError(error);
+      else toast.error({ title: 'Chưa thể lưu', message: error });
       return;
     }
-    if (body.removed.length) setPending(body);
-    else if (body.rows.length) save(body);
+    if (leaveAfter) setLeaveError('');
+    if (body.removed.length) {
+      setLeaveAfterSave(leaveAfter);
+      setPending(body);
+    } else if (body.rows.length) save(body, leaveAfter);
+    else if (leaveAfter) leaveGuard.leave();
   }
 
   function addRow() {
@@ -230,21 +245,40 @@ export function FiguresEntry() {
             type="button"
             className={`${primaryButton} px-6`}
             disabled={busy || !dirty}
-            onClick={submit}
+            onClick={() => submit()}
           >
             Lưu
           </button>
         </div>
       )}
+      <LeaveGuardModal
+        open={Boolean(leaveGuard.target) && pending === null}
+        busy={busy}
+        error={leaveGuard.target ? leaveError : undefined}
+        canSave={Boolean(ready && !failed && data.canWrite)}
+        onStay={() => {
+          setLeaveError('');
+          leaveGuard.stay();
+        }}
+        onDiscard={() => {
+          setLeaveError('');
+          leaveGuard.leave();
+        }}
+        onSave={() => submit(true)}
+      />
       <ConfirmModal
         open={pending !== null}
         title="Xóa số liệu đã lưu"
         confirmLabel="Lưu và xóa"
         loadingLabel="Đang lưu…"
         isLoading={busy}
-        onClose={() => setPending(null)}
+        onClose={() => {
+          setPending(null);
+          setLeaveAfterSave(false);
+          if (leaveAfterSave) leaveGuard.stay();
+        }}
         onConfirm={() => {
-          if (pending) save(pending);
+          if (pending) save(pending, leaveAfterSave);
         }}
       >
         Có {pending?.removed.length} dòng đã lưu sẽ bị xóa. Bạn có chắc muốn

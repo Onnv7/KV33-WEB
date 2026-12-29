@@ -163,9 +163,20 @@ export function useScheduleForm({
     }
   }
 
+  const initialTypeId = isEdit
+    ? (initialSchedule?.type.id ?? '')
+    : (defaultInspectionType(visibleTypes)?.id ?? '');
+  const dirty =
+    facilityId !== (initialSchedule?.facility.id ?? '') ||
+    (isAdmin && officerId !== (initialSchedule?.accountId ?? '')) ||
+    date !== (initialSchedule?.inspectionDay ?? '') ||
+    typeId !== initialTypeId ||
+    note !== (initialSchedule?.registrationNote ?? '');
+
   return {
     isEdit,
     isReported,
+    dirty,
     selectedFacility,
     setSelectedFacility,
     facilityId,

@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { useLeaveGuard } from '@/shared/hooks/use-leave-guard';
+import { LeaveGuardModal } from '@/shared/ui/leave-guard-modal';
 import TextInput from '@/shared/ui/text-input';
 import { useReportAction } from '../hooks/use-report-action';
 import { useReportWindow } from '../hooks/use-report-window';
@@ -24,6 +26,12 @@ export default function ReportWindowSettings() {
   const valid = Boolean(
     times.openTime && times.lockTime && times.openTime < times.lockTime,
   );
+  const dirty = Boolean(
+    draft &&
+    data &&
+    (draft.openTime !== data.openTime || draft.lockTime !== data.lockTime),
+  );
+  const leaveGuard = useLeaveGuard(dirty);
 
   function change(field: keyof WindowTimes, value: string) {
     const { openTime, lockTime } = times;
@@ -106,6 +114,21 @@ export default function ReportWindowSettings() {
           </button>
         </div>
       </form>
+      <LeaveGuardModal
+        open={Boolean(leaveGuard.target)}
+        busy={busy}
+        canSave={valid}
+        onStay={leaveGuard.stay}
+        onDiscard={leaveGuard.leave}
+        onSave={() => {
+          if (!draft || !valid) return;
+          void run(async () => {
+            await reportService.setWindow(draft);
+            setDraft(null);
+            leaveGuard.leave();
+          }, 'Đã lưu giờ nhập báo cáo');
+        }}
+      />
     </div>
   );
 }

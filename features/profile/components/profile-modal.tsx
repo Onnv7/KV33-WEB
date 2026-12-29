@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import { authApi } from '@/features/auth/auth.api';
 import { ProfileZaloLink } from '@/features/notify/components/profile-zalo-link';
 import { profileApi } from '../profile.api';
@@ -14,25 +15,36 @@ import { Modal } from '@/shared/ui/modal';
 
 export function ProfileModal({ onClose }: { onClose: () => void }) {
   const [unlinkOpen, setUnlinkOpen] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const guard = useDirtyClose(dirty, onClose);
   return (
-    <Modal
-      open
-      onClose={onClose}
-      closeOnEscape={!unlinkOpen}
-      title="Thông tin cá nhân"
-      maxWidth="max-w-2xl"
-    >
-      <ProfileContent unlinkOpen={unlinkOpen} onUnlinkChange={setUnlinkOpen} />
-    </Modal>
+    <>
+      <Modal
+        open
+        onClose={guard.close}
+        closeOnEscape={!unlinkOpen}
+        title="Thông tin cá nhân"
+        maxWidth="max-w-2xl"
+      >
+        <ProfileContent
+          unlinkOpen={unlinkOpen}
+          onUnlinkChange={setUnlinkOpen}
+          onDirtyChange={setDirty}
+        />
+      </Modal>
+      {guard.confirmation}
+    </>
   );
 }
 
 function ProfileContent({
   unlinkOpen,
   onUnlinkChange,
+  onDirtyChange,
 }: {
   unlinkOpen: boolean;
   onUnlinkChange: (open: boolean) => void;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const toast = useToast();
   const [profile, setProfile] = useState<GetProfileResponse | null>(null);
@@ -67,10 +79,24 @@ function ProfileContent({
       active = false;
     };
   }, [revision]);
+  const dirty = Boolean(
+    profile &&
+    (email !== (profile.email ?? '') ||
+      phone !== (profile.phoneNumber ?? '') ||
+      birthDate !== (profile.birthDate?.slice(0, 10) ?? '') ||
+      oldPassword !== '' ||
+      newPassword !== '' ||
+      confirmation !== ''),
+  );
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (saving) return;
-    const error = validateContact(email.trim(), phone.trim());
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
+    const error = validateContact(trimmedEmail, trimmedPhone);
     if (error) {
       setContactError(error);
       return;
@@ -79,10 +105,22 @@ function ProfileContent({
     setSaving(true);
     try {
       await profileApi.updateMe({
-        email: email.trim() || null,
-        phoneNumber: phone.trim() || null,
+        email: trimmedEmail || null,
+        phoneNumber: trimmedPhone || null,
         birthDate: birthDate || null,
       });
+      setProfile((current) =>
+        current
+          ? {
+              ...current,
+              email: trimmedEmail || null,
+              phoneNumber: trimmedPhone || null,
+              birthDate: birthDate || null,
+            }
+          : current,
+      );
+      setEmail(trimmedEmail);
+      setPhone(trimmedPhone);
       toast.success({
         title: 'Thông tin cá nhân',
         message: 'Đã cập nhật thông tin cá nhân.',
