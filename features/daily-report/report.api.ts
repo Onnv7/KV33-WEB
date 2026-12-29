@@ -12,6 +12,7 @@ import type {
   ReportPage,
   ReportSummary,
   ReportWindow,
+  ScheduleFilter,
   SummaryFilter,
   WindowTimes,
 } from './types/report.types';
@@ -28,7 +29,7 @@ function reportPath(id: string) {
 }
 
 export const reportApi = {
-  pending: (query: PendingFilter & Pagination) =>
+  pending: (query: PendingFilter & Partial<ScheduleFilter> & Pagination) =>
     get<ReportPage<PendingReport>>('/pending', query),
   list: (query: ReportFilter & Pagination) =>
     get<ReportPage<Report>>('', query),

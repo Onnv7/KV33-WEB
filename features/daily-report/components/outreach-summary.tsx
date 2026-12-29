@@ -90,9 +90,9 @@ export function OutreachSummary({
               rows,
               facet,
             )}
-            onSelect={(title) =>
+            onSelect={({ label }) =>
               openDetail(
-                title,
+                label,
                 {},
                 outreachTotalLines(data.totals, data.sumColumns),
               )

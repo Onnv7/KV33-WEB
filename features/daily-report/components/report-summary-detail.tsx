@@ -67,16 +67,18 @@ function detailColumns(): ColumnDef<Report>[] {
 export function ReportSummaryDetail({
   title,
   filters,
+  empty,
   onClose,
 }: {
   title: string;
   filters: ReportFilter;
+  empty?: boolean;
   onClose: () => void;
 }) {
   const layout = useTableLayout('report');
   const groups = useColumnGroups('report');
   const list = useReportPage(
-    'report-summary-detail',
+    empty ? null : 'report-summary-detail',
     () => filters,
     reportService.list,
   );

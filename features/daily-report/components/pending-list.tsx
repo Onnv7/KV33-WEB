@@ -28,20 +28,8 @@ function PendingBadge({ row }: { row: PendingReport }) {
   );
 }
 
-export function PendingList({
-  list,
-  officers,
-  canWrite,
-  onReport,
-  onClearPostponed,
-}: {
-  list: ReturnType<typeof useReportPage<PendingReport, PendingFilter>>;
-  officers?: OfficerResource;
-  canWrite: boolean;
-  onReport: (row: PendingReport) => void;
-  onClearPostponed: (row: PendingReport) => void;
-}) {
-  const columns: ColumnDef<PendingReport>[] = [
+export function pendingColumns(): ColumnDef<PendingReport>[] {
+  return [
     {
       id: 'scheduled',
       header: 'Ngày đăng ký kiểm tra',
@@ -78,6 +66,22 @@ export function PendingList({
       cell: (row) => <PendingBadge row={row} />,
     },
   ];
+}
+
+export function PendingList({
+  list,
+  officers,
+  canWrite,
+  onReport,
+  onClearPostponed,
+}: {
+  list: ReturnType<typeof useReportPage<PendingReport, PendingFilter>>;
+  officers?: OfficerResource;
+  canWrite: boolean;
+  onReport: (row: PendingReport) => void;
+  onClearPostponed: (row: PendingReport) => void;
+}) {
+  const columns = pendingColumns();
   if (canWrite)
     columns.push({
       id: 'actions',

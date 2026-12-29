@@ -85,6 +85,8 @@ export type ReportSummary = OfficerCounts & {
 export type DateRange = { from: string; to: string };
 export type SummaryFilter = DateRange & FacetFilters & { officerId?: string };
 export type PendingFilter = { officerId?: string; keyword?: string };
+export type ScheduleState = 'pending' | 'postponed';
+export type ScheduleFilter = SummaryFilter & { state: ScheduleState };
 export type ReportFilter = SummaryFilter &
   PendingFilter & { onlyLate?: boolean; withoutPenalty?: boolean };
 export type Pagination = { page: number; pageSize: number };

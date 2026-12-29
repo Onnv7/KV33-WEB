@@ -50,7 +50,7 @@ export function FacetHeadlines({
   onSelect,
 }: {
   cards: HeadlineCard[];
-  onSelect?: (title: string) => void;
+  onSelect?: (card: HeadlineCard) => void;
 }) {
   const ordered = [
     ...cards.filter(({ lines }) => lines.length > 0),
@@ -68,7 +68,7 @@ export function FacetHeadlines({
             type="button"
             aria-haspopup="dialog"
             className={`${className} hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2`}
-            onClick={() => onSelect(card.label)}
+            onClick={() => onSelect(card)}
           >
             <CardContent card={card} />
           </button>

@@ -80,8 +80,8 @@ export function PenaltySummary({
               rows,
               facet,
             )}
-            onSelect={(title) =>
-              openDetail(title, {}, penaltyTotalLines(data, data.sumColumns))
+            onSelect={({ label }) =>
+              openDetail(label, {}, penaltyTotalLines(data, data.sumColumns))
             }
           />
           <FacetBreakdown

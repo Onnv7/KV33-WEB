@@ -30,6 +30,7 @@ import {
 import type {
   InspectionTotals,
   ReportSummary,
+  ScheduleFilter,
   SummaryFilter,
 } from '../types/report.types';
 import { facilityStatusColumn } from '@/features/facility/facility-column-rules';
@@ -44,6 +45,7 @@ import {
   type HeadlineCard,
 } from './facet-headlines';
 import { ReportSummaryDetail } from './report-summary-detail';
+import { ScheduledSummaryDetail } from './scheduled-summary-detail';
 import { SummaryPanel } from './summary-chart';
 
 const officerColumns: ColumnDef<ReportSummary['officers'][number]>[] = [
@@ -86,7 +88,6 @@ function scheduleCards(data: ReportSummary): HeadlineCard[] {
   return (['pending', 'postponed'] as const).map((key) => ({
     ...styles[key],
     id: key,
-    passive: true,
     label: totalLabels[key],
     value: formatCount(data[key]),
     lines: data.officers
@@ -108,12 +109,23 @@ export function SummaryResults({
   summary: ReturnType<typeof useReportSummary<ReportSummary>>;
 }) {
   const [view, setView] = useState<View>('chart');
-  const [detail, setDetail] = useState<{
-    title: string;
-    filters: SummaryFilter;
-  } | null>(null);
+  const [detail, setDetail] = useState<
+    | { kind: 'report'; title: string; filters: SummaryFilter; empty?: boolean }
+    | { kind: 'schedule'; title: string; filters: ScheduleFilter }
+    | null
+  >(null);
   const { facet, filters } = summary;
   const insurance = data.insurance;
+  const reportLayout = useTableLayout('report');
+  const insuranceColumn = data.columnFacets?.find(({ id }) =>
+    reportLayout.data?.some(
+      (column) =>
+        column.id === id &&
+        !column.hidden &&
+        column.role === 'insurance' &&
+        column.type === 'BOOLEAN',
+    ),
+  );
   const rows = facetRows(data, facet);
   const totals = {
     visits: data.visits,
@@ -136,7 +148,28 @@ export function SummaryResults({
   ];
 
   function openDetail(title: string, patch: Partial<SummaryFilter>) {
-    setDetail({ title, filters: { ...filters, ...patch } });
+    setDetail({ kind: 'report', title, filters: { ...filters, ...patch } });
+  }
+
+  function selectCard({ id, label }: HeadlineCard) {
+    if (id === 'pending' || id === 'postponed') {
+      setDetail({
+        kind: 'schedule',
+        title: label,
+        filters: { ...filters, state: id },
+      });
+    } else if (id === 'insurance:bought' && insuranceColumn) {
+      const facet = `column:${insuranceColumn.id}` as const;
+      const selected = filters[facet];
+      setDetail({
+        kind: 'report',
+        title: label,
+        filters: { ...filters, [facet]: 'true' },
+        empty: selected !== undefined && selected !== 'true',
+      });
+    } else {
+      openDetail(label, {});
+    }
   }
 
   const selectPoint: ChartPointSelect = (dataset, point) => {
@@ -159,11 +192,12 @@ export function SummaryResults({
                 icon: ClipboardCheck,
                 tone: 'bg-sky-50 text-sky-900',
                 lines: [],
+                passive: key === 'bought' && !insuranceColumn,
               }))
             : []),
           ...scheduleCards(data),
         ]}
-        onSelect={(title) => openDetail(title, {})}
+        onSelect={selectCard}
       />
       <FacetBreakdown
         facet={facet}
@@ -210,8 +244,11 @@ export function SummaryResults({
       ) : (
         <SummaryTables data={data} />
       )}
-      {detail && (
+      {detail?.kind === 'report' && (
         <ReportSummaryDetail {...detail} onClose={() => setDetail(null)} />
+      )}
+      {detail?.kind === 'schedule' && (
+        <ScheduledSummaryDetail {...detail} onClose={() => setDetail(null)} />
       )}
     </div>
   );
