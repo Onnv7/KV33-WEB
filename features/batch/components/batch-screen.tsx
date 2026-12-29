@@ -20,8 +20,8 @@ export default function BatchManagementPage() {
     setLoadErrorKey,
     showCreateModal,
     setShowCreateModal,
-    renamingBatch,
-    setRenamingBatch,
+    editingBatch,
+    setEditingBatch,
     closingBatch,
     setClosingBatch,
     deletingBatch,
@@ -32,7 +32,7 @@ export default function BatchManagementPage() {
     openBatch,
     reload,
     handleCreateBatch,
-    handleRenameBatch,
+    handleEditBatch,
     handleCloseBatch,
     handleDeleteBatch,
   } = useBatchManagement();
@@ -48,7 +48,7 @@ export default function BatchManagementPage() {
 
   const columns = getBatchColumns({
     isSubmitting,
-    onRename: (batch) => setRenamingBatch(batch),
+    onEdit: (batch) => setEditingBatch(batch),
     onClose: (batch) => setClosingBatch(batch),
     onDelete: (batch) => setDeletingBatch(batch),
   });
@@ -118,20 +118,25 @@ export default function BatchManagementPage() {
       {showCreateModal && (
         <BatchFormModal
           mode="create"
-          initialName=""
+          initialNote=""
           isSubmitting={isSubmitting}
           onSubmit={handleCreateBatch}
           onClose={() => setShowCreateModal(false)}
         />
       )}
 
-      {renamingBatch && (
+      {editingBatch && (
         <BatchFormModal
-          mode="rename"
-          initialName={renamingBatch.name}
+          mode="edit"
+          batchName={
+            editingBatch.number !== null
+              ? `Đợt ${editingBatch.number}`
+              : editingBatch.name
+          }
+          initialNote={editingBatch.note ?? ''}
           isSubmitting={isSubmitting}
-          onSubmit={handleRenameBatch}
-          onClose={() => setRenamingBatch(null)}
+          onSubmit={handleEditBatch}
+          onClose={() => setEditingBatch(null)}
         />
       )}
 

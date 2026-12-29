@@ -13,23 +13,45 @@ import type { BatchType } from '@/features/batch/types/batch.types';
 
 export function getBatchColumns({
   isSubmitting,
-  onRename,
+  onEdit,
   onClose,
   onDelete,
 }: {
   isSubmitting: boolean;
-  onRename: (batch: BatchType) => void;
+  onEdit: (batch: BatchType) => void;
   onClose: (batch: BatchType) => void;
   onDelete: (batch: BatchType) => void;
 }): ColumnDef<BatchType>[] {
   return [
     {
-      id: 'name',
-      header: 'Tên đợt',
-      width: '280px',
+      id: 'number',
+      header: 'Số đợt',
+      align: 'center',
+      width: '120px',
       cell: (row) => (
-        <span className="text-foreground font-semibold">{row.name}</span>
+        <span className="text-foreground font-semibold tabular-nums">
+          {row.number ?? row.name}
+        </span>
       ),
+    },
+    {
+      id: 'note',
+      header: 'Ghi chú',
+      width: '280px',
+      cell: (row) => {
+        const note = row.note?.trim();
+        if (!note) {
+          return <span className="text-muted-foreground">—</span>;
+        }
+        return (
+          <span
+            className="text-foreground block max-w-64 truncate"
+            title={note}
+          >
+            {note}
+          </span>
+        );
+      },
     },
     {
       id: 'status',
@@ -88,10 +110,10 @@ export function getBatchColumns({
               <>
                 <RowAction
                   icon={Pencil}
-                  label={`Đổi tên đợt ${row.name}`}
-                  hint="Đổi tên"
+                  label={`Sửa đợt ${row.number ?? row.name}`}
+                  hint="Sửa đợt"
                   disabled={isSubmitting}
-                  onClick={() => onRename(row)}
+                  onClick={() => onEdit(row)}
                 />
                 <RowAction
                   icon={Lock}

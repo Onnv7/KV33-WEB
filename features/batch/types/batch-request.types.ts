@@ -1,10 +1,10 @@
 import { BatchStatus } from '@/shared/constants/enum.constant';
 
 export interface CreateBatchRequest {
-  name: string;
+  note?: string | null;
 }
 
 export interface UpdateBatchRequest {
-  name: string;
+  note?: string | null;
   status: BatchStatus;
 }

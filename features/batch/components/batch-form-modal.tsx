@@ -2,33 +2,35 @@
 import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 
 import { type FormEvent, useState } from 'react';
+import { textareaClass } from '@/shared/ui/form-classes';
 import { Modal } from '@/shared/ui/modal';
-import TextInput from '@/shared/ui/text-input';
 
-const MAX_BATCH_NAME_LENGTH = 255;
+const MAX_BATCH_NOTE_LENGTH = 500;
 
 type BatchFormModalProps = {
-  mode: 'create' | 'rename';
-  initialName: string;
+  mode: 'create' | 'edit';
+  batchName?: string;
+  initialNote: string;
   isSubmitting: boolean;
-  onSubmit: (name: string) => Promise<void>;
+  onSubmit: (note: string | null) => Promise<void>;
   onClose: () => void;
 };
 
 export function BatchFormModal({
   mode,
-  initialName,
+  batchName,
+  initialNote,
   isSubmitting,
   onSubmit,
   onClose,
 }: BatchFormModalProps) {
-  const [name, setName] = useState(initialName);
+  const [note, setNote] = useState(initialNote);
   const [error, setError] = useState('');
-  const guard = useDirtyClose(name !== initialName, onClose);
+  const guard = useDirtyClose(note !== initialNote, onClose);
 
   const isCreate = mode === 'create';
-  const title = isCreate ? 'Mở đợt mới' : 'Đổi tên đợt';
-  const submitLabel = isCreate ? 'Mở đợt' : 'Lưu tên';
+  const title = isCreate ? 'Mở đợt mới' : 'Sửa đợt';
+  const submitLabel = isCreate ? 'Mở đợt' : 'Lưu thay đổi';
   const loadingLabel = isCreate ? 'Đang mở...' : 'Đang lưu...';
 
   const handleClose = () => {
@@ -39,19 +41,14 @@ export function BatchFormModal({
     event.preventDefault();
     if (isSubmitting) return;
 
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      setError('Vui lòng nhập tên đợt.');
+    if (note.length > MAX_BATCH_NOTE_LENGTH) {
+      setError(`Ghi chú không được vượt quá ${MAX_BATCH_NOTE_LENGTH} ký tự.`);
       return;
     }
 
-    if (trimmedName.length > MAX_BATCH_NAME_LENGTH) {
-      setError(`Tên đợt không được vượt quá ${MAX_BATCH_NAME_LENGTH} ký tự.`);
-      return;
-    }
-
+    const trimmedNote = note.trim();
     setError('');
-    await onSubmit(trimmedName);
+    await onSubmit(trimmedNote || null);
   };
 
   return (
@@ -65,22 +62,46 @@ export function BatchFormModal({
         fitContent
       >
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <TextInput
-            id="batch-name"
-            variant="compact"
-            label="Tên đợt"
-            required
-            autoFocus
-            maxLength={MAX_BATCH_NAME_LENGTH}
-            disabled={isSubmitting}
-            value={name}
-            error={error}
-            placeholder="Nhập tên đợt"
-            onChange={(event) => {
-              setName(event.target.value);
-              if (error) setError('');
-            }}
-          />
+          {isCreate ? (
+            <p className="text-muted-foreground text-sm">
+              Số đợt sẽ được tạo tự động.
+            </p>
+          ) : (
+            <div className="border-border bg-muted/50 rounded-lg border px-3 py-2 text-sm">
+              <span className="text-foreground font-semibold">{batchName}</span>
+            </div>
+          )}
+
+          <div className="w-full">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label
+                htmlFor="batch-note"
+                className="text-foreground block text-sm font-medium"
+              >
+                Ghi chú
+              </label>
+              <span className="text-muted-foreground text-xs tabular-nums">
+                {note.length}/{MAX_BATCH_NOTE_LENGTH}
+              </span>
+            </div>
+            <textarea
+              id="batch-note"
+              rows={3}
+              autoFocus
+              maxLength={MAX_BATCH_NOTE_LENGTH}
+              disabled={isSubmitting}
+              value={note}
+              placeholder="Nhập ghi chú (không bắt buộc)"
+              className={`${textareaClass(Boolean(error))} resize-y`}
+              onChange={(event) => {
+                setNote(event.target.value);
+                if (error) setError('');
+              }}
+            />
+            {error && (
+              <p className="mt-1.5 text-xs font-medium text-red-500">{error}</p>
+            )}
+          </div>
 
           {isCreate && (
             <div className="border-border bg-muted/50 text-muted-foreground rounded-lg border p-3 text-sm leading-6">

@@ -3,7 +3,9 @@ import { BatchStatus } from '@/shared/constants/enum.constant';
 
 export type BatchType = {
   id: string;
+  number: number | null;
   name: string;
+  note: string | null;
   status: BatchStatus;
   createdAt: string;
   updatedAt: string;

@@ -6,7 +6,9 @@ export interface GetAllBatchListResponse {
   totalItems: number;
   batchList: {
     id: string;
+    number: number | null;
     name: string;
+    note: string | null;
     status: BatchStatus;
     createdAt: string;
     updatedAt: string;

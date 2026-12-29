@@ -27,7 +27,7 @@ export function useBatchManagement() {
   const [loadErrorKey, setLoadErrorKey] = useState<string | null>(null);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [renamingBatch, setRenamingBatch] = useState<BatchType | null>(null);
+  const [editingBatch, setEditingBatch] = useState<BatchType | null>(null);
   const [closingBatch, setClosingBatch] = useState<BatchType | null>(null);
   const [deletingBatch, setDeletingBatch] = useState<BatchType | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -85,18 +85,18 @@ export function useBatchManagement() {
     };
   }, [isAuthLoading, isAdmin, page, pageSize, requestKey]);
 
-  const handleCreateBatch = async (name: string) => {
+  const handleCreateBatch = async (note: string | null) => {
     if (submitInProgress.current) return;
 
     try {
       submitInProgress.current = true;
       setIsSubmitting(true);
 
-      await batchService.createBatch(name);
+      await batchService.createBatch(note);
 
       toast.success({
         title: 'Mở đợt mới',
-        message: `Đã mở đợt "${name}".`,
+        message: 'Đã mở đợt mới.',
       });
       setShowCreateModal(false);
       setPage(1);
@@ -110,27 +110,27 @@ export function useBatchManagement() {
     }
   };
 
-  const handleRenameBatch = async (name: string) => {
-    if (!renamingBatch || submitInProgress.current) return;
+  const handleEditBatch = async (note: string | null) => {
+    if (!editingBatch || submitInProgress.current) return;
 
     try {
       submitInProgress.current = true;
       setIsSubmitting(true);
 
-      await batchService.updateBatch(renamingBatch.id, {
-        name,
-        status: renamingBatch.status,
+      await batchService.updateBatch(editingBatch.id, {
+        note,
+        status: editingBatch.status,
       });
 
       toast.success({
-        title: 'Đổi tên đợt',
-        message: `Đã đổi tên đợt thành "${name}".`,
+        title: 'Sửa đợt',
+        message: `Đã cập nhật ${editingBatch.name}.`,
       });
-      setRenamingBatch(null);
+      setEditingBatch(null);
       reload();
     } catch (error) {
       // axiosAuth already displays the error.
-      console.error('Lỗi khi đổi tên đợt:', error);
+      console.error('Lỗi khi sửa đợt:', error);
     } finally {
       submitInProgress.current = false;
       setIsSubmitting(false);
@@ -145,7 +145,7 @@ export function useBatchManagement() {
       setIsSubmitting(true);
 
       await batchService.updateBatch(closingBatch.id, {
-        name: closingBatch.name,
+        note: closingBatch.note,
         status: BatchStatus.CLOSED,
       });
 
@@ -200,8 +200,8 @@ export function useBatchManagement() {
     setLoadErrorKey,
     showCreateModal,
     setShowCreateModal,
-    renamingBatch,
-    setRenamingBatch,
+    editingBatch,
+    setEditingBatch,
     closingBatch,
     setClosingBatch,
     deletingBatch,
@@ -212,7 +212,7 @@ export function useBatchManagement() {
     openBatch,
     reload,
     handleCreateBatch,
-    handleRenameBatch,
+    handleEditBatch,
     handleCloseBatch,
     handleDeleteBatch,
   };

@@ -10,7 +10,9 @@ function mapBatch(
 ): BatchType {
   return {
     id: batch.id,
+    number: batch.number,
     name: batch.name,
+    note: batch.note,
     status: batch.status,
     createdAt: batch.createdAt,
     updatedAt: batch.updatedAt,
@@ -50,13 +52,13 @@ export const batchService = {
     return batches;
   },
 
-  createBatch: async (name: string): Promise<void> => {
-    await batchApi.createBatch({ name });
+  createBatch: async (note?: string | null): Promise<void> => {
+    await batchApi.createBatch({ note });
   },
 
   updateBatch: async (
     id: string,
-    payload: { name: string; status: BatchStatus },
+    payload: { note?: string | null; status: BatchStatus },
   ): Promise<void> => {
     await batchApi.updateBatch(id, payload);
   },
