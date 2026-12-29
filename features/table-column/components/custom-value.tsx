@@ -1,6 +1,7 @@
 import { facilityStatusTone } from '@/shared/constants/enum.constant';
 import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { customValueText } from '../custom-values';
+import { mapsUrl } from '../location';
 import type { CustomValue, TableColumn } from '../types/table-column.types';
 
 const optionTones: BadgeTone[] = [
@@ -37,16 +38,22 @@ export function CustomValueView({
   const href =
     column.type === 'URL'
       ? text
-      : column.type === 'EMAIL'
-        ? `mailto:${text}`
-        : column.type === 'PHONE'
-          ? `tel:${text.replace(/[ .-]/g, '')}`
-          : null;
+      : column.type === 'LOCATION'
+        ? mapsUrl(text)
+        : column.type === 'EMAIL'
+          ? `mailto:${text}`
+          : column.type === 'PHONE'
+            ? `tel:${text.replace(/[ .-]/g, '')}`
+            : null;
   if (href)
     return (
       <a
         href={href}
-        target={column.type === 'URL' ? '_blank' : undefined}
+        target={
+          column.type === 'URL' || column.type === 'LOCATION'
+            ? '_blank'
+            : undefined
+        }
         rel="noopener noreferrer"
         className="text-primary hover:underline"
         onClick={(event) => event.stopPropagation()}

@@ -1,4 +1,5 @@
 import { isMultiple, isNumeric } from './column-types';
+import { parseLocation } from './location';
 import type {
   ColumnType,
   CustomValue,
@@ -206,6 +207,14 @@ export function parseCustomDraft(
           values,
           error: `${column.label}: lớn nhất là ${formatVietnameseNumber(column.rules.max)}`,
         };
+      values[column.id] = parsed;
+      continue;
+    }
+
+    if (column.type === 'LOCATION') {
+      const parsed = parseLocation(text);
+      if (!parsed)
+        return { values, error: `${column.label}: tọa độ không hợp lệ` };
       values[column.id] = parsed;
       continue;
     }

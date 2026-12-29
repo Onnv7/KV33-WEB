@@ -79,6 +79,7 @@ export function createMainWorksheet(
         'PHONE',
         'EMAIL',
         'URL',
+        'LOCATION',
         'DATE',
         'TIME',
         'DATETIME',

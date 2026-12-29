@@ -5,6 +5,7 @@ import {
 import { legacyHeaderIndexes, normalizeHeader } from './legacy-columns';
 import * as XLSX from 'xlsx';
 import { isMultiple, isNumeric } from '@/features/table-column/column-types';
+import { parseLocation } from '@/features/table-column/location';
 import {
   editableColumns,
   formatVietnameseNumber,
@@ -171,6 +172,10 @@ export function parseCustomCells(
     ) {
       draft[column.id] = dateText(raw, column.type, date1904);
       display[column.id] = draft[column.id] as string;
+    } else if (column.type === 'LOCATION') {
+      const normalized = parseLocation(text);
+      draft[column.id] = normalized ?? text;
+      display[column.id] = normalized ?? text;
     } else {
       draft[column.id] =
         typeof raw === 'number' && isNumeric(column.type)

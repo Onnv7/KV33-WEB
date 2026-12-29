@@ -11,6 +11,7 @@ import {
   Link,
   ListChecks,
   ListFilter,
+  MapPin,
   Percent,
   Phone,
   SquareCheck,
@@ -28,6 +29,11 @@ export const columnTypeInfo: Record<ColumnType, TypeInfo> = {
   PHONE: { label: 'Điện thoại', hint: '0912 345 678', icon: Phone },
   EMAIL: { label: 'Email', hint: 'ten@coquan.vn', icon: AtSign },
   URL: { label: 'Liên kết', hint: 'https://…, bấm mở được', icon: Link },
+  LOCATION: {
+    label: 'Vị trí (tọa độ)',
+    hint: '10.7769, 106.7009 hoặc link Google Maps',
+    icon: MapPin,
+  },
   INTEGER: { label: 'Số nguyên', hint: 'Số lượng: 12', icon: Hash },
   NUMBER: { label: 'Số thập phân', hint: 'Diện tích: 12,5', icon: Calculator },
   MONEY: { label: 'Số tiền', hint: '2.000.000 đ', icon: Banknote },
@@ -59,7 +65,10 @@ export const columnTypeInfo: Record<ColumnType, TypeInfo> = {
 };
 
 export const columnTypeGroups: { label: string; types: ColumnType[] }[] = [
-  { label: 'Chữ', types: ['TEXT', 'LONG_TEXT', 'PHONE', 'EMAIL', 'URL'] },
+  {
+    label: 'Chữ',
+    types: ['TEXT', 'LONG_TEXT', 'PHONE', 'EMAIL', 'URL', 'LOCATION'],
+  },
   { label: 'Số', types: ['INTEGER', 'NUMBER', 'MONEY', 'PERCENT'] },
   { label: 'Thời gian', types: ['DATE', 'TIME', 'DATETIME'] },
   {

@@ -78,6 +78,7 @@ const customEditors: Partial<Record<ColumnType, Editor>> = {
   PHONE: 'text',
   EMAIL: 'text',
   URL: 'text',
+  LOCATION: 'text',
   INTEGER: 'number',
   NUMBER: 'number',
   MONEY: 'number',

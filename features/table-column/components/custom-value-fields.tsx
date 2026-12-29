@@ -12,6 +12,7 @@ import {
 } from '@/shared/ui/form-classes';
 import { MultiSelect } from '@/shared/ui/multi-select';
 import { optionTone } from './custom-value';
+import { LocationInput } from './location-input';
 import { editableColumns, type CustomDraft } from '../custom-values';
 import type { ColumnType, TableColumn } from '../types/table-column.types';
 
@@ -37,6 +38,7 @@ const placeholders: Partial<Record<ColumnType, string>> = {
   MONEY: 'Đồng, ví dụ 2.000.000',
   PERCENT: '0 đến 100',
   URL: 'https://',
+  LOCATION: '10.7769, 106.7009 hoặc link Google Maps',
 };
 
 function lowerFirst(label: string) {
@@ -259,6 +261,20 @@ export function CustomValueFields({
                 </div>
               </FieldGroupTitleForm>
             </div>
+          );
+        }
+
+        if (column.type === 'LOCATION') {
+          return (
+            <FieldTitleForm key={column.id} {...titled}>
+              <LocationInput
+                id={controlId}
+                disabled={disabled}
+                value={textValue}
+                placeholder={placeholders.LOCATION}
+                onChange={(next) => updateField(column.id, next)}
+              />
+            </FieldTitleForm>
           );
         }
 

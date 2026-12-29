@@ -7,6 +7,7 @@ export type ColumnType =
   | 'PHONE'
   | 'EMAIL'
   | 'URL'
+  | 'LOCATION'
   | 'INTEGER'
   | 'NUMBER'
   | 'MONEY'

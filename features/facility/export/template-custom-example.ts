@@ -32,6 +32,7 @@ export function customColumnExample(column: TableColumn): string | number {
       PHONE: '0901234567',
       EMAIL: 'a@b.vn',
       URL: 'http://a.vn',
+      LOCATION: '10.776900,106.700900',
     };
     value = examples[column.type ?? ''] ?? 'Mẫu';
     if (column.rules.maxLength !== undefined)
