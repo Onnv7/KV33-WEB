@@ -1,3 +1,4 @@
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { wardOptions } from '@/features/facility/wards';
@@ -59,6 +60,17 @@ export function OutreachFormModal({
     ...customDraft(layout.data ?? [], target?.customValues),
     ...draft,
   };
+  const [initial] = useState({ day, officerId, name, facilityId, ward });
+  const baseValues = customDraft(layout.data ?? [], target?.customValues);
+  const guard = useDirtyClose(
+    day !== initial.day ||
+      officerId !== initial.officerId ||
+      name !== initial.name ||
+      facilityId !== initial.facilityId ||
+      ward !== initial.ward ||
+      JSON.stringify(values) !== JSON.stringify(baseValues),
+    onClose,
+  );
   useEffect(() => {
     let active = true;
     inspectionService
@@ -132,199 +144,208 @@ export function OutreachFormModal({
     }
   }
   return (
-    <Modal
-      open
-      title={target ? 'Sửa tuyên truyền' : 'Thêm tuyên truyền'}
-      maxWidth="max-w-4xl"
-      fitContent
-      onClose={() => {
-        if (!busy) onClose();
-      }}
-    >
-      <form onSubmit={submit} className="space-y-4 text-sm">
-        <label className="block">
-          Cán bộ thực hiện{' '}
-          {isAdmin ? (
-            <DropList
-              value={officerId}
-              options={(officers?.data ?? []).map(({ id, fullName }) => ({
-                value: id,
-                label: fullName,
-              }))}
-              onChange={setOfficerId}
-            />
-          ) : (
+    <>
+      <Modal
+        open
+        title={target ? 'Sửa tuyên truyền' : 'Thêm tuyên truyền'}
+        maxWidth="max-w-4xl"
+        fitContent
+        onClose={() => {
+          if (!busy) guard.close();
+        }}
+      >
+        <form onSubmit={submit} className="space-y-4 text-sm">
+          <label className="block">
+            Cán bộ thực hiện{' '}
+            {isAdmin ? (
+              <DropList
+                value={officerId}
+                options={(officers?.data ?? []).map(({ id, fullName }) => ({
+                  value: id,
+                  label: fullName,
+                }))}
+                onChange={setOfficerId}
+              />
+            ) : (
+              <input
+                className={inputClass(false)}
+                readOnly
+                value={`${user?.lastName ?? ''} ${user?.firstName ?? ''}`.trim()}
+              />
+            )}
+          </label>
+          <label className="block">
+            Ngày
             <input
               className={inputClass(false)}
-              readOnly
-              value={`${user?.lastName ?? ''} ${user?.firstName ?? ''}`.trim()}
+              type="date"
+              value={day}
+              max={todayInVietnam()}
+              readOnly={!isAdmin}
+              onChange={(event) => setDay(event.target.value)}
+              required
             />
-          )}
-        </label>
-        <label className="block">
-          Ngày
-          <input
-            className={inputClass(false)}
-            type="date"
-            value={day}
-            max={todayInVietnam()}
-            readOnly={!isAdmin}
-            onChange={(event) => setDay(event.target.value)}
-            required
-          />
-        </label>
-        <div>
-          <label htmlFor="outreach-name">Tên cơ sở / đơn vị</label>
-          <input
-            id="outreach-name"
-            role="combobox"
-            aria-expanded={open && !!name.trim()}
-            aria-controls="outreach-options"
-            aria-autocomplete="list"
-            className={inputClass(false)}
-            value={name}
-            required
-            autoComplete="off"
-            onFocus={() => setOpen(true)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') setOpen(false);
-              if (event.key === 'ArrowDown' && open) {
-                event.preventDefault();
-                document
-                  .querySelector<HTMLButtonElement>('#outreach-options button')
-                  ?.focus();
-              }
-            }}
-            onChange={(event) => {
-              setName(event.target.value);
-              setFacilityId(null);
-              setResults([]);
-              setOpen(true);
-            }}
-          />
-          {open && name.trim() && (
-            <div
-              id="outreach-options"
-              role="listbox"
+          </label>
+          <div>
+            <label htmlFor="outreach-name">Tên cơ sở / đơn vị</label>
+            <input
+              id="outreach-name"
+              role="combobox"
+              aria-expanded={open && !!name.trim()}
+              aria-controls="outreach-options"
+              aria-autocomplete="list"
+              className={inputClass(false)}
+              value={name}
+              required
+              autoComplete="off"
+              onFocus={() => setOpen(true)}
               onKeyDown={(event) => {
-                const options = Array.from(
-                  event.currentTarget.querySelectorAll<HTMLButtonElement>(
-                    'button',
-                  ),
-                );
-                const index = options.indexOf(
-                  document.activeElement as HTMLButtonElement,
-                );
-                if (event.key === 'Escape') {
-                  document.getElementById('outreach-name')?.focus();
-                  setOpen(false);
-                } else if (
-                  event.key === 'ArrowDown' ||
-                  event.key === 'ArrowUp'
-                ) {
+                if (event.key === 'Escape') setOpen(false);
+                if (event.key === 'ArrowDown' && open) {
                   event.preventDefault();
-                  options[
-                    (index +
-                      (event.key === 'ArrowDown' ? 1 : -1) +
-                      options.length) %
-                      options.length
-                  ]?.focus();
+                  document
+                    .querySelector<HTMLButtonElement>(
+                      '#outreach-options button',
+                    )
+                    ?.focus();
                 }
               }}
-              className="border-border bg-card rounded-lg border p-2"
-            >
-              <button
-                role="option"
-                aria-selected={false}
-                type="button"
-                className="block w-full p-2 text-left"
-                onClick={() => {
-                  setFacilityId(null);
-                  setOpen(false);
+              onChange={(event) => {
+                setName(event.target.value);
+                setFacilityId(null);
+                setResults([]);
+                setOpen(true);
+              }}
+            />
+            {open && name.trim() && (
+              <div
+                id="outreach-options"
+                role="listbox"
+                onKeyDown={(event) => {
+                  const options = Array.from(
+                    event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                      'button',
+                    ),
+                  );
+                  const index = options.indexOf(
+                    document.activeElement as HTMLButtonElement,
+                  );
+                  if (event.key === 'Escape') {
+                    document.getElementById('outreach-name')?.focus();
+                    setOpen(false);
+                  } else if (
+                    event.key === 'ArrowDown' ||
+                    event.key === 'ArrowUp'
+                  ) {
+                    event.preventDefault();
+                    options[
+                      (index +
+                        (event.key === 'ArrowDown' ? 1 : -1) +
+                        options.length) %
+                        options.length
+                    ]?.focus();
+                  }
                 }}
+                className="border-border bg-card rounded-lg border p-2"
               >
-                Dùng tên nhập tay: {name}
-              </button>
-              {results.map((facility) => (
                 <button
-                  key={facility.id}
                   role="option"
-                  aria-selected={facilityId === facility.id}
+                  aria-selected={false}
                   type="button"
-                  className="hover:bg-muted block w-full p-2 text-left"
+                  className="block w-full p-2 text-left"
                   onClick={() => {
-                    setFacilityId(facility.id);
-                    setName(facility.name);
-                    setWard(facility.ward ?? '');
-                    if (
-                      address &&
-                      !addressEdited.current &&
-                      !target?.customValues?.[address.id]
-                    )
-                      setDraft((current) => ({
-                        ...current,
-                        [address.id]: formatFacilityAddress(facility),
-                      }));
+                    setFacilityId(null);
                     setOpen(false);
                   }}
                 >
-                  <strong>{facility.name}</strong>
-                  <span className="text-muted-foreground block">
-                    {formatFacilityAddress(facility)}
-                  </span>
+                  Dùng tên nhập tay: {name}
                 </button>
-              ))}
-            </div>
+                {results.map((facility) => (
+                  <button
+                    key={facility.id}
+                    role="option"
+                    aria-selected={facilityId === facility.id}
+                    type="button"
+                    className="hover:bg-muted block w-full p-2 text-left"
+                    onClick={() => {
+                      setFacilityId(facility.id);
+                      setName(facility.name);
+                      setWard(facility.ward ?? '');
+                      if (
+                        address &&
+                        !addressEdited.current &&
+                        !target?.customValues?.[address.id]
+                      )
+                        setDraft((current) => ({
+                          ...current,
+                          [address.id]: formatFacilityAddress(facility),
+                        }));
+                      setOpen(false);
+                    }}
+                  >
+                    <strong>{facility.name}</strong>
+                    <span className="text-muted-foreground block">
+                      {formatFacilityAddress(facility)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {facilityId && (
+              <button
+                type="button"
+                className={secondaryButton}
+                onClick={() => setFacilityId(null)}
+              >
+                Bỏ liên kết
+              </button>
+            )}
+          </div>
+          <label className="block">
+            Phường
+            <DropList
+              value={ward}
+              options={[{ value: '', label: 'Không chọn' }, ...wardOptions]}
+              onChange={setWard}
+            />
+          </label>
+          {layout.data && (
+            <CustomValueGroups
+              table="outreach"
+              columns={layout.data}
+              draft={values}
+              onChange={(next) => {
+                if (address && next[address.id] !== values[address.id])
+                  addressEdited.current = true;
+                setDraft(next);
+              }}
+              disabled={busy || disabled}
+            />
           )}
-          {facilityId && (
+          {(layout.error || error) && (
+            <p role="alert" className="text-destructive">
+              {error || 'Không tải được các cột tuyên truyền.'}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
             <button
               type="button"
               className={secondaryButton}
-              onClick={() => setFacilityId(null)}
+              onClick={guard.close}
             >
-              Bỏ liên kết
+              Hủy
             </button>
-          )}
-        </div>
-        <label className="block">
-          Phường
-          <DropList
-            value={ward}
-            options={[{ value: '', label: 'Không chọn' }, ...wardOptions]}
-            onChange={setWard}
-          />
-        </label>
-        {layout.data && (
-          <CustomValueGroups
-            table="outreach"
-            columns={layout.data}
-            draft={values}
-            onChange={(next) => {
-              if (address && next[address.id] !== values[address.id])
-                addressEdited.current = true;
-              setDraft(next);
-            }}
-            disabled={busy || disabled}
-          />
-        )}
-        {(layout.error || error) && (
-          <p role="alert" className="text-destructive">
-            {error || 'Không tải được các cột tuyên truyền.'}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <button type="button" className={secondaryButton} onClick={onClose}>
-            Hủy
-          </button>
-          <button
-            type="submit"
-            className={primaryButton}
-            disabled={busy || disabled || !layout.data || !!layout.error}
-          >
-            {busy ? 'Đang lưu…' : 'Lưu'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+            <button
+              type="submit"
+              className={primaryButton}
+              disabled={busy || disabled || !layout.data || !!layout.error}
+            >
+              {busy ? 'Đang lưu…' : 'Lưu'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+      {guard.confirmation}
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Upload } from 'lucide-react';
 import { Modal } from '@/shared/ui/modal';
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import { type PreviewRow } from '@/features/inspection/schedule-import';
 
 import { useScheduleImport } from '../hooks/use-schedule-import';
@@ -60,81 +61,85 @@ function ImportDialog({
     onSaved,
     onClose,
   });
+  const guard = useDirtyClose(Boolean(filename), close);
   return (
-    <Modal
-      open
-      title="Nhập Excel"
-      maxWidth="max-w-5xl"
-      fitContent
-      showCloseButton={!saving}
-      onClose={close}
-    >
-      <div className="space-y-4 text-sm">
-        <p className="text-muted-foreground">
-          Chọn tệp .xlsx tối đa 5 MB, không quá 500 dòng có ngày kiểm tra. Dòng
-          trống ngày sẽ được bỏ qua.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            className={button}
-            disabled={downloading || saving}
-            onClick={download}
-          >
-            {downloading ? 'Đang tải…' : 'Tải file mẫu'}
-          </button>
-          <label className={button + ' cursor-pointer'}>
-            Chọn tệp
-            <input
-              type="file"
-              accept=".xlsx"
-              className="sr-only"
-              disabled={saving}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (file) void check(file);
-              }}
-            />
-          </label>
-          {filename && (
-            <span className="max-w-xs truncate" title={filename}>
-              {filename}
-            </span>
-          )}
-          {checking && <span role="status">Đang kiểm tra tệp…</span>}
-        </div>
-        {templateError && (
-          <p className="text-destructive" role="alert">
-            {templateError}
+    <>
+      <Modal
+        open
+        title="Nhập Excel"
+        maxWidth="max-w-5xl"
+        fitContent
+        showCloseButton={!saving}
+        onClose={guard.close}
+      >
+        <div className="space-y-4 text-sm">
+          <p className="text-muted-foreground">
+            Chọn tệp .xlsx tối đa 5 MB, không quá 500 dòng có ngày kiểm tra.
+            Dòng trống ngày sẽ được bỏ qua.
           </p>
-        )}
-        {message && (
-          <p className="text-destructive" role="alert">
-            {message}
-          </p>
-        )}
-        {preview && (
-          <>
-            <p className="font-medium">
-              {entries.length} hợp lệ · {preview.rows.length - entries.length}{' '}
-              lỗi · {preview.skipped} bỏ qua
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              className={button}
+              disabled={downloading || saving}
+              onClick={download}
+            >
+              {downloading ? 'Đang tải…' : 'Tải file mẫu'}
+            </button>
+            <label className={button + ' cursor-pointer'}>
+              Chọn tệp
+              <input
+                type="file"
+                accept=".xlsx"
+                className="sr-only"
+                disabled={saving}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) void check(file);
+                }}
+              />
+            </label>
+            {filename && (
+              <span className="max-w-xs truncate" title={filename}>
+                {filename}
+              </span>
+            )}
+            {checking && <span role="status">Đang kiểm tra tệp…</span>}
+          </div>
+          {templateError && (
+            <p className="text-destructive" role="alert">
+              {templateError}
             </p>
-            <PreviewTable rows={preview.rows} />
-            <div className="flex justify-end">
-              <button
-                className="bg-primary text-primary-foreground rounded-lg px-4 py-2 font-medium disabled:opacity-50"
-                disabled={saving || !entries.length}
-                onClick={save}
-              >
-                {saving
-                  ? 'Đang nhập…'
-                  : 'Nhập ' + entries.length + ' lịch hợp lệ'}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </Modal>
+          )}
+          {message && (
+            <p className="text-destructive" role="alert">
+              {message}
+            </p>
+          )}
+          {preview && (
+            <>
+              <p className="font-medium">
+                {entries.length} hợp lệ · {preview.rows.length - entries.length}{' '}
+                lỗi · {preview.skipped} bỏ qua
+              </p>
+              <PreviewTable rows={preview.rows} />
+              <div className="flex justify-end">
+                <button
+                  className="bg-primary text-primary-foreground rounded-lg px-4 py-2 font-medium disabled:opacity-50"
+                  disabled={saving || !entries.length}
+                  onClick={save}
+                >
+                  {saving
+                    ? 'Đang nhập…'
+                    : 'Nhập ' + entries.length + ' lịch hợp lệ'}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </Modal>
+      {guard.confirmation}
+    </>
   );
 }
 

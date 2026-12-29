@@ -1,3 +1,4 @@
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import { FacilityRoleValues } from '@/features/facility/components/facility-role-values';
 import { useState, type FormEvent } from 'react';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
@@ -64,8 +65,19 @@ export function PenaltyFormModal({
     ),
     ...customEdits,
   };
+  const guard = useDirtyClose(
+    selected !== target ||
+      JSON.stringify(customValuesDraft) !==
+        JSON.stringify(
+          customDraft(
+            layout.data ?? [],
+            selected?.customValues ?? selected?.penalty?.customValues,
+          ),
+        ),
+    onClose,
+  );
   const close = () => {
-    if (!busy) onClose();
+    if (!busy) guard.close();
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -84,104 +96,107 @@ export function PenaltyFormModal({
     );
   };
   return (
-    <Modal
-      open
-      title={target?.penalty ? 'Sửa xử phạt' : 'Thêm xử phạt'}
-      maxWidth="max-w-4xl"
-      fitContent
-      onClose={close}
-    >
-      {!selected ? (
-        <InspectionPicker
-          onSelect={(row) => {
-            setSelected({
-              inspectionId: row.id,
-              facilityName: row.facility.name,
-              address: row.facility.address,
-              facilityValues: row.facilityValues,
-              officerName: row.officerName,
-              inspectionReportedOn: row.reportedOn,
-              penalty: row.penalty,
-              customValues: row.penalty?.customValues,
-            });
-            setCustomEdits({});
-          }}
-        />
-      ) : (
-        <form noValidate onSubmit={submit} className="space-y-4 text-sm">
-          <div className="bg-muted rounded-lg p-3">
-            <p className="font-semibold">{selected.facilityName}</p>
-            <p className="text-muted-foreground">
-              {reportText(selected.address)}
-            </p>
-            <FacilityRoleValues values={selected.facilityValues} />
-            <p className="text-muted-foreground">
-              {reportText(selected.officerName)} · Ngày báo cáo kiểm tra:{' '}
-              {reportDate(selected.inspectionReportedOn)}
-            </p>
-          </div>
-          {layout.loading ? (
-            <p role="status">
-              Đang tải các cột xử phạt. Vui lòng chờ trước khi lưu.
-            </p>
-          ) : layout.error || !layout.data ? (
-            <p className="text-destructive flex items-center gap-2 text-sm">
-              Không tải được các cột xử phạt. Vui lòng thử lại trước khi lưu.
+    <>
+      <Modal
+        open
+        title={target?.penalty ? 'Sửa xử phạt' : 'Thêm xử phạt'}
+        maxWidth="max-w-4xl"
+        fitContent
+        onClose={close}
+      >
+        {!selected ? (
+          <InspectionPicker
+            onSelect={(row) => {
+              setSelected({
+                inspectionId: row.id,
+                facilityName: row.facility.name,
+                address: row.facility.address,
+                facilityValues: row.facilityValues,
+                officerName: row.officerName,
+                inspectionReportedOn: row.reportedOn,
+                penalty: row.penalty,
+                customValues: row.penalty?.customValues,
+              });
+              setCustomEdits({});
+            }}
+          />
+        ) : (
+          <form noValidate onSubmit={submit} className="space-y-4 text-sm">
+            <div className="bg-muted rounded-lg p-3">
+              <p className="font-semibold">{selected.facilityName}</p>
+              <p className="text-muted-foreground">
+                {reportText(selected.address)}
+              </p>
+              <FacilityRoleValues values={selected.facilityValues} />
+              <p className="text-muted-foreground">
+                {reportText(selected.officerName)} · Ngày báo cáo kiểm tra:{' '}
+                {reportDate(selected.inspectionReportedOn)}
+              </p>
+            </div>
+            {layout.loading ? (
+              <p role="status">
+                Đang tải các cột xử phạt. Vui lòng chờ trước khi lưu.
+              </p>
+            ) : layout.error || !layout.data ? (
+              <p className="text-destructive flex items-center gap-2 text-sm">
+                Không tải được các cột xử phạt. Vui lòng thử lại trước khi lưu.
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={layout.retry}
+                >
+                  Thử lại
+                </button>
+              </p>
+            ) : customColumns.length === 0 ? (
+              <p className="text-muted-foreground">Chưa có cột nào để nhập.</p>
+            ) : (
+              <CustomValueGroups
+                table="penalty"
+                columns={layout.data}
+                draft={customValuesDraft}
+                onChange={setCustomEdits}
+                disabled={busy || disabled}
+              />
+            )}
+            {disabled && (
+              <p role="alert" className="text-destructive">
+                Đã hết giờ nhập báo cáo hoặc báo cáo đã khóa.
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="text-destructive">
+                {error}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
               <button
                 type="button"
-                className="underline"
-                onClick={layout.retry}
+                className={secondaryButton}
+                onClick={close}
+                disabled={busy}
               >
-                Thử lại
+                Hủy
               </button>
-            </p>
-          ) : customColumns.length === 0 ? (
-            <p className="text-muted-foreground">Chưa có cột nào để nhập.</p>
-          ) : (
-            <CustomValueGroups
-              table="penalty"
-              columns={layout.data}
-              draft={customValuesDraft}
-              onChange={setCustomEdits}
-              disabled={busy || disabled}
-            />
-          )}
-          {disabled && (
-            <p role="alert" className="text-destructive">
-              Đã hết giờ nhập báo cáo hoặc báo cáo đã khóa.
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="text-destructive">
-              {error}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              className={secondaryButton}
-              onClick={close}
-              disabled={busy}
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              className={primaryButton}
-              disabled={
-                busy ||
-                disabled ||
-                layout.loading ||
-                !layout.data ||
-                Boolean(layout.error)
-              }
-            >
-              {busy ? 'Đang lưu…' : 'Lưu xử phạt'}
-            </button>
-          </div>
-        </form>
-      )}
-    </Modal>
+              <button
+                type="submit"
+                className={primaryButton}
+                disabled={
+                  busy ||
+                  disabled ||
+                  layout.loading ||
+                  !layout.data ||
+                  Boolean(layout.error)
+                }
+              >
+                {busy ? 'Đang lưu…' : 'Lưu xử phạt'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+      {guard.confirmation}
+    </>
   );
 }
 

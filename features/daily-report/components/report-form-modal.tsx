@@ -3,6 +3,7 @@ import {
   facilityStatusColumn,
 } from '@/features/facility/facility-column-rules';
 import { useState, type FormEvent } from 'react';
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import { ChevronDown, Plus } from 'lucide-react';
 import { CustomValueGroups } from '@/features/table-column/components/custom-value-sections';
 import {
@@ -67,6 +68,15 @@ export function ReportFormModal({
     note: report?.note ?? '',
   });
   const [statusEdit, setStatusEdit] = useState<string>();
+  const [initialFields] = useState(fields);
+  const guard = useDirtyClose(
+    !disabled &&
+      (JSON.stringify(fields) !== JSON.stringify(initialFields) ||
+        statusEdit !== undefined ||
+        Object.keys(reportCustomEdits).length > 0 ||
+        Object.keys(penaltyCustomEdits).length > 0),
+    onClose,
+  );
   const statusColumn = facilityStatusColumn(facilityLayout.data ?? []);
   const firstStatus = statusColumn?.options.find((option) => !option.hidden);
   const statusOptions =
@@ -200,240 +210,246 @@ export function ReportFormModal({
   }
 
   const close = () => {
-    if (!busy) onClose();
+    if (!busy) guard.close();
   };
   if (confirmation && !disabled) {
     const postponingReport = confirmation.kind === 'postpone';
     return (
-      <ConfirmModal
-        open
-        title={
-          postponingReport ? 'Xác nhận dời lịch' : 'Xác nhận trạng thái cơ sở'
-        }
-        confirmLabel={postponingReport ? 'Đánh dấu dời lịch' : 'Lưu báo cáo'}
-        loadingLabel="Đang lưu…"
-        isLoading={busy}
-        onClose={() => setConfirmation(null)}
-        onConfirm={() => {
-          if (confirmation.kind === 'postpone') {
-            void run(
-              () => reportService.setPostponed(row.id, true),
-              'Đã đánh dấu dời lịch',
-            );
-          } else save(confirmation.fields);
-        }}
-      >
-        {confirmation.kind === 'postpone' ? (
-          <>
-            Đánh dấu lịch kiểm tra của <strong>{row.facility.name}</strong> là
-            đã dời?
-          </>
-        ) : (
-          <>
-            Lưu báo cáo của <strong>{row.facility.name}</strong> với trạng thái
-            “{confirmation.statusLabel}”?
-          </>
-        )}
-      </ConfirmModal>
+      <>
+        <ConfirmModal
+          open
+          title={
+            postponingReport ? 'Xác nhận dời lịch' : 'Xác nhận trạng thái cơ sở'
+          }
+          confirmLabel={postponingReport ? 'Đánh dấu dời lịch' : 'Lưu báo cáo'}
+          loadingLabel="Đang lưu…"
+          isLoading={busy}
+          onClose={() => setConfirmation(null)}
+          onConfirm={() => {
+            if (confirmation.kind === 'postpone') {
+              void run(
+                () => reportService.setPostponed(row.id, true),
+                'Đã đánh dấu dời lịch',
+              );
+            } else save(confirmation.fields);
+          }}
+        >
+          {confirmation.kind === 'postpone' ? (
+            <>
+              Đánh dấu lịch kiểm tra của <strong>{row.facility.name}</strong> là
+              đã dời?
+            </>
+          ) : (
+            <>
+              Lưu báo cáo của <strong>{row.facility.name}</strong> với trạng
+              thái “{confirmation.statusLabel}”?
+            </>
+          )}
+        </ConfirmModal>
+        {guard.confirmation}
+      </>
     );
   }
 
   return (
-    <Modal
-      open
-      title={report ? 'Sửa báo cáo' : 'Báo cáo kiểm tra'}
-      maxWidth="max-w-xl"
-      fitContent
-      onClose={close}
-    >
-      <form noValidate onSubmit={submit} className="space-y-4 text-sm">
-        <div className="bg-muted rounded-lg p-3">
-          <p className="font-semibold">{row.facility.name}</p>
-          <p className="text-muted-foreground">
-            {reportText(row.facility.address)}
-          </p>
-          <p className="text-muted-foreground">
-            Ngày đăng ký kiểm tra: {reportDate(row.scheduledOn)} ·{' '}
-            {reportText(row.officerName)}
-          </p>
-        </div>
-        <fieldset disabled={busy || disabled} className="space-y-4">
-          {!report && !row.postponed && (
-            <div className="flex flex-wrap gap-4">
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="report-outcome"
-                  checked={!postponing}
-                  onChange={() => setPostponing(false)}
-                  className={choiceClass}
-                />
-                Đã kiểm tra
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="report-outcome"
-                  checked={postponing}
-                  onChange={() => setPostponing(true)}
-                  className={choiceClass}
-                />
-                Đã dời lịch
-              </label>
-            </div>
-          )}
-          {!postponing && (
-            <>
-              <ReportFormFields
-                fields={{ ...fields, insuranceRequired }}
-                update={update}
-                inAppendix7={inAppendix7}
-                showInsurance={Boolean(insuranceColumn)}
-                status={
-                  statusColumn && {
-                    label: statusColumn.label,
-                    required: statusColumn.required,
-                    options: statusOptions,
-                    value: statusValue,
-                    onChange: setStatusEdit,
-                  }
-                }
-              />
-              {reportLayout.loading ? (
-                <p role="status">
-                  Đang tải các cột báo cáo. Vui lòng chờ trước khi lưu.
-                </p>
-              ) : reportLayout.error || !reportLayout.data ? (
-                <p className="text-destructive flex items-center gap-2 text-sm">
-                  Không tải được các cột báo cáo. Vui lòng thử lại trước khi
-                  lưu.
-                  <button
-                    type="button"
-                    className="underline"
-                    onClick={reportLayout.retry}
-                  >
-                    Thử lại
-                  </button>
-                </p>
-              ) : (
-                reportLayout.data &&
-                reportCustomColumns.length > 0 && (
-                  <CustomValueGroups
-                    table="report"
-                    columns={reportColumns}
-                    draft={reportCustomDraft}
-                    onChange={setReportCustomEdits}
-                    disabled={busy || disabled}
+    <>
+      <Modal
+        open
+        title={report ? 'Sửa báo cáo' : 'Báo cáo kiểm tra'}
+        maxWidth="max-w-xl"
+        fitContent
+        onClose={close}
+      >
+        <form noValidate onSubmit={submit} className="space-y-4 text-sm">
+          <div className="bg-muted rounded-lg p-3">
+            <p className="font-semibold">{row.facility.name}</p>
+            <p className="text-muted-foreground">
+              {reportText(row.facility.address)}
+            </p>
+            <p className="text-muted-foreground">
+              Ngày đăng ký kiểm tra: {reportDate(row.scheduledOn)} ·{' '}
+              {reportText(row.officerName)}
+            </p>
+          </div>
+          <fieldset disabled={busy || disabled} className="space-y-4">
+            {!report && !row.postponed && (
+              <div className="flex flex-wrap gap-4">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="report-outcome"
+                    checked={!postponing}
+                    onChange={() => setPostponing(false)}
+                    className={choiceClass}
                   />
-                )
-              )}
-              {insuranceColumn &&
-                fields.insuranceRequired &&
-                reportCustomDraft[insuranceColumn.id] !== 'true' && (
-                  <p role="alert" className="text-amber-700">
-                    Cơ sở thuộc diện mua bảo hiểm nhưng chưa mua bảo hiểm.
+                  Đã kiểm tra
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="report-outcome"
+                    checked={postponing}
+                    onChange={() => setPostponing(true)}
+                    className={choiceClass}
+                  />
+                  Đã dời lịch
+                </label>
+              </div>
+            )}
+            {!postponing && (
+              <>
+                <ReportFormFields
+                  fields={{ ...fields, insuranceRequired }}
+                  update={update}
+                  inAppendix7={inAppendix7}
+                  showInsurance={Boolean(insuranceColumn)}
+                  status={
+                    statusColumn && {
+                      label: statusColumn.label,
+                      required: statusColumn.required,
+                      options: statusOptions,
+                      value: statusValue,
+                      onChange: setStatusEdit,
+                    }
+                  }
+                />
+                {reportLayout.loading ? (
+                  <p role="status">
+                    Đang tải các cột báo cáo. Vui lòng chờ trước khi lưu.
                   </p>
-                )}
-              <button
-                type="button"
-                className={secondaryButton}
-                aria-expanded={penaltyExpanded}
-                onClick={() => setPenaltyExpanded(true)}
-              >
-                {penaltyExpanded ? (
-                  <ChevronDown size={16} aria-hidden />
-                ) : (
-                  <Plus size={16} aria-hidden />
-                )}{' '}
-                Xử phạt
-              </button>
-              {penaltyExpanded && (
-                <div className="border-border space-y-4 rounded-lg border p-3">
-                  {penaltyLayout.loading ? (
-                    <p role="status">
-                      Đang tải các cột xử phạt. Vui lòng chờ trước khi lưu.
-                    </p>
-                  ) : penaltyLayout.error || !penaltyLayout.data ? (
-                    <p role="alert" className="text-destructive">
-                      Không tải được các cột xử phạt. Vui lòng thử lại trước khi
-                      lưu.{' '}
-                      <button
-                        type="button"
-                        className="underline"
-                        onClick={penaltyLayout.retry}
-                      >
-                        Thử lại
-                      </button>
-                    </p>
-                  ) : penaltyCustomColumns.length === 0 ? (
-                    <p className="text-muted-foreground">
-                      Chưa có cột nào để nhập.
-                    </p>
-                  ) : (
-                    <CustomValueGroups
-                      table="penalty"
-                      columns={penaltyLayout.data}
-                      draft={penaltyCustomDraft}
-                      onChange={setPenaltyCustomEdits}
-                      disabled={
-                        busy ||
-                        disabled ||
-                        Boolean(report?.penalty && !report.canPenalize)
-                      }
-                    />
-                  )}
-                  {!report?.penalty && (
+                ) : reportLayout.error || !reportLayout.data ? (
+                  <p className="text-destructive flex items-center gap-2 text-sm">
+                    Không tải được các cột báo cáo. Vui lòng thử lại trước khi
+                    lưu.
                     <button
                       type="button"
-                      className={secondaryButton}
-                      onClick={() => setPenaltyExpanded(false)}
+                      className="underline"
+                      onClick={reportLayout.retry}
                     >
-                      Bỏ xử phạt
+                      Thử lại
                     </button>
+                  </p>
+                ) : (
+                  reportLayout.data &&
+                  reportCustomColumns.length > 0 && (
+                    <CustomValueGroups
+                      table="report"
+                      columns={reportColumns}
+                      draft={reportCustomDraft}
+                      onChange={setReportCustomEdits}
+                      disabled={busy || disabled}
+                    />
+                  )
+                )}
+                {insuranceColumn &&
+                  fields.insuranceRequired &&
+                  reportCustomDraft[insuranceColumn.id] !== 'true' && (
+                    <p role="alert" className="text-amber-700">
+                      Cơ sở thuộc diện mua bảo hiểm nhưng chưa mua bảo hiểm.
+                    </p>
                   )}
-                </div>
-              )}
-            </>
+                <button
+                  type="button"
+                  className={secondaryButton}
+                  aria-expanded={penaltyExpanded}
+                  onClick={() => setPenaltyExpanded(true)}
+                >
+                  {penaltyExpanded ? (
+                    <ChevronDown size={16} aria-hidden />
+                  ) : (
+                    <Plus size={16} aria-hidden />
+                  )}{' '}
+                  Xử phạt
+                </button>
+                {penaltyExpanded && (
+                  <div className="border-border space-y-4 rounded-lg border p-3">
+                    {penaltyLayout.loading ? (
+                      <p role="status">
+                        Đang tải các cột xử phạt. Vui lòng chờ trước khi lưu.
+                      </p>
+                    ) : penaltyLayout.error || !penaltyLayout.data ? (
+                      <p role="alert" className="text-destructive">
+                        Không tải được các cột xử phạt. Vui lòng thử lại trước
+                        khi lưu.{' '}
+                        <button
+                          type="button"
+                          className="underline"
+                          onClick={penaltyLayout.retry}
+                        >
+                          Thử lại
+                        </button>
+                      </p>
+                    ) : penaltyCustomColumns.length === 0 ? (
+                      <p className="text-muted-foreground">
+                        Chưa có cột nào để nhập.
+                      </p>
+                    ) : (
+                      <CustomValueGroups
+                        table="penalty"
+                        columns={penaltyLayout.data}
+                        draft={penaltyCustomDraft}
+                        onChange={setPenaltyCustomEdits}
+                        disabled={
+                          busy ||
+                          disabled ||
+                          Boolean(report?.penalty && !report.canPenalize)
+                        }
+                      />
+                    )}
+                    {!report?.penalty && (
+                      <button
+                        type="button"
+                        className={secondaryButton}
+                        onClick={() => setPenaltyExpanded(false)}
+                      >
+                        Bỏ xử phạt
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </fieldset>
+          {disabled && (
+            <p role="alert" className="text-destructive">
+              Đã hết giờ nhập báo cáo hoặc báo cáo đã khóa.
+            </p>
           )}
-        </fieldset>
-        {disabled && (
-          <p role="alert" className="text-destructive">
-            Đã hết giờ nhập báo cáo hoặc báo cáo đã khóa.
-          </p>
-        )}
-        {!disabled && error && (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={close}
-            disabled={busy}
-            className={secondaryButton}
-          >
-            Hủy
-          </button>
-          <button
-            type="submit"
-            disabled={
-              busy ||
-              disabled ||
-              layoutLoading ||
-              reportLayoutUnavailable ||
-              penaltyLayoutUnavailable
-            }
-            className={primaryButton}
-          >
-            {busy
-              ? 'Đang lưu…'
-              : postponing
-                ? 'Xác nhận dời lịch'
-                : 'Lưu báo cáo'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+          {!disabled && error && (
+            <p role="alert" className="text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={close}
+              disabled={busy}
+              className={secondaryButton}
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={
+                busy ||
+                disabled ||
+                layoutLoading ||
+                reportLayoutUnavailable ||
+                penaltyLayoutUnavailable
+              }
+              className={primaryButton}
+            >
+              {busy
+                ? 'Đang lưu…'
+                : postponing
+                  ? 'Xác nhận dời lịch'
+                  : 'Lưu báo cáo'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+      {guard.confirmation}
+    </>
   );
 }

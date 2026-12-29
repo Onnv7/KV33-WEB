@@ -1,4 +1,5 @@
 'use client';
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 
 import { useState, type FormEvent } from 'react';
 import { Modal } from '@/shared/ui/modal';
@@ -18,6 +19,7 @@ export function ColumnGroupNameModal({
 }) {
   const [name, setName] = useState(group?.name ?? '');
   const [error, setError] = useState('');
+  const guard = useDirtyClose(name !== (group?.name ?? ''), onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,51 +33,54 @@ export function ColumnGroupNameModal({
   }
 
   return (
-    <Modal
-      open
-      fitContent
-      title={group ? 'Đổi tên nhóm' : 'Thêm nhóm'}
-      maxWidth="max-w-md"
-      onClose={onClose}
-    >
-      <form noValidate onSubmit={handleSubmit} className="space-y-4">
-        <TextInput
-          id="column-group-name"
-          variant="compact"
-          label="Tên nhóm"
-          required
-          autoFocus
-          maxLength={100}
-          disabled={busy}
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value);
-            setError('');
-          }}
-        />
-        {error && (
-          <p role="alert" className="text-destructive text-sm">
-            {error}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            className="border-border hover:bg-muted rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-50"
+    <>
+      <Modal
+        open
+        fitContent
+        title={group ? 'Đổi tên nhóm' : 'Thêm nhóm'}
+        maxWidth="max-w-md"
+        onClose={guard.close}
+      >
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
+          <TextInput
+            id="column-group-name"
+            variant="compact"
+            label="Tên nhóm"
+            required
+            autoFocus
+            maxLength={100}
             disabled={busy}
-            onClick={onClose}
-          >
-            Hủy
-          </button>
-          <button
-            type="submit"
-            className="bg-primary rounded-lg px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-            disabled={busy}
-          >
-            {busy ? 'Đang lưu…' : 'Lưu'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              setError('');
+            }}
+          />
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              className="border-border hover:bg-muted rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-50"
+              disabled={busy}
+              onClick={guard.close}
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              className="bg-primary rounded-lg px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+              disabled={busy}
+            >
+              {busy ? 'Đang lưu…' : 'Lưu'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+      {guard.confirmation}
+    </>
   );
 }

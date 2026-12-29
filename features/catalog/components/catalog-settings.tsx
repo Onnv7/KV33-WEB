@@ -1,5 +1,6 @@
 'use client';
 
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import { RowAction } from '@/shared/ui/row-action';
 import { Eye, EyeOff, Pencil, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
@@ -59,6 +60,11 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
   function close() {
     if (!submitting.current) setAction(null);
   }
+
+  const guard = useDirtyClose(
+    action?.kind === 'edit' && name !== (action.item?.name ?? ''),
+    close,
+  );
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -190,7 +196,7 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
           fitContent
           title={action.item ? 'Đổi tên mục' : 'Thêm mục'}
           maxWidth="max-w-md"
-          onClose={close}
+          onClose={guard.close}
         >
           <form noValidate onSubmit={submit} className="space-y-4">
             <TextInput
@@ -216,7 +222,7 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
                 type="button"
                 className={secondaryButton}
                 disabled={busy}
-                onClick={close}
+                onClick={guard.close}
               >
                 Hủy
               </button>
@@ -227,6 +233,7 @@ export default function CatalogSettings({ catalog }: { catalog: Catalog }) {
           </form>
         </Modal>
       )}
+      {guard.confirmation}
       {action?.kind === 'delete' && (
         <ConfirmModal
           open

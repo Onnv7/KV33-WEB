@@ -1,4 +1,5 @@
 'use client';
+import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import { useState, type FormEvent } from 'react';
 import { Modal } from '@/shared/ui/modal';
 import TextInput from '@/shared/ui/text-input';
@@ -31,6 +32,16 @@ export function AccountFormModal({
   );
   const [role, setRole] = useState<Role | null>(account?.role ?? null);
   const [error, setError] = useState('');
+  const guard = useDirtyClose(
+    username !== (account?.username ?? '') ||
+      firstName !== (account?.firstName ?? '') ||
+      lastName !== (account?.lastName ?? '') ||
+      email !== (account?.email ?? '') ||
+      phoneNumber !== (account?.phoneNumber ?? '') ||
+      birthDate !== (account?.birthDate?.slice(0, 10) ?? '') ||
+      role !== (account?.role ?? null),
+    onClose,
+  );
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
@@ -74,111 +85,114 @@ export function AccountFormModal({
     });
   };
   return (
-    <Modal
-      open
-      onClose={() => {
-        if (!busy) onClose();
-      }}
-      title={account ? 'Sửa tài khoản' : 'Thêm tài khoản'}
-      maxWidth="max-w-2xl"
-      showCloseButton={!busy}
-      fitContent
-    >
-      <form onSubmit={submit} noValidate className="space-y-4">
-        <TextInput
-          id="account-username"
-          variant="compact"
-          label="Tên đăng nhập"
-          required
-          disabled={!!account || busy}
-          value={username}
-          maxLength={50}
-          onChange={(e) => setUsername(e.target.value)}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
+    <>
+      <Modal
+        open
+        onClose={() => {
+          if (!busy) guard.close();
+        }}
+        title={account ? 'Sửa tài khoản' : 'Thêm tài khoản'}
+        maxWidth="max-w-2xl"
+        showCloseButton={!busy}
+        fitContent
+      >
+        <form onSubmit={submit} noValidate className="space-y-4">
           <TextInput
-            id="account-last-name"
+            id="account-username"
             variant="compact"
-            label="Họ"
+            label="Tên đăng nhập"
             required
+            disabled={!!account || busy}
+            value={username}
             maxLength={50}
-            disabled={busy}
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
+            onChange={(e) => setUsername(e.target.value)}
           />
-          <TextInput
-            id="account-first-name"
-            variant="compact"
-            label="Tên"
-            required
-            maxLength={50}
-            disabled={busy}
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-          />
-          <TextInput
-            id="account-email"
-            variant="compact"
-            label="Email"
-            type="email"
-            disabled={busy}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <TextInput
-            id="account-phone"
-            variant="compact"
-            label="Số điện thoại"
-            disabled={busy}
-            value={phoneNumber}
-            onChange={(e) => setPhoneNumber(e.target.value)}
-          />
-          <TextInput
-            id="account-birth-date"
-            variant="compact"
-            label="Ngày sinh"
-            type="date"
-            disabled={busy}
-            value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
-          />
-          <FieldTitleForm label="Vai trò" htmlFor="account-role" required>
-            <DropList
-              id="account-role"
-              value={role ?? ''}
-              disabled={busy || own}
-              options={Object.values(Role).map((value) => ({
-                value,
-                label: roleLabels[value],
-              }))}
-              onChange={(value) => setRole(value as Role)}
-              showSearch={false}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextInput
+              id="account-last-name"
+              variant="compact"
+              label="Họ"
+              required
+              maxLength={50}
+              disabled={busy}
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
             />
-          </FieldTitleForm>
-        </div>
-        {error && (
-          <p role="alert" className="text-destructive text-sm">
-            {error}
-          </p>
-        )}
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onClose}
-            className="border-border text-foreground hover:bg-muted inline-flex h-10 items-center rounded-lg border px-4 text-sm font-medium transition disabled:opacity-50"
-          >
-            Hủy
-          </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="bg-primary hover:bg-primary-hover inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-white transition disabled:opacity-50"
-          >
-            {busy ? 'Đang lưu...' : 'Lưu'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+            <TextInput
+              id="account-first-name"
+              variant="compact"
+              label="Tên"
+              required
+              maxLength={50}
+              disabled={busy}
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+            />
+            <TextInput
+              id="account-email"
+              variant="compact"
+              label="Email"
+              type="email"
+              disabled={busy}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <TextInput
+              id="account-phone"
+              variant="compact"
+              label="Số điện thoại"
+              disabled={busy}
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+            />
+            <TextInput
+              id="account-birth-date"
+              variant="compact"
+              label="Ngày sinh"
+              type="date"
+              disabled={busy}
+              value={birthDate}
+              onChange={(e) => setBirthDate(e.target.value)}
+            />
+            <FieldTitleForm label="Vai trò" htmlFor="account-role" required>
+              <DropList
+                id="account-role"
+                value={role ?? ''}
+                disabled={busy || own}
+                options={Object.values(Role).map((value) => ({
+                  value,
+                  label: roleLabels[value],
+                }))}
+                onChange={(value) => setRole(value as Role)}
+                showSearch={false}
+              />
+            </FieldTitleForm>
+          </div>
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error}
+            </p>
+          )}
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={guard.close}
+              className="border-border text-foreground hover:bg-muted inline-flex h-10 items-center rounded-lg border px-4 text-sm font-medium transition disabled:opacity-50"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="bg-primary hover:bg-primary-hover inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-white transition disabled:opacity-50"
+            >
+              {busy ? 'Đang lưu...' : 'Lưu'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+      {guard.confirmation}
+    </>
   );
 }
