@@ -14,6 +14,7 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
   {
     id: 'commandCenterCode',
     header: 'Mã Trung tâm chỉ huy',
+    sort: { key: 'commandCenterCode' },
     width: '180px',
     cell: (row) => (
       <span className="whitespace-nowrap">
@@ -66,6 +67,7 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
   {
     id: 'managementOfficer',
     header: 'Cán bộ quản lý',
+    sort: { key: 'managementOfficer' },
     width: '160px',
     align: 'left',
     cell: (row) => (
