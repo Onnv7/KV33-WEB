@@ -78,11 +78,9 @@ export function SharedPlanGallery({
                 label={label}
                 onOpen={() => setActiveIndex(index)}
               />
-              {plan.caption && (
-                <p className="text-muted-foreground mt-1 text-xs break-words">
-                  {plan.caption}
-                </p>
-              )}
+              <p className="text-muted-foreground mt-2 text-xs break-words">
+                {label}
+              </p>
             </li>
           );
         })}
