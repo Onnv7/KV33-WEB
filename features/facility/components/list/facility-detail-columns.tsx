@@ -5,6 +5,7 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
   {
     id: 'facilityCodes',
     header: 'Mã PC07 / Mã Trung tâm chỉ huy',
+    sort: { key: 'pc07RecordCode' },
     align: 'center',
     width: '250px',
     cell: (row) => (
@@ -21,6 +22,7 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
   {
     id: 'address',
     header: 'Địa chỉ',
+    sort: { key: 'streetName' },
     align: 'center',
     width: '230px',
     cell: (row) => (
@@ -36,18 +38,23 @@ export const commonDetailColumns: ColumnDef<FacilityInRowType>[] = [
   {
     id: 'industry',
     header: 'Ngành nghề',
+    sort: { key: 'industry' },
     align: 'left',
     width: '300px',
     cell: (row) => (
-      <div className="w-full min-w-[260px] text-left">
+      <div className="w-full min-w-[220px] text-left">
         <p className="text-foreground font-medium">
           {row.industry?.name || '—'}
         </p>
-        <p className="text-muted-foreground mt-1 text-xs">
-          {row.field?.name || '—'}
-        </p>
       </div>
     ),
+  },
+  {
+    id: 'field',
+    header: 'Lĩnh vực',
+    sort: { key: 'field' },
+    width: '180px',
+    cell: (row) => row.field?.name || '—',
   },
   {
     id: 'managementOfficer',

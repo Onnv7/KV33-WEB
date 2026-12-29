@@ -12,6 +12,7 @@ import { commonDetailColumns } from './facility-detail-columns';
 const nameColumn: ColumnDef<FacilityInRowType> = {
   id: 'name',
   header: 'Tên cơ sở',
+  sort: { key: 'name' },
   width: '260px',
   cell: (row) => (
     <div className="w-full min-w-[220px] text-left">
@@ -23,6 +24,7 @@ const nameColumn: ColumnDef<FacilityInRowType> = {
 const recordStatusColumn: ColumnDef<FacilityInRowType> = {
   id: 'facilityRecordStatus',
   header: 'Trạng thái hồ sơ',
+  sort: { key: 'status' },
   align: 'center',
   width: '150px',
   cell: (row) => (

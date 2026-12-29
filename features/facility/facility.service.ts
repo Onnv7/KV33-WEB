@@ -20,6 +20,8 @@ function listParams({
   status,
   industry,
   columns,
+  sortBy,
+  sortDir,
 }: FacilityListOptions): FacilityListParams {
   return {
     page,
@@ -29,6 +31,8 @@ function listParams({
     status,
     industry,
     columns,
+    sortBy,
+    sortDir,
   };
 }
 

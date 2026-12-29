@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Search, RotateCcw, Plus, Trash2, X, Pencil } from 'lucide-react';
+import { Plus, Trash2, X, Pencil } from 'lucide-react';
 import { CreateFacilityModal } from '@/features/facility/components/create/create-facility-modal';
 import { FacilityExportButtons } from './facility-export-buttons';
 import { QuickEditModal } from '../quick-edit/quick-edit-modal';
@@ -28,12 +28,9 @@ export function FacilityListActions({
     setSelectedFacilityIds,
     isDeleting,
     setShowDeleteConfirm,
-    getFilters,
-    resetFilters,
     setPage,
     totalItems,
     appliedFilters,
-    setAppliedFilters,
     reloadFacilities,
     isBatchOpen,
     canModify,
@@ -156,33 +153,6 @@ export function FacilityListActions({
             />
           </>
         )}
-
-        <button
-          type="button"
-          onClick={() => {
-            resetFilters();
-            setAppliedFilters({});
-            setPage(1);
-          }}
-          title="Đặt lại tất cả bộ lọc"
-          className="border-border text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition active:scale-95"
-        >
-          <RotateCcw size={15} />
-          <span>Đặt lại bộ lọc</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setAppliedFilters(getFilters());
-            setPage(1);
-          }}
-          title="Tìm kiếm"
-          className="border-primary/40 bg-background text-primary hover:border-primary hover:bg-primary/5 focus-visible:ring-primary/30 inline-flex h-9 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium shadow-sm transition-all duration-200 hover:cursor-pointer focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
-        >
-          <Search size={16} strokeWidth={2} />
-          <span>Tìm kiếm</span>
-        </button>
       </div>
     </div>
   );

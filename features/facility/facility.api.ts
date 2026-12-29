@@ -25,11 +25,13 @@ export type FacilityListParams = {
   status?: FacilityRecordStatus[];
   industry?: string[];
   columns?: string[];
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
 };
 
 export type FacilityFilters = Omit<
   FacilityListParams,
-  'page' | 'pageSize' | 'batchId'
+  'page' | 'pageSize' | 'batchId' | 'sortBy' | 'sortDir'
 >;
 
 export const facilityApi = {

@@ -1,16 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { BatchStatus, Role } from '@/shared/constants/enum.constant';
 import { useToast } from '@/shared/toast/use-toast';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { batchService } from '@/features/batch/batch.service';
 import { facilityService } from '@/features/facility/facility.service';
-import type { FacilityFilters } from '@/features/facility/facility.api';
 import { BatchType } from '@/features/batch/types/batch.types';
 import { FacilityInRowType } from '@/features/facility/types/facility.types';
 import useFacilityFilter from '@/features/facility/hooks/use-facility-filter';
 import useFacilityPaging from '@/features/facility/hooks/use-facility-paging';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
+import type { TableSorting } from '@/shared/ui/data-table';
 
 type FacilityListViewProps = {
   scope: 'mine' | 'all';
@@ -28,7 +29,6 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
   const canDelete = isMine || isAdmin;
   const canCreate = isMine ? user?.role === Role.INSPECTION_OFFICER : isAdmin;
 
-  const [isFilterExpanded, setIsFilterExpanded] = useState(false);
   const [batches, setBatches] = useState<BatchType[]>([]);
   const [facilityList, setFacilities] = useState<FacilityInRowType[]>([]);
 
@@ -45,29 +45,6 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const {
-    search,
-    getFilters,
-
-    // Options
-    filterColumns,
-    columnFilters,
-    setColumnFilters,
-    statusOptions,
-    fieldOptions,
-    industryOptions,
-
-    statusFilter,
-    setStatusFilter,
-
-    fieldFilters,
-    setFieldFilters,
-    industryFilters,
-    setIndustryFilters,
-
-    handleSearchChange,
-    resetFilters,
-  } = useFacilityFilter();
-  const {
     handlePageChange,
     handlePageSizeChange,
     page,
@@ -76,8 +53,30 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
     totalItems,
     setTotalItems,
   } = useFacilityPaging();
-  // Apply filters on search and keep them across pages.
-  const [appliedFilters, setAppliedFilters] = useState<FacilityFilters>({});
+  const layout = useTableLayout('facility');
+  const { filters, headerFilters, clearColumnFilters, hasColumnFilters } =
+    useFacilityFilter(layout.data, () => setPage(1));
+  const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [sorting, setSorting] = useState<TableSorting>();
+  const appliedFilters = useMemo(
+    () => ({ ...filters, key: appliedSearch }),
+    [filters, appliedSearch],
+  );
+  const applySearch = () => {
+    setAppliedSearch(search.trim());
+    setPage(1);
+  };
+  const resetFilters = () => {
+    clearColumnFilters();
+    setSearch('');
+    setAppliedSearch('');
+    setPage(1);
+  };
+  const changeSort = (next: TableSorting) => {
+    setSorting(next);
+    setPage(1);
+  };
   const [reloadCount, setReloadCount] = useState(0);
   const reloadFacilities = () => setReloadCount((count) => count + 1);
   const isBatchOpen =
@@ -153,6 +152,7 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
           pageSize,
           batchId: selectedBatchId,
           ...appliedFilters,
+          ...sorting,
         };
         const data = await (isMine
           ? facilityService.getMyFacilityList({ ...params, accountId })
@@ -182,6 +182,7 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
     pageSize,
     accountId,
     appliedFilters,
+    sorting,
     reloadCount,
     setPage,
     setTotalItems,
@@ -192,8 +193,6 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
     isAdmin,
     canDelete,
     canCreate,
-    isFilterExpanded,
-    setIsFilterExpanded,
     batches,
     facilityList,
     selectedBatchId,
@@ -214,20 +213,13 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
     showDeleteConfirm,
     setShowDeleteConfirm,
     search,
-    getFilters,
-    filterColumns,
-    columnFilters,
-    setColumnFilters,
-    statusOptions,
-    fieldOptions,
-    industryOptions,
-    statusFilter,
-    setStatusFilter,
-    fieldFilters,
-    setFieldFilters,
-    industryFilters,
-    setIndustryFilters,
-    handleSearchChange,
+    setSearch,
+    applySearch,
+    layout,
+    headerFilters,
+    hasActiveFilters: hasColumnFilters || !!appliedSearch,
+    sorting,
+    changeSort,
     resetFilters,
     handlePageChange,
     handlePageSizeChange,
@@ -236,7 +228,6 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
     setPage,
     totalItems,
     appliedFilters,
-    setAppliedFilters,
     reloadCount,
     reloadFacilities,
     isBatchOpen,

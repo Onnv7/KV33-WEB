@@ -5,6 +5,17 @@ export type ColumnTone = {
   swatch: string;
 };
 
+export type ColumnFilter = {
+  options: { value: string; label: string }[];
+  selectedValues: string[];
+  onChange: (values: string[]) => void;
+};
+
+export type TableSorting = {
+  sortBy: string;
+  sortDir: 'asc' | 'desc';
+};
+
 export type ColumnDef<T> = {
   id: string;
   accessorKey?: keyof T;
@@ -16,6 +27,8 @@ export type ColumnDef<T> = {
   hidden?: boolean;
   hideable?: boolean;
   tone?: ColumnTone;
+  sort?: { key: string };
+  filter?: ColumnFilter;
 };
 
 export type PaginationConfig = {
@@ -36,6 +49,8 @@ export type DataTableProps<T> = {
   onRowClick?: (row: T) => void;
   onRowDoubleClick?: (row: T) => void;
   pagination?: PaginationConfig;
+  sorting?: TableSorting;
+  onSortChange?: (sorting: TableSorting) => void;
 
   selectable?: boolean;
   selectedRowIds?: string[];

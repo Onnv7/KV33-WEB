@@ -8,6 +8,7 @@ import { Loader2, Search } from 'lucide-react';
 import { useTableColumns } from './use-table-columns';
 import { ColumnToolbar } from './column-toolbar';
 import { TablePagination } from './table-pagination';
+import { ColumnHeaderMenu } from './column-header-menu';
 export default function DataTable<T>({
   tableId,
   columns,
@@ -18,6 +19,8 @@ export default function DataTable<T>({
   onRowClick,
   onRowDoubleClick,
   pagination,
+  sorting,
+  onSortChange,
   selectable = false,
   selectedRowIds = [],
   onSelectionChange,
@@ -100,6 +103,13 @@ export default function DataTable<T>({
               {visibleColumns.map((column) => (
                 <th
                   key={column.id}
+                  aria-sort={
+                    column.sort && sorting?.sortBy === column.sort.key
+                      ? sorting.sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : undefined
+                  }
                   style={{ width: column.width }}
                   className={`${column.tone?.header ?? 'text-muted-foreground'} px-3 py-2 text-xs font-semibold tracking-wide uppercase ${
                     column.align === 'center'
@@ -109,7 +119,17 @@ export default function DataTable<T>({
                         : 'text-left'
                   }`}
                 >
-                  {column.header}
+                  {column.filter || (column.sort && onSortChange) ? (
+                    <ColumnHeaderMenu
+                      header={column.header}
+                      filter={column.filter}
+                      sort={column.sort}
+                      sorting={sorting}
+                      onSortChange={onSortChange}
+                    />
+                  ) : (
+                    column.header
+                  )}
                 </th>
               ))}
             </tr>

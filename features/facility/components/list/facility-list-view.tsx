@@ -10,14 +10,12 @@ import { useFacilityList } from '../../hooks/use-facility-list';
 import { FacilityFilterPanel } from './facility-filter-panel';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
 import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
-import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 type FacilityListViewProps = {
   scope: 'mine' | 'all';
 };
 
 export function FacilityListView({ scope }: FacilityListViewProps) {
   const model = useFacilityList({ scope });
-  const layout = useTableLayout('facility');
   const groups = useColumnGroups('facility');
   const {
     canEditMine,
@@ -48,6 +46,10 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
     reloadFacilities,
     isBatchOpen,
     handleDeleteFacilities,
+    layout,
+    headerFilters,
+    sorting,
+    changeSort,
   } = model;
   const columns = canEditMine
     ? getMyFacilityColumns({
@@ -66,18 +68,28 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
             }
           : undefined,
       });
+  const customColumnIds = new Set(
+    layout.data?.filter(({ builtin }) => !builtin).map(({ id }) => id),
+  );
   const tableColumns = layout.loading
     ? []
-    : arrangeColumns(columns, layout.data, [], groups.data);
+    : arrangeColumns(columns, layout.data, [], groups.data).map((column) => ({
+        ...column,
+        filter: headerFilters.get(column.id),
+        sort: customColumnIds.has(column.id)
+          ? { key: `column:${column.id}` }
+          : column.sort,
+      }));
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
       <FacilityFilterPanel model={model} />
-      {/* DATA TABLE */}
       <div className="min-h-96 min-w-0 flex-1">
         <DataTable
           tableId={isMine ? 'my-facility-table' : 'all-facility-table'}
           columns={tableColumns}
+          sorting={sorting}
+          onSortChange={changeSort}
           onRowDoubleClick={(facility) => {
             if (deleteMode) return;
             if (canModify && (isMine || isAdmin)) {
