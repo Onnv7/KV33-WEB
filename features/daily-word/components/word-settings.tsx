@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { LoadError } from '@/features/daily-report/components/report-controls';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
 import { useResource } from '@/shared/hooks/use-resource';
+import { useLeaveGuard } from '@/shared/hooks/use-leave-guard';
 import { useToast } from '@/shared/toast/use-toast';
+import { LeaveGuardModal } from '@/shared/ui/leave-guard-modal';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { dailyWordApi } from '../daily-word.api';
 import { downloadWord } from '../daily-word-download';
@@ -68,6 +70,7 @@ function SettingsEditor({
   const { busy, error, clearError, run, preview } = useWordActions();
   const dirty = JSON.stringify(draft) !== JSON.stringify(settingsOf(saved));
   const invalidTime = draft.autoTime === '';
+  const leaveGuard = useLeaveGuard(dirty);
 
   function accept(view: TemplateView) {
     setSaved(view);
@@ -161,13 +164,30 @@ function SettingsEditor({
         busy={busy}
         invalidTime={invalidTime}
         date={previewDate}
-        error={confirmation ? undefined : error}
+        error={confirmation || leaveGuard.target ? undefined : error}
         onPreview={() => {
           if (dirty)
             requestConfirmation({ kind: 'preview', date: previewDate });
           else void run(() => preview(previewDate));
         }}
         onSave={() => void run(save, 'Đã lưu thiết lập.')}
+      />
+      <LeaveGuardModal
+        open={Boolean(leaveGuard.target)}
+        busy={busy}
+        error={leaveGuard.target ? error : undefined}
+        canSave={!invalidTime}
+        onStay={() => {
+          clearError();
+          leaveGuard.stay();
+        }}
+        onDiscard={leaveGuard.leave}
+        onSave={() =>
+          void run(async () => {
+            await save();
+            leaveGuard.leave();
+          }, 'Đã lưu thiết lập.')
+        }
       />
       <ConfirmModal
         open={Boolean(prompt)}
