@@ -54,65 +54,12 @@ export function facilityFormColumns(
   });
 }
 
-export function changeFacilityDraft(
-  columns: TableColumn[],
-  previous: CustomDraft,
-  next: CustomDraft,
-): CustomDraft {
-  const { appendix, available } = appendixRules(columns);
-  if (
-    !appendix ||
-    !available('APPENDIX_2_GROUP_1') ||
-    !available('APPENDIX_2_GROUP_2')
-  )
-    return next;
-  const selected = next[appendix.id];
-  const before = previous[appendix.id];
-  if (!Array.isArray(selected)) return next;
-  const added = selected.find(
-    (id) =>
-      (id === 'APPENDIX_2_GROUP_1' || id === 'APPENDIX_2_GROUP_2') &&
-      (!Array.isArray(before) || !before.includes(id)),
-  );
-  if (!added) return next;
-  return {
-    ...next,
-    [appendix.id]: selected.filter(
-      (id) =>
-        id === added ||
-        (id !== 'APPENDIX_2_GROUP_1' && id !== 'APPENDIX_2_GROUP_2'),
-    ),
-  };
-}
-
 export function parseFacilityDraft(
   columns: TableColumn[],
   draft: CustomDraft,
 ): { values: CustomValueChanges; error?: string } {
   const { appendix, available } = appendixRules(columns);
   const selected = appendix ? draft[appendix.id] : undefined;
-  const groups = ['APPENDIX_2_GROUP_1', 'APPENDIX_2_GROUP_2'].filter(available);
-  if (
-    appendix &&
-    groups.length &&
-    (!Array.isArray(selected) || !groups.some((id) => selected.includes(id)))
-  ) {
-    return {
-      values: {},
-      error: `${appendix.label}: vui lòng chọn một nhóm Phụ lục II.`,
-    };
-  }
-  if (
-    appendix &&
-    groups.length === 2 &&
-    Array.isArray(selected) &&
-    groups.every((id) => selected.includes(id))
-  ) {
-    return {
-      values: {},
-      error: `${appendix.label}: chỉ được chọn một nhóm Phụ lục II.`,
-    };
-  }
   const result = parseCustomDraft(facilityFormColumns(columns, draft), draft);
   const approval = facilityRoleColumn(columns, 'approval');
   if (

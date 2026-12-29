@@ -41,7 +41,7 @@ export function buildReportWorkbook(
 ) {
   const customColumns = editableColumns(layout);
   const showStatus = hasStatusColumn(layout);
-  const roleColumns = (['ownerType', 'appendix'] as const).flatMap((role) => {
+  const roleColumns = (['ownerType', 'appendix2', 'appendix'] as const).flatMap((role) => {
     const column = facilityRoleColumn(facilityLayout, role);
     return column ? [column] : [];
   });

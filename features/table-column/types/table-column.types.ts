@@ -63,12 +63,13 @@ export type TableColumn = {
   role:
     | 'insurance'
     | 'ownerType'
+    | 'appendix2'
     | 'appendix'
     | 'approval'
     | 'facilityStatus'
     | 'outreachAddress'
     | null;
-  linkedRole: 'ownerType' | 'appendix' | 'facilityStatus' | null;
+  linkedRole: 'ownerType' | 'appendix2' | 'appendix' | 'facilityStatus' | null;
   label: string;
   type: ColumnType | null;
   required: boolean;

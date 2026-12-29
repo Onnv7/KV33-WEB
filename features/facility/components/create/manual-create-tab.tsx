@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  changeFacilityDraft,
   facilityDraftDefaults,
   facilityFormColumns,
   parseFacilityDraft,
@@ -128,15 +127,7 @@ export function ManualCreateTab({
           table="facility"
           columns={formColumns}
           draft={customDraft}
-          onChange={(next) =>
-            setCustomDraftState((previous) =>
-              changeFacilityDraft(
-                layout.data ?? [],
-                withDefaults(previous),
-                next,
-              ),
-            )
-          }
+          onChange={setCustomDraftState}
           disabled={isSubmitting}
         />
       )}

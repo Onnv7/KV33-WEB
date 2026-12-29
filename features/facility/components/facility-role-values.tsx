@@ -9,7 +9,7 @@ export function FacilityRoleValues({
   values?: CustomValues | null;
 }) {
   const layout = useTableLayout('facility');
-  const columns = (['ownerType', 'appendix'] as const).flatMap((role) => {
+  const columns = (['ownerType', 'appendix2', 'appendix'] as const).flatMap((role) => {
     const column = facilityRoleColumn(layout.data ?? [], role);
     return column ? [column] : [];
   });

@@ -13,6 +13,8 @@ const legacyHeaders = {
   status: 'Trạng thái cơ sở',
   owner: 'Loại chủ sở hữu',
   group: 'Phụ lục II',
+  group1: 'Phụ lục II - Nhóm 1',
+  group2: 'Phụ lục II - Nhóm 2',
   third: 'Thuộc Phụ lục III?',
   seventh: 'Thuộc Phụ lục VII?',
   approval: 'Tình trạng thẩm duyệt, nghiệm thu',
@@ -60,12 +62,14 @@ export function mergeLegacyCells(
   const legacyKeys = {
     facilityStatus: 'status',
     ownerType: 'owner',
+    appendix2: 'group',
     appendix: 'appendix',
     approval: 'approval',
   } as const;
   for (const role of [
     'facilityStatus',
     'ownerType',
+    'appendix2',
     'appendix',
     'approval',
   ] as const) {
@@ -74,15 +78,30 @@ export function mergeLegacyCells(
     const key = legacyKeys[role];
     if (
       role === 'appendix'
-        ? !['group', 'third', 'seventh'].some((key) => legacy.has(key))
-        : !legacy.has(key)
+        ? !['third', 'seventh'].some((key) => legacy.has(key))
+        : role === 'appendix2'
+          ? !['group', 'group1', 'group2'].some((key) => legacy.has(key))
+          : !legacy.has(key)
     )
       continue;
     let value = read(key);
-    if (role === 'appendix') {
-      const ids = read('group')
-        ? [legacyOptions[normalizeHeader(read('group'))] ?? read('group')]
-        : [];
+    if (role === 'appendix2') {
+      const oldGroup = read('group');
+      const selected = (['group1', 'group2'] as const).flatMap((key, index) => {
+        const text = read(key);
+        const checked = readBoolean(text);
+        if (checked) return [index === 0 ? 'APPENDIX_2_GROUP_1' : 'APPENDIX_2_GROUP_2'];
+        if (text && checked === undefined)
+          errors.push(`${legacyHeaders[key]}: vui lòng chọn Có hoặc Không.`);
+        return [];
+      });
+      const oldGroupId = legacyOptions[normalizeHeader(oldGroup)];
+      if (oldGroupId) selected.push(oldGroupId);
+      if (selected.length > 1)
+        errors.push(`${column.label}: chỉ được chọn một nhóm Phụ lục II.`);
+      value = selected[0] ?? '';
+    } else if (role === 'appendix') {
+      const ids: string[] = [];
       for (const [key, id] of [
         ['third', 'APPENDIX_3'],
         ['seventh', 'APPENDIX_7'],

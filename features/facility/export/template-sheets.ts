@@ -123,29 +123,20 @@ export function createMainWorksheet(
         : column,
     ),
   );
+  const appendix2 = facilityRoleColumn(columns, 'appendix2');
+  if (appendix2?.type === 'SELECT') {
+    const option = appendix2.options.find((item) => !item.hidden);
+    examples[columns.indexOf(appendix2)] = option?.label ?? '';
+  }
   const appendix = facilityRoleColumn(columns, 'appendix');
   if (appendix?.type === 'MULTI_DROPLIST') {
     const options = appendix.options.filter((option) => !option.hidden);
-    const group = options.find((option) =>
-      ['APPENDIX_2_GROUP_1', 'APPENDIX_2_GROUP_2'].includes(option.id),
-    );
-    const option =
-      group ??
-      options.find((option) => option.id !== 'APPENDIX_3') ??
-      options[0];
-    examples[columns.indexOf(appendix)] = option?.label ?? '';
     const approval = facilityRoleColumn(columns, 'approval');
-    if (
-      approval?.type === 'SELECT' &&
-      options.some((option) => option.id === 'APPENDIX_3')
-    )
-      examples[columns.indexOf(approval)] =
-        option?.id === 'APPENDIX_3'
-          ? customColumnExample({
-              ...approval,
-              required: approval.options.some((option) => !option.hidden),
-            })
-          : '';
+    if (approval?.type === 'SELECT' && options.some((option) => option.id === 'APPENDIX_3'))
+      examples[columns.indexOf(approval)] = customColumnExample({
+        ...approval,
+        required: approval.options.some((option) => !option.hidden),
+      });
   }
   const validation = parseCustomCells(
     examples,
@@ -231,16 +222,17 @@ export function createInstructionsSheet(
     ['7. Giữ nguyên tiêu đề cột và các sheet trong file Excel.'],
   ];
 
+  const appendix2 = facilityRoleColumn(columns, 'appendix2');
+  if (appendix2?.type === 'SELECT') {
+    const groups = appendix2.options.filter((option) => !option.hidden);
+    if (groups.length)
+      instructions.push([
+        `${appendix2.label}: bắt buộc chọn một trong các mục ${groups.map((option) => option.label).join(', ')}.`,
+      ]);
+  }
   const appendix = facilityRoleColumn(columns, 'appendix');
   if (appendix?.type === 'MULTI_DROPLIST') {
     const options = appendix.options.filter((option) => !option.hidden);
-    const groups = options.filter((option) =>
-      ['APPENDIX_2_GROUP_1', 'APPENDIX_2_GROUP_2'].includes(option.id),
-    );
-    if (groups.length)
-      instructions.push([
-        `${appendix.label}: bắt buộc chọn một trong các mục ${groups.map((option) => option.label).join(', ')}.`,
-      ]);
     const third = options.find((option) => option.id === 'APPENDIX_3');
     const approval = facilityRoleColumn(columns, 'approval');
     if (third && approval?.type === 'SELECT')

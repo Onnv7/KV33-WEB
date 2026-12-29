@@ -138,7 +138,12 @@ export function quickEditColumns(
 
   const custom = facilityFormColumns(layout, {}).flatMap(
     (column): QuickEditColumn[] => {
-      if (column.role === 'appendix' || column.role === 'approval') return [];
+      if (
+        column.role === 'appendix2' ||
+        column.role === 'appendix' ||
+        column.role === 'approval'
+      )
+        return [];
 
       const editor = column.type ? customEditors[column.type] : undefined;
       const options =

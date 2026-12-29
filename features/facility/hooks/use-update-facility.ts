@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  changeFacilityDraft,
   facilityFormColumns,
   parseFacilityDraft,
 } from '@/features/facility/facility-column-rules';
@@ -191,10 +190,7 @@ export function useUpdateFacility({
   };
 
   const formColumns = facilityFormColumns(layout.data ?? [], mergedCustomDraft);
-  const changeCustomDraft = (next: CustomDraft) =>
-    setCustomEdits(
-      changeFacilityDraft(layout.data ?? [], mergedCustomDraft, next),
-    );
+  const changeCustomDraft = (next: CustomDraft) => setCustomEdits(next);
   return {
     model,
     dirty:
