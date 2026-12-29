@@ -13,9 +13,11 @@ function formatPair(latRaw: string, lngRaw: string): string | null {
   const lng = Number(lngRaw);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
-  const normalizedLat = lat === 0 ? 0 : lat;
-  const normalizedLng = lng === 0 ? 0 : lng;
-  return `${normalizedLat.toFixed(6)},${normalizedLng.toFixed(6)}`;
+  return `${fixed(lat)},${fixed(lng)}`;
+}
+
+function fixed(value: number): string {
+  return (Number(value.toFixed(6)) || 0).toFixed(6);
 }
 
 function safeDecode(value: string): string {
