@@ -3,7 +3,8 @@
 import { LocateFixed } from 'lucide-react';
 import { useState } from 'react';
 import { inputClass } from '@/shared/ui/form-classes';
-import { isShortMapsLink, parseLocation, SHORT_MAPS_ERROR } from '../location';
+import { tableColumnApi } from '../table-column.api';
+import { isShortMapsLink, parseLocation } from '../location';
 
 type LocationInputProps = {
   id?: string;
@@ -21,6 +22,7 @@ export function LocationInput({
   placeholder,
 }: LocationInputProps) {
   const [locating, setLocating] = useState(false);
+  const [resolving, setResolving] = useState(false);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [error, setError] = useState('');
 
@@ -62,9 +64,7 @@ export function LocationInput({
 
   const handleTextChange = (next: string) => {
     setAccuracy(null);
-    if (isShortMapsLink(next)) {
-      setError(SHORT_MAPS_ERROR);
-    } else if (error) {
+    if (error) {
       setError('');
     }
     onChange(next);
@@ -72,7 +72,19 @@ export function LocationInput({
 
   const handleBlur = () => {
     if (isShortMapsLink(value)) {
-      setError(SHORT_MAPS_ERROR);
+      setResolving(true);
+      setError('');
+      void tableColumnApi
+        .resolveLocation(value.trim())
+        .then((url) => {
+          const parsed = parseLocation(url);
+          if (!parsed) throw new Error('Invalid location URL');
+          onChange(parsed);
+        })
+        .catch(() => {
+          setError('Không đọc được link rút gọn, hãy mở link rồi copy lại link đầy đủ');
+        })
+        .finally(() => setResolving(false));
       return;
     }
     if (!value.trim()) return;
@@ -89,7 +101,7 @@ export function LocationInput({
         <input
           id={id}
           type="text"
-          disabled={disabled}
+          disabled={disabled || resolving}
           value={value}
           placeholder={placeholder}
           onChange={(event) => handleTextChange(event.target.value)}
@@ -106,7 +118,9 @@ export function LocationInput({
           {locating ? 'Đang lấy vị trí...' : 'Lấy vị trí hiện tại'}
         </button>
       </div>
-      {error ? (
+      {resolving ? (
+        <p className="text-muted-foreground text-xs">Đang đọc link...</p>
+      ) : error ? (
         <p className="text-xs text-red-600">{error}</p>
       ) : accuracy !== null ? (
         <p className="text-muted-foreground text-xs">

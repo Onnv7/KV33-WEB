@@ -5,9 +5,6 @@ const VIEWPORT_COORD_PATTERN = /@(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)/;
 const SHORT_MAPS_PATTERN = /(?:^|\/\/)(?:maps\.app\.goo\.gl|goo\.gl\/maps)\b/i;
 const QUERY_KEYS = ['q', 'query', 'll', 'destination'] as const;
 
-export const SHORT_MAPS_ERROR =
-  'Link rút gọn không đọc được tọa độ, hãy mở link rồi copy lại link đầy đủ';
-
 function formatPair(latRaw: string, lngRaw: string): string | null {
   const lat = Number(latRaw);
   const lng = Number(lngRaw);

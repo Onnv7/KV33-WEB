@@ -25,6 +25,13 @@ const withColor = <T extends TableColumn>(column: T): T => ({
 });
 
 export const tableColumnApi = {
+  async resolveLocation(url: string) {
+    const { data } = await axiosAuth.post<ApiResponse<{ url: string }>>(
+      '/location/resolve',
+      { url },
+    );
+    return data.data.url;
+  },
   async list(table: ManagedTable) {
     const { data } = await axiosAuth.get<ApiResponse<TableColumn[]>>(
       tablePath(table),
