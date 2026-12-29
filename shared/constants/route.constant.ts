@@ -5,6 +5,9 @@ export const RouteConstant = {
   login: {
     route: '/login',
   },
+  share: {
+    route: '/share',
+  },
   dashboard: {
     route: routeLv1.dashboard,
     facility: `${routeLv1.dashboard}/facility`,

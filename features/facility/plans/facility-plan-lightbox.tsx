@@ -7,32 +7,25 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePlanImage } from './facility-plan-image';
 import type { FacilityPlan } from './facility-plans.api';
 
 const iconButton =
   'hover:bg-muted inline-flex size-9 shrink-0 items-center justify-center rounded-lg disabled:opacity-40';
 
-function FullPlanImage({
-  facilityId,
-  batchId,
-  plan,
+export function ZoomablePlanImage({
+  image,
   label,
+  downloadName,
+  onError,
 }: {
-  facilityId: string;
-  batchId: string;
-  plan: FacilityPlan;
+  image: { url: string } | null | undefined;
   label: string;
+  downloadName?: string;
+  onError?: () => void;
 }) {
-  const image = usePlanImage(facilityId, batchId, plan.id, 'file');
   const [zoom, setZoom] = useState(1);
-  const extension =
-    image?.type === 'image/png'
-      ? 'png'
-      : image?.type === 'image/webp'
-        ? 'webp'
-        : 'jpg';
 
   return (
     <>
@@ -48,6 +41,7 @@ function FullPlanImage({
               fill
               unoptimized
               className="object-contain"
+              onError={onError}
             />
           </div>
         ) : (
@@ -83,10 +77,10 @@ function FullPlanImage({
         >
           <ZoomIn size={18} />
         </button>
-        {image && (
+        {image && downloadName && (
           <a
             href={image.url}
-            download={`so-do-mat-bang-${plan.id}.${extension}`}
+            download={downloadName}
             className="border-border hover:bg-muted ml-auto inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm"
           >
             <Download size={16} />
@@ -98,20 +92,46 @@ function FullPlanImage({
   );
 }
 
-export function FacilityPlanLightbox({
+function FullPlanImage({
   facilityId,
   batchId,
+  planId,
+  label,
+}: {
+  facilityId: string;
+  batchId: string;
+  planId: string;
+  label: string;
+}) {
+  const image = usePlanImage(facilityId, batchId, planId, 'file');
+  const extension =
+    image?.type === 'image/png'
+      ? 'png'
+      : image?.type === 'image/webp'
+        ? 'webp'
+        : 'jpg';
+
+  return (
+    <ZoomablePlanImage
+      image={image}
+      label={label}
+      downloadName={`so-do-mat-bang-${planId}.${extension}`}
+    />
+  );
+}
+
+export function PlanLightbox({
   plans,
   index,
   onNavigate,
   onClose,
+  renderImage,
 }: {
-  facilityId: string;
-  batchId: string;
-  plans: FacilityPlan[];
+  plans: { id: string; caption: string | null }[];
   index: number;
   onNavigate: (index: number) => void;
   onClose: () => void;
+  renderImage: (planId: string, label: string) => ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const plan = plans[index];
@@ -174,13 +194,34 @@ export function FacilityPlanLightbox({
           <X size={18} />
         </button>
       </div>
-      <FullPlanImage
-        key={plan.id}
-        facilityId={facilityId}
-        batchId={batchId}
-        plan={plan}
-        label={label}
-      />
+      <Fragment key={plan.id}>{renderImage(plan.id, label)}</Fragment>
     </dialog>
+  );
+}
+
+export function FacilityPlanLightbox({
+  facilityId,
+  batchId,
+  ...props
+}: {
+  facilityId: string;
+  batchId: string;
+  plans: FacilityPlan[];
+  index: number;
+  onNavigate: (index: number) => void;
+  onClose: () => void;
+}) {
+  return (
+    <PlanLightbox
+      {...props}
+      renderImage={(planId, label) => (
+        <FullPlanImage
+          facilityId={facilityId}
+          batchId={batchId}
+          planId={planId}
+          label={label}
+        />
+      )}
+    />
   );
 }

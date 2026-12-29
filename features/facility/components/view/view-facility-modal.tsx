@@ -3,7 +3,7 @@
 import { Badge, type BadgeTone } from '@/shared/ui/badge';
 import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { useAuth } from '@/features/auth/context/use-auth';
-import { Building2, ListPlus } from 'lucide-react';
+import { Building2, ListPlus, Share2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { FacilityHeader } from './view-facility-summary';
 import {
@@ -33,6 +33,7 @@ import { useColumnSections } from '@/features/table-column/hooks/use-column-sect
 import { CustomValueView } from '@/features/table-column/components/custom-value';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { FacilityPlansSection } from '../../plans/facility-plans-section';
+import { FacilityShareModal } from '../../share/facility-share-modal';
 
 interface ViewFacilityModalProps {
   open: boolean;
@@ -62,6 +63,7 @@ export function ViewFacilityModal({
   const { user } = useAuth();
   const isAdmin = user?.role === Role.ADMIN;
   const { warning } = useToast();
+  const [shareOpen, setShareOpen] = useState(false);
   const layout = useTableLayout('facility');
   const customColumns = layout.data ? editableColumns(layout.data) : [];
   const { sections } = useColumnSections('facility', customColumns);
@@ -134,6 +136,7 @@ export function ViewFacilityModal({
         onClose={onClose}
         title="Thông tin chi tiết cơ sở"
         maxWidth="max-w-5xl"
+        closeOnEscape={!shareOpen}
       >
         <div className="relative space-y-5">
           {!isLoading && facility && (
@@ -221,7 +224,17 @@ export function ViewFacilityModal({
             </div>
           )}
 
-          <div className="border-border bg-card sticky -bottom-5 z-10 -mx-5 -mb-5 flex justify-end border-t px-5 py-4">
+          <div className="border-border bg-card sticky -bottom-5 z-10 -mx-5 -mb-5 flex justify-end gap-2 border-t px-5 py-4">
+            {!isLoading && facility && (
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="bg-primary hover:bg-primary-hover inline-flex h-10 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white transition"
+              >
+                <Share2 size={16} />
+                Chia sẻ
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -232,6 +245,15 @@ export function ViewFacilityModal({
           </div>
         </div>
       </Modal>
+
+      {open && shareOpen && facility && facilityId && (
+        <FacilityShareModal
+          facilityId={facilityId}
+          facilityName={facility.name}
+          batchId={batchId}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
 
       <LoadingOverlay
         isLoading={open && isLoading}

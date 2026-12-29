@@ -1,5 +1,5 @@
 import { RowAction } from '@/shared/ui/row-action';
-import { Pencil, Eye } from 'lucide-react';
+import { Pencil, Eye, Share2 } from 'lucide-react';
 import { ColumnDef } from '@/shared/ui/data-table';
 import { Badge } from '@/shared/ui/badge';
 import {
@@ -45,14 +45,16 @@ const buildFacilityColumns = (
 
 export const getMyFacilityColumns = ({
   onEdit,
+  onShare,
 }: {
+  onShare: (facility: FacilityInRowType) => void;
   onEdit: (facilityId: string) => void;
 }): ColumnDef<FacilityInRowType>[] =>
   buildFacilityColumns({
     id: 'actions',
     header: 'Thao tác',
     align: 'center',
-    width: '110px',
+    width: '140px',
     hideable: false,
     cell: (row) => (
       <div className="flex w-full items-center justify-center gap-1">
@@ -62,6 +64,12 @@ export const getMyFacilityColumns = ({
           hint="Chỉnh sửa"
           onClick={() => onEdit(row.id)}
         />
+        <RowAction
+          icon={Share2}
+          label={`Chia sẻ ${row.name}`}
+          hint="Chia sẻ"
+          onClick={() => onShare(row)}
+        />
       </div>
     ),
   });
@@ -69,7 +77,9 @@ export const getMyFacilityColumns = ({
 export const getAllFacilityColumns = ({
   onView,
   onEdit,
+  onShare,
 }: {
+  onShare: (facility: FacilityInRowType) => void;
   onView: (facilityId: string) => void;
   onEdit?: (facilityId: string) => void;
 }): ColumnDef<FacilityInRowType>[] =>
@@ -77,7 +87,7 @@ export const getAllFacilityColumns = ({
     id: 'actions',
     header: 'Thao tác',
     align: 'center',
-    width: '110px',
+    width: '140px',
     hideable: false,
     cell: (row) => (
       <div className="flex w-full items-center justify-center gap-1">
@@ -96,6 +106,12 @@ export const getAllFacilityColumns = ({
             onClick={() => onEdit(row.id)}
           />
         )}
+        <RowAction
+          icon={Share2}
+          label={`Chia sẻ ${row.name}`}
+          hint="Chia sẻ"
+          onClick={() => onShare(row)}
+        />
       </div>
     ),
   });

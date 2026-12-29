@@ -7,6 +7,7 @@ import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { getAllFacilityColumns, getMyFacilityColumns } from './facility-config';
 import { UpdateFacilityModal } from '@/features/facility/components/update/update-facility-modal';
 import { ViewFacilityModal } from '@/features/facility/components/view/view-facility-modal';
+import { FacilityShareModal } from '@/features/facility/share/facility-share-modal';
 
 import { useFacilityList } from '../../hooks/use-facility-list';
 import { FacilityFilterPanel } from './facility-filter-panel';
@@ -55,11 +56,16 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
     sorting,
     changeSort,
   } = model;
+  const [sharedFacility, setSharedFacility] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const columns = canEditMine
     ? getMyFacilityColumns({
         onEdit: (facilityId) => {
           setEditingFacilityId(facilityId);
         },
+        onShare: setSharedFacility,
       })
     : getAllFacilityColumns({
         onView: (facilityId) => {
@@ -71,6 +77,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
               setEditingFacilityId(facilityId);
             }
           : undefined,
+        onShare: setSharedFacility,
       });
   const customColumnIds = new Set(
     layout.data?.filter(({ builtin }) => !builtin).map(({ id }) => id),
@@ -162,6 +169,14 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
           facilityId={selectedFacilityId}
           batchId={selectedBatchId ?? ''}
         />
+        {sharedFacility && (
+          <FacilityShareModal
+            facilityId={sharedFacility.id}
+            facilityName={sharedFacility.name}
+            batchId={selectedBatchId ?? ''}
+            onClose={() => setSharedFacility(null)}
+          />
+        )}
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ import {
   useEffectEvent,
   useState,
 } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { authService } from '@/features/auth/auth.service';
 import { profileService } from '@/features/profile/profile.service';
 import { tokenStore } from '@/shared/storage/token';
@@ -22,6 +22,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+  const isSharePage = pathname.startsWith(`${RouteConstant.share.route}/`);
   const logout = () => {
     setUser(null);
     setAccessToken(null);
@@ -70,8 +72,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   });
   useEffect(() => {
-    void Promise.resolve().then(() => restoreSession());
-  }, []);
+    if (!isSharePage) {
+      void Promise.resolve().then(() => restoreSession());
+    }
+  }, [isSharePage]);
   return (
     <AuthContext.Provider
       value={{ user, accessToken, isAuthenticated, isLoading, login, logout }}
