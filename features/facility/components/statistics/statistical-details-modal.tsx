@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ModalTabs } from '@/shared/ui/modal-tabs';
 import type { StatisticGroup } from '@/features/facility/statistics/facility-statistics-data';
 import { StatisticFacilityTab } from './statistics-facility-tab';
@@ -10,18 +11,21 @@ export function FacilityStatisticalDetailsModal({
   open,
   onClose,
   detailGroups,
+  header,
 }: {
   batchId: string;
   accountId?: string;
   open: boolean;
   onClose: () => void;
   detailGroups: StatisticGroup[];
+  header?: ReactNode;
 }) {
   return (
     <ModalTabs
       open={open}
       onClose={onClose}
-      title="Chi tiết thống kê cơ sở"
+      title="Thống kê cơ sở"
+      header={header}
       maxWidth="max-w-6xl"
       defaultTab="detail"
       tabs={[

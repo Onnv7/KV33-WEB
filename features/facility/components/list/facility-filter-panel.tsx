@@ -6,6 +6,7 @@ import { MultiSelect } from '@/shared/ui/multi-select';
 import { FacilityRecordStatus } from '@/shared/constants/enum.constant';
 
 import type { useFacilityList } from '../../hooks/use-facility-list';
+import { FacilityStatisticsButton } from '../statistics/statistics-component';
 import { FacilityListActions } from './facility-list-actions';
 export function FacilityFilterPanel({
   model,
@@ -37,10 +38,13 @@ export function FacilityFilterPanel({
     setIndustryFilters,
     handleSearchChange,
     setPage,
+    isMine,
+    accountId,
+    reloadCount,
   } = model;
   return (
     <div className="border-border bg-card shrink-0 space-y-2 rounded-xl border p-2">
-      <div className="grid min-w-0 grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)_auto]">
+      <div className="grid min-w-0 grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)_auto_auto]">
         <DropList
           value={selectedBatchId || ''}
           onChange={(value) => {
@@ -93,6 +97,11 @@ export function FacilityFilterPanel({
             </>
           )}
         </button>
+        <FacilityStatisticsButton
+          batchId={selectedBatchId ?? ''}
+          accountId={isMine ? accountId : undefined}
+          reloadCount={reloadCount}
+        />
       </div>
 
       {isFilterExpanded && (

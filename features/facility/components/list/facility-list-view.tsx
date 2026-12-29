@@ -2,7 +2,6 @@
 
 import { DataTable } from '@/shared/ui/data-table';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
-import { FacilityListHeader } from './facility-list-header';
 import { getAllFacilityColumns, getMyFacilityColumns } from './facility-config';
 import { UpdateFacilityModal } from '@/features/facility/components/update/update-facility-modal';
 import { ViewFacilityModal } from '@/features/facility/components/view/view-facility-modal';
@@ -29,9 +28,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
     setEditingFacilityId,
     setViewOpen,
     setSelectedFacilityId,
-    reloadCount,
     canModify,
-    accountId,
     canDelete,
     facilityList,
     editingFacilityId,
@@ -63,12 +60,11 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
           setSelectedFacilityId(facilityId);
           setViewOpen(true);
         },
-        onEdit:
-          canEditAll
-            ? (facilityId) => {
-                setEditingFacilityId(facilityId);
-              }
-            : undefined,
+        onEdit: canEditAll
+          ? (facilityId) => {
+              setEditingFacilityId(facilityId);
+            }
+          : undefined,
       });
   const tableColumns = layout.loading
     ? []
@@ -76,11 +72,6 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
-      <FacilityListHeader
-        batchId={selectedBatchId ?? ''}
-        accountId={isMine ? accountId : undefined}
-        reloadCount={reloadCount}
-      />
       <FacilityFilterPanel model={model} />
       {/* DATA TABLE */}
       <div className="min-h-96 min-w-0 flex-1">
