@@ -75,10 +75,11 @@ export default function InspectionSchedulePage() {
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
       <header className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
           <ScheduleExport
             filters={filters}
             disabled={!validRange || isAuthLoading || !accountId}
+            className={`w-full justify-center sm:w-auto sm:justify-start ${canAct ? '' : 'col-span-2 sm:col-span-1'}`}
           />
           {canAct && (
             <ScheduleImport
@@ -86,6 +87,7 @@ export default function InspectionSchedulePage() {
               batchId={activeBatch?.id}
               templateOfficerId={isAdmin ? activeOfficer : accountId}
               scopeOfficerId={isAdmin ? undefined : accountId}
+              className="w-full justify-center sm:w-auto sm:justify-start"
               onSaved={(count, entries) => {
                 const outside =
                   validRange &&
@@ -112,7 +114,7 @@ export default function InspectionSchedulePage() {
                   : undefined
               }
               onClick={() => setFormState({ mode: 'create' })}
-              className="bg-primary hover:bg-primary-hover inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50"
+              className="bg-primary hover:bg-primary-hover col-span-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:justify-start"
             >
               <CalendarPlus size={16} aria-hidden />
               Đăng ký lịch kiểm tra

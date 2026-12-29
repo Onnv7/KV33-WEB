@@ -7,6 +7,10 @@ import { useAuth } from '@/features/auth/context/use-auth';
 import { Role } from '@/shared/constants/enum.constant';
 import { RouteConstant } from '@/shared/constants/route.constant';
 import { DailyReportProvider } from '../context/daily-report-context';
+import {
+  scrollableTabRowClass,
+  useActiveTabScroll,
+} from './scrollable-tab-row';
 
 const sections = [
   {
@@ -38,6 +42,7 @@ export default function DailyReportLayout({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const navRef = useActiveTabScroll<HTMLElement>(pathname);
   const { user, isLoading } = useAuth();
   const isAdmin = user?.role === Role.ADMIN;
   if (!isLoading && !isAdmin && pathname === wordSection.href)
@@ -49,15 +54,16 @@ export default function DailyReportLayout({
       <DailyReportProvider
         nav={
           <nav
+            ref={navRef}
             aria-label="Nhóm báo cáo ngày"
-            className="-mb-px flex flex-wrap gap-1"
+            className={`-mb-px flex gap-1 ${scrollableTabRowClass}`}
           >
             {visibleSections.map(({ label, href }) => (
               <Link
                 key={href}
                 href={href}
                 aria-current={pathname === href ? 'page' : undefined}
-                className={`border-b-2 px-3 py-2 text-sm font-medium transition ${
+                className={`shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition ${
                   pathname === href
                     ? 'border-primary text-primary'
                     : 'text-muted-foreground hover:text-foreground border-transparent'

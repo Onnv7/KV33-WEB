@@ -132,7 +132,7 @@ export function FiguresEntry() {
     <div className="bg-card border-border flex h-full min-h-0 flex-col overflow-hidden rounded-xl border">
       <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
         <h3 className="font-semibold">Ngày {formatDate(day)}</h3>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
           <button
             type="button"
             aria-label="Ngày trước"
@@ -145,7 +145,7 @@ export function FiguresEntry() {
           <input
             type="date"
             aria-label="Ngày nhập số liệu"
-            className={`${inputClass()} w-40!`}
+            className={`${inputClass()} min-w-0 flex-1 sm:w-40! sm:flex-none`}
             max={today}
             value={day}
             disabled={busy}
@@ -165,7 +165,7 @@ export function FiguresEntry() {
           </button>
           <button
             type="button"
-            className={secondaryButton}
+            className={`${secondaryButton} w-full sm:w-auto`}
             disabled={busy}
             onClick={() => setDay(today)}
           >

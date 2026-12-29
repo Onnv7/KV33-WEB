@@ -105,7 +105,7 @@ export function TemplateSettingsHeader({
           </label>
         </div>
         <div
-          className="min-w-48 flex-1"
+          className="w-full min-w-0 flex-1 sm:w-auto sm:min-w-48"
           title="Có thể dùng {dd}, {MM}, {yyyy}."
         >
           <WordInput

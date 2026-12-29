@@ -90,7 +90,7 @@ export function ReportSearch({
   const id = useId();
   return (
     <form
-      className="flex min-w-72 flex-1 items-end gap-2"
+      className="flex w-full min-w-0 flex-1 items-end gap-2 sm:w-auto sm:min-w-72"
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(keyword.trim());
@@ -140,20 +140,22 @@ export function DateRangeFilter({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-2">
-        {(['from', 'to'] as const).map((field) => (
-          <div key={field}>
-            <TextInput
-              id={`${id}-${field}`}
-              variant="compact"
-              type="date"
-              label={field === 'from' ? 'Từ ngày' : 'Đến ngày'}
-              value={range[field]}
-              onChange={(event) =>
-                onChange({ ...range, [field]: event.target.value })
-              }
-            />
-          </div>
-        ))}
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-end">
+          {(['from', 'to'] as const).map((field) => (
+            <div key={field} className="min-w-0">
+              <TextInput
+                id={`${id}-${field}`}
+                variant="compact"
+                type="date"
+                label={field === 'from' ? 'Từ ngày' : 'Đến ngày'}
+                value={range[field]}
+                onChange={(event) =>
+                  onChange({ ...range, [field]: event.target.value })
+                }
+              />
+            </div>
+          ))}
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {presets.map(({ preset, dates }) => (
             <button

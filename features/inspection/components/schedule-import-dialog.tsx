@@ -10,13 +10,17 @@ import type { Props } from '../hooks/use-schedule-import';
 const button =
   'border-border hover:bg-muted inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium disabled:opacity-50';
 
-export function ScheduleImport({ batchId, ...props }: Props) {
+export function ScheduleImport({
+  batchId,
+  className = '',
+  ...props
+}: Props & { className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
-        className={button}
+        className={`${button} ${className}`}
         disabled={!batchId}
         onClick={() => setOpen(true)}
       >

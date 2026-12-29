@@ -150,7 +150,7 @@ export default function WordReports() {
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className={filterPanel}>
         <div className="flex flex-wrap items-end gap-2">
-          <div className="w-44">
+          <div className="w-full sm:w-44">
             <TextInput
               id="word-report-date"
               variant="compact"

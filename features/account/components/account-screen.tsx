@@ -147,8 +147,8 @@ export default function AccountScreen() {
   const action = confirm?.account.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa';
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
-      <header className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-        <div className="w-56">
+      <header className="grid shrink-0 grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:justify-end">
+        <div className="col-span-2 w-full sm:w-56">
           <TextInput
             variant="compact"
             aria-label="Tìm kiếm tài khoản"
@@ -158,7 +158,7 @@ export default function AccountScreen() {
           />
         </div>
         <DropList
-          className="w-44"
+          className="w-full min-w-0 sm:w-44"
           value={role}
           onChange={(value) => {
             setRole(value);
@@ -174,7 +174,7 @@ export default function AccountScreen() {
           showSearch={false}
         />
         <DropList
-          className="w-40"
+          className="w-full min-w-0 sm:w-40"
           value={status}
           onChange={(value) => {
             setStatus(value);
@@ -191,7 +191,7 @@ export default function AccountScreen() {
           type="button"
           disabled={busy}
           onClick={() => setForm('create')}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-sm font-medium text-emerald-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-100 hover:text-emerald-800 active:scale-95 disabled:opacity-50"
+          className="col-span-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-sm font-medium text-emerald-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-100 hover:text-emerald-800 active:scale-95 disabled:opacity-50 sm:w-auto sm:justify-start"
         >
           <Plus size={16} />
           Thêm tài khoản

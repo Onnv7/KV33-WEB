@@ -6,9 +6,7 @@ import type { FormEvent } from 'react';
 import DropList from '@/shared/ui/drop-list';
 import { MultiSelect } from '@/shared/ui/multi-select';
 import TextInput from '@/shared/ui/text-input';
-import type {
-  InspectionStatus,
-} from '@/features/inspection/types/inspection.types';
+import type { InspectionStatus } from '@/features/inspection/types/inspection.types';
 import {
   formatStatMonth,
   statMonthRange,
@@ -77,35 +75,35 @@ export function ScheduleFilters({
 
   return (
     <div className="border-border bg-card shrink-0 space-y-2 rounded-xl border p-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-end gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="grid w-full grid-cols-2 items-end gap-2 sm:flex sm:w-auto sm:flex-wrap">
           {(['from', 'to'] as const).map((field) => (
             <label
               key={field}
-              className="text-muted-foreground grid gap-1 text-xs font-medium"
+              className="text-muted-foreground grid min-w-0 gap-1 text-xs font-medium"
             >
               {field === 'from' ? 'Từ ngày' : 'Đến ngày'}
               <input
                 type="date"
                 required
                 value={range[field]}
-                className="border-border bg-background text-foreground h-10 rounded-lg border px-2 text-sm"
+                className="border-border bg-background text-foreground h-10 w-full min-w-0 rounded-lg border px-2 text-sm"
                 onChange={(event) =>
                   onRangeChange({ ...range, [field]: event.target.value })
                 }
               />
             </label>
           ))}
-          <div className="border-border bg-background inline-flex h-10 items-center rounded-lg border">
+          <div className="border-border bg-background col-span-2 flex h-10 w-full items-center rounded-lg border sm:inline-flex sm:w-auto">
             <button
               type="button"
               aria-label="Tháng trước"
               onClick={() => onMonthChange(shiftStatMonth(month, -1))}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-full w-9 items-center justify-center rounded-l-lg transition"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-full w-9 shrink-0 items-center justify-center rounded-l-lg transition"
             >
               <ChevronLeft size={16} aria-hidden />
             </button>
-            <div className="border-border min-w-44 border-x px-3 text-center leading-tight">
+            <div className="border-border min-w-0 flex-1 border-x px-3 text-center leading-tight sm:min-w-44 sm:flex-none">
               <p className="text-foreground text-sm font-semibold tabular-nums">
                 {wholeMonth ? formatStatMonth(month) : 'Khoảng tùy chọn'}
               </p>
@@ -117,7 +115,7 @@ export function ScheduleFilters({
               type="button"
               aria-label="Tháng sau"
               onClick={() => onMonthChange(shiftStatMonth(month, 1))}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-full w-9 items-center justify-center rounded-r-lg transition"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-full w-9 shrink-0 items-center justify-center rounded-r-lg transition"
             >
               <ChevronRight size={16} aria-hidden />
             </button>
@@ -126,9 +124,23 @@ export function ScheduleFilters({
             <button
               type="button"
               onClick={() => onMonthChange(currentMonth)}
-              className="border-border text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-9 items-center rounded-lg border px-2.5 text-xs font-medium transition"
+              className={`border-border text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-9 w-full items-center justify-center rounded-lg border px-2.5 text-xs font-medium transition sm:w-auto ${
+                hasActiveFilters ? '' : 'col-span-2 sm:col-span-1'
+              }`}
             >
               Tháng hiện tại
+            </button>
+          )}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className={`border-border text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition sm:hidden ${
+                !isCurrentMonth ? '' : 'col-span-2'
+              }`}
+            >
+              <RotateCcw size={14} aria-hidden />
+              Đặt lại bộ lọc
             </button>
           )}
         </div>
@@ -137,7 +149,7 @@ export function ScheduleFilters({
           <button
             type="button"
             onClick={onResetFilters}
-            className="border-border text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition"
+            className="border-border text-muted-foreground hover:bg-muted hover:text-foreground hidden h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition sm:inline-flex"
           >
             <RotateCcw size={14} aria-hidden />
             Đặt lại bộ lọc
@@ -147,20 +159,22 @@ export function ScheduleFilters({
 
       <form
         onSubmit={handleSubmit}
-        className={`grid min-w-0 grid-cols-1 gap-2 ${
+        className={`grid min-w-0 grid-cols-2 gap-2 ${
           isManager
             ? 'md:grid-cols-[minmax(0,1fr)_minmax(12rem,14rem)_minmax(12rem,14rem)_auto]'
             : 'md:grid-cols-[minmax(0,1fr)_minmax(12rem,15rem)_auto]'
         }`}
       >
-        <TextInput
-          variant="compact"
-          aria-label="Tìm theo tên cơ sở hoặc mã PC07"
-          leftIcon={<Search size={16} aria-hidden />}
-          placeholder="Tìm theo tên cơ sở, mã PC07..."
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-        />
+        <div className="col-span-2 min-w-0 md:col-span-1">
+          <TextInput
+            variant="compact"
+            aria-label="Tìm theo tên cơ sở hoặc mã PC07"
+            leftIcon={<Search size={16} aria-hidden />}
+            placeholder="Tìm theo tên cơ sở, mã PC07..."
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+          />
+        </div>
 
         {isManager && (
           <DropList
@@ -177,12 +191,12 @@ export function ScheduleFilters({
           onChange={onStatusChange}
           options={inspectionStatusOptions}
           placeholder="Lọc trạng thái"
-          className="w-full min-w-0"
+          className={`w-full min-w-0 ${isManager ? '' : 'col-span-2 md:col-span-1'}`}
         />
 
         <button
           type="submit"
-          className="border-primary/40 bg-background text-primary hover:border-primary hover:bg-primary/5 inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium shadow-sm transition"
+          className="border-primary/40 bg-background text-primary hover:border-primary hover:bg-primary/5 col-span-2 inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium shadow-sm transition md:col-span-1 md:w-auto"
         >
           <Search size={16} aria-hidden />
           Tìm kiếm
