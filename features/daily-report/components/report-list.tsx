@@ -1,3 +1,7 @@
+import {
+  attachHeaderFilters,
+  useListHeaderFilters,
+} from '../hooks/use-list-header-filters';
 import { ColumnFacetFilter } from './column-facet-filter';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
 import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
@@ -121,6 +125,14 @@ export function ReportList({
   const layout = useTableLayout('report');
   const groups = useColumnGroups('report');
   const facilityLayout = useTableLayout('facility');
+  const headerFilters = useListHeaderFilters(
+    'report',
+    filters,
+    changeFilters,
+    officers,
+    layout.data,
+    facilityLayout.data,
+  );
   const valid = validRange(filters);
   const columns: ColumnDef<Report>[] = [
     ...reportColumns,
@@ -227,11 +239,14 @@ export function ReportList({
               columns={
                 layout.loading
                   ? []
-                  : arrangeColumns(
-                      withReportStatus(columns, layout.data),
-                      layout.data,
-                      facilityLayout.data,
-                      groups.data,
+                  : attachHeaderFilters(
+                      arrangeColumns(
+                        withReportStatus(columns, layout.data),
+                        layout.data,
+                        facilityLayout.data,
+                        groups.data,
+                      ),
+                      headerFilters,
                     )
               }
               data={list.data?.items ?? []}

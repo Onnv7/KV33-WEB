@@ -29,8 +29,24 @@ export function ReportExport({
     setBusy(true);
     try {
       const rows = await reportService.allReports(filters);
-      const summary = await reportService.summary(filters);
+      const headerFilters = Object.fromEntries(
+        Object.entries(filters.headerFilters ?? {}).filter(
+          ([key]) => !['penalty', 'postponed', 'facilityStatus'].includes(key),
+        ),
+      );
+      const reportOnlyFilters = Object.entries(
+        filters.headerFilters ?? {},
+      ).some(
+        ([key, values]) =>
+          ['penalty', 'postponed', 'facilityStatus'].includes(key) &&
+          values.length,
+      );
+      const summary = await reportService.summary({
+        ...filters,
+        headerFilters,
+      });
       if (
+        !reportOnlyFilters &&
         !filters.onlyLate &&
         !filters.keyword &&
         summary.visits !== rows.length
@@ -47,7 +63,9 @@ export function ReportExport({
       );
       toast.success({
         title: 'Đã xuất Excel',
-        message: `Đã xuất ${rows.length} báo cáo và số liệu tổng hợp.`,
+        message: reportOnlyFilters
+          ? `Đã xuất ${rows.length} báo cáo. Bộ lọc này không hỗ trợ trang tổng hợp.`
+          : `Đã xuất ${rows.length} báo cáo và số liệu tổng hợp.`,
       });
     } catch (error) {
       if (error instanceof IncompleteReportListError) {

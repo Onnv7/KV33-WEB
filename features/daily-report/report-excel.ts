@@ -127,6 +127,17 @@ export function buildReportWorkbook(
     if (row.reportedOn.length === 10) line.getCell(8).numFmt = 'dd/mm/yyyy';
   }
 
+  if (
+    Object.entries(filters.headerFilters ?? {}).some(
+      ([key, values]) =>
+        ['penalty', 'postponed', 'facilityStatus'].includes(key) &&
+        values.length,
+    )
+  ) {
+    styleExportSheet(list);
+    return workbook;
+  }
+
   const totals = workbook.addWorksheet('Tổng hợp');
   totals.columns = [
     { width: 37 },

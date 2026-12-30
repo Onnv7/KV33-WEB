@@ -1,3 +1,7 @@
+import {
+  attachHeaderFilters,
+  useListHeaderFilters,
+} from '../hooks/use-list-header-filters';
 import { RowAction } from '@/shared/ui/row-action';
 import { CalendarX2, ClipboardPen } from 'lucide-react';
 import { inspectionTypeTone } from '@/features/inspection/inspection-type';
@@ -81,6 +85,12 @@ export function PendingList({
   onReport: (row: PendingReport) => void;
   onClearPostponed: (row: PendingReport) => void;
 }) {
+  const headerFilters = useListHeaderFilters(
+    'pending',
+    list.filters,
+    list.changeFilters,
+    officers,
+  );
   const columns = pendingColumns();
   if (canWrite)
     columns.push({
@@ -134,7 +144,7 @@ export function PendingList({
         <div className="min-h-80 flex-1">
           <DataTable
             tableId="daily-report-pending"
-            columns={columns}
+            columns={attachHeaderFilters(columns, headerFilters)}
             data={list.data?.items ?? []}
             loading={list.loading}
             getRowId={(row) => row.id}

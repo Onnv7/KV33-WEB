@@ -1,3 +1,4 @@
+import type { HeaderFilters } from './facet.types';
 import type { SumColumn } from '../sum-metrics';
 import type { ColumnFacet, FacetFilters, FacetRows } from './facet.types';
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
@@ -84,8 +85,13 @@ export type ReportSummary = OfficerCounts & {
 };
 
 export type DateRange = { from: string; to: string };
-export type SummaryFilter = DateRange & FacetFilters & { officerId?: string };
-export type PendingFilter = { officerId?: string; keyword?: string };
+export type SummaryFilter = DateRange &
+  FacetFilters &
+  HeaderFilters & { officerId?: string };
+export type PendingFilter = HeaderFilters & {
+  officerId?: string;
+  keyword?: string;
+};
 export type ScheduleState = 'pending' | 'postponed';
 export type ScheduleFilter = SummaryFilter & { state: ScheduleState };
 export type ReportFilter = SummaryFilter &

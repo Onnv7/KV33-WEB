@@ -3,6 +3,7 @@
   CustomValues,
 } from '@/features/table-column/types/table-column.types';
 import type { LastUpdate } from '@/shared/types/last-update';
+import type { HeaderFilters } from './facet.types';
 import type { ColumnFacet } from './facet.types';
 import type { SumColumn } from '../sum-metrics';
 import type { DateRange } from './report.types';
@@ -33,12 +34,13 @@ export type OutreachSaveBody = {
   customValues?: CustomValueChanges;
 };
 
-export type OutreachFilter = DateRange & {
-  ward?: string;
-  [column: `column:${string}`]: string | undefined;
-  officerId?: string;
-  search?: string;
-};
+export type OutreachFilter = DateRange &
+  HeaderFilters & {
+    ward?: string;
+    [column: `column:${string}`]: string | undefined;
+    officerId?: string;
+    search?: string;
+  };
 
 export type OutreachTotals = {
   rows: number;

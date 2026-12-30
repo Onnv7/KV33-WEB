@@ -1,3 +1,4 @@
+import type { HeaderFilters } from './facet.types';
 import type { SumColumn } from '../sum-metrics';
 import type { ColumnFacet, FacetFilters, FacetRows } from './facet.types';
 import type { LastUpdate } from '@/shared/types/last-update';
@@ -58,4 +59,5 @@ export type PenaltySummary = PenaltyTotals & {
 
 export type PenaltySummaryFilter = DateRange &
   FacetFilters & { officerId?: string };
-export type PenaltyFilter = PenaltySummaryFilter & { keyword?: string };
+export type PenaltyFilter = PenaltySummaryFilter &
+  HeaderFilters & { keyword?: string };

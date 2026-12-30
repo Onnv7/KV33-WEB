@@ -1,3 +1,7 @@
+import {
+  attachHeaderFilters,
+  useListHeaderFilters,
+} from '../hooks/use-list-header-filters';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
 import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
@@ -46,6 +50,14 @@ export function PenaltyList({
   const layout = useTableLayout('penalty');
   const groups = useColumnGroups('penalty');
   const facilityLayout = useTableLayout('facility');
+  const headerFilters = useListHeaderFilters(
+    'penalty',
+    filters,
+    changeFilters,
+    officers,
+    layout.data,
+    facilityLayout.data,
+  );
   const columns: ColumnDef<Penalty>[] = [
     ...penaltyColumns(),
     ...(isAdmin
@@ -149,11 +161,14 @@ export function PenaltyList({
               columns={
                 layout.loading
                   ? []
-                  : arrangeColumns(
-                      columns,
-                      layout.data,
-                      facilityLayout.data,
-                      groups.data,
+                  : attachHeaderFilters(
+                      arrangeColumns(
+                        columns,
+                        layout.data,
+                        facilityLayout.data,
+                        groups.data,
+                      ),
+                      headerFilters,
                     )
               }
               data={list.data?.items ?? []}

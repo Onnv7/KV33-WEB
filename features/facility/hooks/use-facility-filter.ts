@@ -7,8 +7,10 @@ import {
   useAppData,
   useIndustryOptions,
 } from '@/features/dashboard/context/app-data-provider';
-import { isChoice } from '@/features/table-column/column-types';
-import { editableColumns } from '@/features/table-column/custom-values';
+import {
+  customFilterColumns,
+  useColumnHeaderFilters,
+} from '@/features/table-column/hooks/use-column-header-filters';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import type { ColumnFilter } from '@/shared/ui/data-table';
 import type { Officer } from '@/features/account/account.api';
@@ -68,32 +70,14 @@ export default function useFacilityFilter(
     setOfficerFilter([]);
   };
 
-  const customFilters = useMemo(
-    () =>
-      editableColumns(layout ?? [])
-        .filter((column) => isChoice(column.type) || column.type === 'BOOLEAN')
-        .map((column) => {
-          const options =
-            column.type === 'BOOLEAN'
-              ? [
-                  { value: 'true', label: 'Có' },
-                  { value: 'none', label: 'Không' },
-                ]
-              : [
-                  ...column.options
-                    .filter(({ hidden }) => !hidden)
-                    .map(({ id, label }) => ({ value: id, label })),
-                  { value: 'none', label: 'Chưa nhập' },
-                ];
-          return {
-            id: column.id,
-            options,
-            selectedValues: options
-              .map(({ value }) => value)
-              .filter((value) => columnFilters[column.id]?.includes(value)),
-          };
-        }),
-    [layout, columnFilters],
+  const filterColumns = useMemo(() => customFilterColumns(layout), [layout]);
+  const custom = useColumnHeaderFilters(
+    filterColumns,
+    columnFilters,
+    (id, values) => {
+      setColumnFilters((previous) => ({ ...previous, [id]: values }));
+      resetPage();
+    },
   );
 
   const headerFilters = new Map<string, ColumnFilter>([
@@ -156,20 +140,7 @@ export default function useFacilityFilter(
         },
       },
     ],
-    ...customFilters.map(
-      ({ id, options, selectedValues }) =>
-        [
-          id,
-          {
-            options,
-            selectedValues,
-            onChange: (values: string[]) => {
-              setColumnFilters((previous) => ({ ...previous, [id]: values }));
-              resetPage();
-            },
-          },
-        ] as const,
-    ),
+    ...custom.headerFilters,
   ]);
 
   const filters = useMemo<FacilityFilters>(
@@ -178,11 +149,9 @@ export default function useFacilityFilter(
       industry,
       ward: wardFilter,
       officer: officerFilter,
-      columns: customFilters.flatMap(({ id, selectedValues }) =>
-        selectedValues.map((value) => `${id}:${value}`),
-      ),
+      columns: custom.columns,
     }),
-    [statusFilter, industry, wardFilter, officerFilter, customFilters],
+    [statusFilter, industry, wardFilter, officerFilter, custom.columns],
   );
 
   return {

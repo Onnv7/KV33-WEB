@@ -54,7 +54,19 @@ export function facetParams(filters: object) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value === undefined || value === null) continue;
-    if (key.startsWith('column:')) {
+    if (key === 'headerFilters') {
+      for (const [name, values] of Object.entries(
+        value as Record<string, string[]>,
+      )) {
+        for (const item of values) {
+          if (name.startsWith('column:'))
+            params.append('columns', `${name.slice(7)}:${item}`);
+          else if (name.startsWith('source:'))
+            params.append('source', `${name.slice(7)}:${item}`);
+          else params.append(name, item);
+        }
+      }
+    } else if (key.startsWith('column:')) {
       params.append('columns', `${key.slice(7)}:${value}`);
     } else {
       params.append(key, String(value));

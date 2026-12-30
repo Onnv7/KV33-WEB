@@ -11,3 +11,5 @@ export type ColumnFacet<T> = {
   multiple: boolean;
   rows: FacetRow<T>[];
 };
+
+export type HeaderFilters = { headerFilters?: Record<string, string[]> };
