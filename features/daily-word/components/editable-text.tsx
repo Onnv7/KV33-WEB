@@ -10,9 +10,11 @@ export function EditableText({
   raw,
   drafts,
   onChange,
+  locked = null,
 }: {
   path: TextPath;
   raw: string;
+  locked?: string | null;
   drafts: TextDrafts;
   onChange: (edit: TextEdit) => void;
 }) {
@@ -42,6 +44,16 @@ export function EditableText({
   function change(text: string) {
     onChange({ path, expected, text });
   }
+
+  if (locked)
+    return (
+      <span
+        title={locked}
+        className={`${boxClass} border-border bg-muted text-muted-foreground cursor-not-allowed border`}
+      >
+        {raw}
+      </span>
+    );
 
   if (!open)
     return (

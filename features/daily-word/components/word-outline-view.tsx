@@ -123,6 +123,7 @@ function DocumentTable({
                           cell: cellIndex,
                         }}
                         raw={text}
+                        locked={row.locked?.[cellIndex] ?? null}
                         drafts={props.textDrafts}
                         onChange={props.onTextChange}
                       />
@@ -251,6 +252,7 @@ export function WordOutlineView({
               <EditableText
                 path={block.path}
                 raw={block.text}
+                locked={block.locked}
                 drafts={textDrafts}
                 onChange={onTextChange}
               />
