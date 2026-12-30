@@ -18,12 +18,13 @@ export function windowTimes(data?: ReportWindow) {
     : data.isOpen
       ? `Đang mở nhập báo cáo${knownTime ? `, khóa lúc ${time}${nextDay ? ` ngày ${dayLabel}` : ''}` : ''}`
       : `Đã khóa nhập báo cáo${knownTime ? `, mở lại lúc ${time} ngày ${dayLabel}` : ''}`;
-  const shortMessage = !data
-    ? 'Đang tải…'
-    : data.isOpen
-      ? `Mở${knownTime ? ` · khóa ${time}${nextDay ? ` ${dayLabel}` : ''}` : ''}`
-      : `Đã khóa${knownTime ? ` · mở ${time} ${dayLabel}` : ''}`;
-  return { message, shortMessage };
+  const label = !data ? 'Đang tải…' : data.isOpen ? 'Đang mở' : 'Đã khóa';
+  const changeText = !knownTime
+    ? ''
+    : data?.isOpen
+      ? `Khóa lúc ${time}${nextDay ? ` · ${dayLabel}` : ''}`
+      : `Mở lúc ${time} · ${dayLabel}`;
+  return { message, label, changeText };
 }
 
 export function WindowBar({

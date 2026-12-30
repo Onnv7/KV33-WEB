@@ -70,7 +70,7 @@ export default function DashboardSidebar({
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="ml-auto rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+            className="ml-auto cursor-pointer rounded-lg p-2 text-slate-600 hover:bg-slate-100"
             aria-label="Đóng menu"
           >
             <X size={21} />
@@ -117,7 +117,10 @@ export default function DashboardSidebar({
                 {sidebarOpen && (
                   <>
                     {item.href ? (
-                      <Link href={item.href} className="flex-1 leading-5">
+                      <Link
+                        href={item.href}
+                        className="flex-1 cursor-pointer leading-5 after:absolute after:inset-0"
+                      >
                         {item.label}
                       </Link>
                     ) : (
@@ -130,7 +133,11 @@ export default function DashboardSidebar({
                         onClick={() =>
                           setExpandedMenu(isExpanded ? null : item.label)
                         }
-                        className="p-1"
+                        className={`cursor-pointer p-1 ${
+                          item.href
+                            ? 'relative z-10'
+                            : 'after:absolute after:inset-0'
+                        }`}
                         aria-label="Mở rộng menu"
                         aria-expanded={isExpanded}
                       >
@@ -148,7 +155,7 @@ export default function DashboardSidebar({
                 {!sidebarOpen && item.href && (
                   <Link
                     href={item.href}
-                    className="absolute inset-0"
+                    className="absolute inset-0 cursor-pointer"
                     title={item.label}
                     aria-label={item.label}
                   />
@@ -157,7 +164,7 @@ export default function DashboardSidebar({
                 {!sidebarOpen && !item.href && item.children && (
                   <button
                     type="button"
-                    className="absolute inset-0"
+                    className="absolute inset-0 cursor-pointer"
                     title={item.label}
                     aria-label={item.label}
                     onClick={() => {
@@ -178,7 +185,7 @@ export default function DashboardSidebar({
                         key={child.label}
                         href={child.href || '#'}
                         aria-current={childActive ? 'page' : undefined}
-                        className={`flex w-full items-center rounded-lg px-3 py-2.5 text-sm transition ${
+                        className={`flex w-full cursor-pointer items-center rounded-lg px-3 py-2.5 text-sm transition ${
                           childActive
                             ? 'bg-primary/10 text-primary font-semibold'
                             : 'text-muted-foreground hover:bg-muted hover:text-primary'
@@ -230,7 +237,7 @@ export default function DashboardSidebar({
               type="button"
               title="Đăng xuất"
               onClick={logout}
-              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive rounded-lg p-2"
+              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive cursor-pointer rounded-lg p-2"
             >
               <LogOut size={18} />
             </button>

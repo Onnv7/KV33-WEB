@@ -54,7 +54,7 @@ export default function DashboardLayout({
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <button
             type="button"
-            className="absolute inset-0 bg-black/50"
+            className="absolute inset-0 cursor-pointer bg-black/50"
             aria-label="Đóng menu"
             onClick={() => setMobileOpen(false)}
           />
@@ -77,7 +77,7 @@ export default function DashboardLayout({
             <button
               type="button"
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="hidden shrink-0 rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:block"
+              className="hidden shrink-0 cursor-pointer rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:block"
               aria-label="Đóng hoặc mở menu"
             >
               {sidebarOpen ? <X size={21} /> : <Menu size={21} />}
@@ -86,7 +86,7 @@ export default function DashboardLayout({
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="shrink-0 rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="shrink-0 cursor-pointer rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
               aria-label="Mở menu"
               aria-expanded={mobileOpen}
             >
