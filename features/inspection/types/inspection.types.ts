@@ -116,18 +116,22 @@ export type ImportEntry = {
   date: string;
   typeId: string;
   note?: string;
+  accountId?: string;
+  scheduleValues?: CustomValueChanges;
 };
 
 export type ImportResult = {
   created: number;
   errors: {
     index: number;
+    column?: string;
     reason:
       | 'unmanaged'
       | 'facility-unavailable'
       | 'duplicate'
       | 'type-unavailable'
       | 'invalid-date'
-      | 'officer-unavailable';
+      | 'officer-unavailable'
+      | 'invalid-values';
   }[];
 };

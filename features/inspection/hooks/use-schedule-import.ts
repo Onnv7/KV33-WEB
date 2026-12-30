@@ -1,4 +1,6 @@
+import { accountApi } from '@/features/account/account.api';
 import { catalogApi } from '@/features/catalog/catalog.api';
+import { tableColumnApi } from '@/features/table-column/table-column.api';
 import { useRef, useState } from 'react';
 import { inspectionService } from '@/features/inspection/inspection.service';
 import {
@@ -41,20 +43,32 @@ export function useScheduleImport({
     useState<ReturnType<typeof parseScheduleWorkbook>>();
   const entries = validEntries(preview?.rows ?? []);
 
+  async function loadOfficers() {
+    return scopeOfficerId ? undefined : accountApi.getOfficers();
+  }
+
   async function download() {
     setDownloading(true);
     setTemplateError('');
     try {
-      const [facilities, types] = await Promise.all([
-        loadBatchFacilities(batchId, templateOfficerId),
-        catalogApi.list('inspection-types'),
-      ]);
+      const [facilities, types, layout, facilityLayout, officers] =
+        await Promise.all([
+          loadBatchFacilities(batchId, templateOfficerId),
+          catalogApi.list('inspection-types'),
+          tableColumnApi.list('schedule'),
+          tableColumnApi.list('facility'),
+          loadOfficers(),
+        ]);
       const { buildScheduleTemplate } =
         await import('@/features/inspection/schedule-excel');
       const { downloadExcelWorkbook } =
         await import('@/shared/excel/excel-export');
       await downloadExcelWorkbook(
-        await buildScheduleTemplate(facilities, types),
+        await buildScheduleTemplate(facilities, types, {
+          layout,
+          facilityLayout,
+          officers,
+        }),
         'mau-lich-kiem-tra.xlsx',
       );
     } catch (error) {
@@ -85,15 +99,19 @@ export function useScheduleImport({
       const workbook = new Workbook();
       await workbook.xlsx.load(await file.arrayBuffer());
       if (version.current !== request) return;
-      const [facilities, types] = await Promise.all([
+      const [facilities, types, layout, officers] = await Promise.all([
         loadBatchFacilities(batchId, scopeOfficerId),
         catalogApi.list('inspection-types'),
+        tableColumnApi.list('schedule'),
+        loadOfficers(),
       ]);
       if (version.current !== request) return;
       const { rows, skipped } = parseScheduleWorkbook(
         workbook,
         facilities,
         types,
+        layout,
+        officers,
       );
       const candidates = validEntries(rows);
       const errors = candidates.length

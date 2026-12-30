@@ -4,6 +4,14 @@ import type { FacilityItemType } from '@/features/facility/types/facility-respon
 import type { ImportEntry, ImportResult } from './types/inspection.types';
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
 import { defaultInspectionType } from './inspection-type';
+import type { Officer } from '@/features/account/account.api';
+import { isMultiple, isNumeric } from '@/features/table-column/column-types';
+import {
+  editableColumns,
+  parseCustomDraft,
+  type CustomDraft,
+} from '@/features/table-column/custom-values';
+import type { TableColumn } from '@/features/table-column/types/table-column.types';
 
 export class ScheduleFileError extends Error {}
 
@@ -75,11 +83,109 @@ function uniqueIndex(items: Facility[], field: keyof Facility) {
   return index;
 }
 
+export const scheduleHeaders = {
+  number: 'STT',
+  facility: 'Cơ sở',
+  date: 'Ngày kiểm tra',
+  officer: 'Cán bộ kiểm tra',
+  type: 'Loại kiểm tra',
+  note: 'Ghi chú',
+  facilityId: 'ID cơ sở',
+};
+
+export function scheduleTemplateColumns(layout: TableColumn[]) {
+  const used = new Set(Object.values(scheduleHeaders));
+  const titled = (column: TableColumn) => {
+    let header = column.label.trim();
+    for (let index = 2; used.has(header); index++)
+      header = `${column.label.trim()} (${index})`;
+    used.add(header);
+    return { column, header };
+  };
+  const sources = layout
+    .filter(
+      (column) =>
+        !column.hidden && column.sourceKey && column.sourceKey !== 'name',
+    )
+    .map(titled);
+  const inputs = editableColumns(layout)
+    .map(titled)
+    .map((item) => ({
+      ...item,
+      header: item.column.required ? `${item.header} *` : item.header,
+    }));
+  return { sources, inputs };
+}
+
+export function officerLabels(officers: readonly Officer[]) {
+  return officers.map(({ id, fullName }) => {
+    const name = fullName.trim();
+    const shared = officers.filter((item) => item.fullName.trim() === name);
+    return {
+      id,
+      label: shared.length > 1 ? `${name} — ${id.slice(0, 8)}` : name,
+    };
+  });
+}
+
+function optionId(column: TableColumn, label: string) {
+  const key = label.trim().toLowerCase();
+  return column.options.find(
+    (option) => !option.hidden && option.label.trim().toLowerCase() === key,
+  )?.id;
+}
+
+function draftValue(
+  column: TableColumn,
+  value: CellValue,
+  text: string,
+): { draft: string | string[] } | { error: string } {
+  const invalid = { error: `${column.label}: giá trị không hợp lệ` };
+  if (!text) return { draft: isMultiple(column.type) ? [] : '' };
+  if (column.type === 'DATE') {
+    const day = parseScheduleDate(value);
+    return day ? { draft: day } : invalid;
+  }
+  if (column.type === 'BOOLEAN') {
+    const answer = text.toLowerCase();
+    if (answer === 'có') return { draft: 'true' };
+    return answer === 'không' ? { draft: 'false' } : invalid;
+  }
+  if (isMultiple(column.type)) {
+    const ids = text
+      .split(/[;,\n]/)
+      .filter((label) => label.trim())
+      .map((label) => optionId(column, label));
+    return ids.every((id) => id !== undefined) ? { draft: ids } : invalid;
+  }
+  if (column.type === 'SELECT' || column.type === 'ENUM') {
+    const id = optionId(column, text);
+    return id ? { draft: id } : invalid;
+  }
+  if (isNumeric(column.type) && typeof value === 'number')
+    return {
+      draft: value.toLocaleString('vi-VN', {
+        useGrouping: false,
+        maximumFractionDigits: 20,
+      }),
+    };
+  return { draft: text };
+}
+
 export function parseScheduleWorkbook(
   workbook: Workbook,
   facilities: Facility[],
   types: readonly CatalogItem[],
+  layout: TableColumn[] = [],
+  officers?: readonly Officer[],
 ) {
+  const { inputs } = scheduleTemplateColumns(layout);
+  const officerIds = new Map(
+    officerLabels(officers ?? []).map(({ id, label }) => [
+      label.toLowerCase(),
+      id,
+    ]),
+  );
   const sheet = workbook.worksheets[0];
   const columns = new Map<string, number>();
   sheet?.getRow(1).eachCell((cell, column) => {
@@ -173,13 +279,46 @@ export function parseScheduleWorkbook(
           : 'Không tìm thấy cơ sở trong danh sách.';
     else if (note.length > 1000)
       preview.error = 'Ghi chú vượt quá 1.000 ký tự.';
-    else
-      preview.entry = {
-        facilityId: match.id,
-        date,
-        typeId: option.id,
-        ...(note ? { note } : {}),
-      };
+    else {
+      const officerName = officers ? text(scheduleHeaders.officer) : '';
+      const accountId = officerIds.get(officerName.toLowerCase());
+      const draft: CustomDraft = {};
+      let problem =
+        officerName && !accountId
+          ? 'Không tìm thấy cán bộ kiểm tra trong danh sách.'
+          : undefined;
+      for (const { column, header } of inputs) {
+        const index =
+          columns.get(header) ?? columns.get(header.replace(/ \*$/, ''));
+        const target = index ? row.getCell(index) : undefined;
+        const raw = target?.formula ? target.result : target?.value;
+        const parsed = draftValue(
+          column,
+          raw as CellValue,
+          raw == null ? '' : String(target?.text ?? '').trim(),
+        );
+        if ('error' in parsed) problem ??= parsed.error;
+        else draft[column.id] = parsed.draft;
+      }
+      const custom = parseCustomDraft(
+        inputs.map(({ column }) => column),
+        draft,
+      );
+      problem ??= custom.error;
+      const scheduleValues = Object.fromEntries(
+        Object.entries(custom.values).filter(([, value]) => value !== null),
+      );
+      if (problem) preview.error = problem;
+      else
+        preview.entry = {
+          facilityId: match.id,
+          date,
+          typeId: option.id,
+          ...(note ? { note } : {}),
+          ...(accountId ? { accountId } : {}),
+          ...(Object.keys(scheduleValues).length ? { scheduleValues } : {}),
+        };
+    }
     rows.push(preview);
   });
   return { rows, skipped };
@@ -192,6 +331,7 @@ const reasons: Record<ImportResult['errors'][number]['reason'], string> = {
   'invalid-date': 'Ngày kiểm tra không hợp lệ.',
   'type-unavailable': 'Loại kiểm tra này đã ẩn hoặc không còn.',
   'officer-unavailable': 'Không có cán bộ quản lý phù hợp.',
+  'invalid-values': 'Giá trị cột bổ sung không hợp lệ.',
 };
 
 export function validEntries(rows: PreviewRow[]) {
@@ -204,12 +344,15 @@ export function applyImportErrors(
 ) {
   const sent = rows.filter((row) => row.entry && !row.error);
   const messages = new Map<number, string>();
-  for (const { index, reason } of errors) {
+  for (const { index, reason, column } of errors) {
     if (!sent[index])
       throw new ScheduleFileError(
         'Không xác định được dòng lỗi. Vui lòng kiểm tra lại tệp.',
       );
-    messages.set(sent[index].number, reasons[reason]);
+    messages.set(
+      sent[index].number,
+      column ? `${reasons[reason]} Cột: ${column}.` : reasons[reason],
+    );
   }
   return rows.map((row) =>
     messages.has(row.number)
