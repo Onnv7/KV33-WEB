@@ -18,6 +18,7 @@ export const RouteConstant = {
       outreach: `${routeLv1.dashboard}/daily-report/outreach`,
       figures: `${routeLv1.dashboard}/daily-report/figures`,
       word: `${routeLv1.dashboard}/daily-report/word`,
+      random: `${routeLv1.dashboard}/daily-report/random`,
     },
     inspection: `${routeLv1.dashboard}/inspection-schedule`,
     account: `${routeLv1.dashboard}/account`,

@@ -56,7 +56,10 @@ export function getDashboardMenu(role: Role | null) {
         { label: 'Tuyên truyền', href: RouteConstant.dashboard.dailyReport.outreach },
         { label: 'Số liệu ngày', href: RouteConstant.dashboard.dailyReport.figures },
         ...(role === Role.ADMIN
-          ? [{ label: 'Báo cáo Word', href: RouteConstant.dashboard.dailyReport.word }]
+          ? [
+              { label: 'Báo cáo Word', href: RouteConstant.dashboard.dailyReport.word },
+              { label: 'Tạo số liệu ngẫu nhiên', href: RouteConstant.dashboard.dailyReport.random },
+            ]
           : []),
       ],
     },

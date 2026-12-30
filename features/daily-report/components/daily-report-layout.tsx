@@ -10,7 +10,11 @@ import { DailyReportProvider } from '../context/daily-report-context';
 export default function DailyReportLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, isLoading } = useAuth();
-  if (!isLoading && user?.role !== Role.ADMIN && pathname === RouteConstant.dashboard.dailyReport.word)
+  const adminPaths: string[] = [
+    RouteConstant.dashboard.dailyReport.word,
+    RouteConstant.dashboard.dailyReport.random,
+  ];
+  if (!isLoading && user?.role !== Role.ADMIN && adminPaths.includes(pathname))
     return <p className="text-sm">Bạn không có quyền xem trang này.</p>;
 
   return (

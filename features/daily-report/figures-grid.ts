@@ -22,6 +22,7 @@ export type FigureGridRow = {
   name: string;
   draft: CustomDraft;
   editable: boolean;
+  generatedKeys: string[];
   changed: boolean;
   empty: boolean;
 };
@@ -76,6 +77,11 @@ export function gridRows(
       name,
       draft,
       editable,
+      generatedKeys: (saved?.generatedKeys ?? []).filter(
+        (id) =>
+          JSON.stringify(draft[id] ?? '') ===
+          JSON.stringify(original[id] ?? ''),
+      ),
       changed: !sameDraft(columns, draft, original),
       empty: isEmptyDraft(columns, draft),
     };

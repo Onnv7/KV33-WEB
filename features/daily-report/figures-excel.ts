@@ -4,6 +4,7 @@ import {
   styleExportSheet,
 } from '@/shared/excel/excel-export';
 import { formatDate } from '@/shared/format-date';
+import { generatedNote } from './generated-note';
 import type { FigureValues, FiguresSummary } from './types/figures.types';
 import type { DateRange } from './types/report.types';
 
@@ -50,6 +51,13 @@ export function buildFiguresWorkbook(
     })),
     summary,
   );
+  if (summary.generatedCells > 0)
+    for (const sheet of workbook.worksheets) {
+      sheet.addRow([]);
+      sheet.addRow([generatedNote(summary.generatedCells)]).font = {
+        italic: true,
+      };
+    }
   workbook.title = `Số liệu ngày ${formatDate(range.from)} - ${formatDate(range.to)}`;
   return workbook;
 }

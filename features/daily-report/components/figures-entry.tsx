@@ -27,7 +27,11 @@ import {
 } from '../figures-grid';
 import { useReportAction } from '../hooks/use-report-action';
 import type { FiguresDay, FiguresSaveBody } from '../types/figures.types';
-import { FiguresTable, type FigureColumn } from './figures-table';
+import {
+  FiguresTable,
+  generatedCell,
+  type FigureColumn,
+} from './figures-table';
 import { LoadError, primaryButton, secondaryButton } from './report-controls';
 
 function shiftDay(day: string, offset: number) {
@@ -200,6 +204,15 @@ export function FiguresEntry() {
           </fieldset>
         )}
       </div>
+      {!failed && rows.some((row) => row.generatedKeys.length > 0) && (
+        <p className="border-border text-muted-foreground flex items-center gap-2 border-t px-4 py-2 text-sm">
+          <span
+            aria-hidden
+            className={`${generatedCell} border-border size-4 rounded border`}
+          />
+          Ô tô màu: số tự sinh
+        </p>
+      )}
       {ready && !failed && data.canWrite && (
         <div className="border-border flex justify-end border-t px-4 py-3">
           <button

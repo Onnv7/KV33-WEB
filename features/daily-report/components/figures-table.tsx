@@ -19,6 +19,8 @@ const headerTone = (tone?: ColumnTone) =>
   `${tone?.header ?? 'text-muted-foreground'} ${headerCell}`;
 const bodyCell = 'px-2 py-1.5 align-middle';
 
+export const generatedCell = 'bg-amber-200';
+
 function headerGroups(columns: FigureColumn[]) {
   const groups: { name?: string; columns: FigureColumn[] }[] = [];
   for (const column of columns) {
@@ -111,9 +113,10 @@ export function FiguresTable({
             {columns.map((column) => (
               <td
                 key={column.id}
-                className={`${bodyCell} ${column.tone?.cell ?? ''}`}
+                className={`${bodyCell} ${row.generatedKeys.includes(column.id) ? generatedCell : (column.tone?.cell ?? '')}`}
               >
                 <FigureInput
+                  generated={row.generatedKeys.includes(column.id)}
                   column={column}
                   label={`${column.label} của ${row.name || `dòng ${index + 1}`}`}
                   draft={row.draft}
@@ -152,8 +155,10 @@ function FigureInput({
   label,
   draft,
   disabled,
+  generated,
   onChange,
 }: {
+  generated: boolean;
   column: TableColumn;
   label: string;
   draft: CustomDraft;
@@ -176,7 +181,7 @@ function FigureInput({
   return (
     <input
       aria-label={label}
-      className={`${inputClass()} text-center tabular-nums`}
+      className={`${inputClass()} text-center tabular-nums ${generated ? 'bg-amber-100!' : ''}`}
       inputMode={integer ? 'numeric' : 'decimal'}
       min={0}
       disabled={disabled}

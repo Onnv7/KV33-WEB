@@ -9,6 +9,7 @@ export type FigureRow = {
   officerId: string;
   officerName: string | null;
   customValues: CustomValues | null;
+  generatedKeys: string[];
   canEdit: boolean;
   canDelete: boolean;
   lastUpdate?: LastUpdate;
@@ -39,4 +40,5 @@ export type FiguresSummary = {
     values: FigureValues;
   }[];
   byDay: { day: string; values: FigureValues }[];
+  generatedCells: number;
 };

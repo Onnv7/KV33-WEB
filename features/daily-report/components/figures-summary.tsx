@@ -8,6 +8,7 @@ import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
 import { useDailyReport } from '../context/daily-report-context';
 import { dateRange } from '../date-ranges';
+import { generatedNote } from '../generated-note';
 import { figuresApi } from '../figures.api';
 import type {
   FigureValues,
@@ -102,6 +103,11 @@ export function FiguresSummary() {
               values: row.values,
             }))}
           />
+          {data.generatedCells > 0 && (
+            <p className="text-muted-foreground text-sm">
+              {generatedNote(data.generatedCells)}
+            </p>
+          )}
         </>
       )}
     </div>
