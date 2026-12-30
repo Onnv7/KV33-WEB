@@ -61,7 +61,15 @@ export type TemplateView = {
   dropZeroLines: boolean;
   outputName: string;
   lastAutoRun: string | null;
+  hasPrevious: boolean;
+  previousUploadedAt: string | null;
 };
+
+export type TextPath =
+  | { kind: 'paragraph'; body: number }
+  | { kind: 'cell'; body: number; row: number; cell: number };
+
+export type TextEdit = { path: TextPath; expected: string; text: string };
 
 export type ReportFile = {
   id: string;
@@ -98,6 +106,8 @@ export type OutlineParagraph = {
   kind: 'paragraph';
   segments: OutlineSegment[];
   dropped: boolean;
+  path: TextPath;
+  text: string;
 };
 
 export type OutlineCell = OutlineSegment[];
@@ -106,7 +116,13 @@ export type OutlineTable = {
   kind: 'table';
   key: string | null;
   removed: boolean;
-  rows: { cells: OutlineCell[]; generated: boolean }[];
+  body: number;
+  rows: {
+    cells: OutlineCell[];
+    generated: boolean;
+    row: number | null;
+    texts: string[] | null;
+  }[];
 };
 
 export type OutlineBlock = OutlineParagraph | OutlineTable;

@@ -9,9 +9,12 @@ import type {
   DailyWordConfig,
   OutlineSegment,
   OutlineTable,
+  TextEdit,
 } from '../types/daily-word.types';
 import type { useWordOutline } from '../use-word-outline';
 import { countGeneratedRows, type WordSelection } from '../word-designer-data';
+import type { TextDrafts } from '../word-text-drafts';
+import { EditableText } from './editable-text';
 import { WordInput } from './word-fields';
 
 const selectedRing = 'ring-primary ring-2 ring-inset';
@@ -23,6 +26,8 @@ type DocumentSelection = {
   selection: WordSelection | null;
   onSelect: (selection: WordSelection) => void;
   showCodes: boolean;
+  textDrafts: TextDrafts | null;
+  onTextChange: (edit: TextEdit) => void;
 };
 
 function DocumentSegments({
@@ -100,14 +105,33 @@ function DocumentTable({
               key={index}
               className={row.generated ? 'bg-primary/5' : undefined}
             >
-              {row.cells.map((cell, cellIndex) => (
-                <td
-                  key={cellIndex}
-                  className="border-border border-t border-r px-3 py-2 align-top wrap-anywhere whitespace-pre-wrap last:border-r-0"
-                >
-                  <DocumentSegments {...props} segments={cell} />
-                </td>
-              ))}
+              {row.cells.map((cell, cellIndex) => {
+                const text = row.texts?.[cellIndex];
+                return (
+                  <td
+                    key={cellIndex}
+                    className="border-border border-t border-r px-3 py-2 align-top wrap-anywhere whitespace-pre-wrap last:border-r-0"
+                  >
+                    {props.textDrafts &&
+                    row.row !== null &&
+                    text !== undefined ? (
+                      <EditableText
+                        path={{
+                          kind: 'cell',
+                          body: table.body,
+                          row: row.row,
+                          cell: cellIndex,
+                        }}
+                        raw={text}
+                        drafts={props.textDrafts}
+                        onChange={props.onTextChange}
+                      />
+                    ) : (
+                      <DocumentSegments {...props} segments={cell} />
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>
@@ -122,8 +146,10 @@ export function WordOutlineView({
   onDateChange,
   templateKeys,
   documentRef,
+  onToggleTextEdit,
   ...selectionProps
 }: Omit<DocumentSelection, 'showCodes'> & {
+  onToggleTextEdit: () => void;
   resource: ReturnType<typeof useWordOutline>;
   date: string;
   onDateChange: (value: string) => void;
@@ -136,6 +162,9 @@ export function WordOutlineView({
     Object.hasOwn(selectionProps.config.placeholders, name),
   ).length;
   const segmentProps = { ...selectionProps, showCodes };
+  const { textDrafts, onTextChange } = selectionProps;
+  const editing = textDrafts !== null;
+  const changed = Object.keys(textDrafts ?? {}).length > 0;
 
   return (
     <section className={`min-w-0 ${filterPanel}`} aria-label="Mẫu báo cáo">
@@ -158,27 +187,39 @@ export function WordOutlineView({
             onChange={onDateChange}
           />
         </div>
-        <div
-          role="group"
-          aria-label="Cách hiển thị"
-          className="border-border bg-muted inline-flex rounded-lg border p-0.5"
+        <button
+          type="button"
+          className={editing ? primaryButton : secondaryButton}
+          aria-pressed={editing}
+          disabled={editing ? changed : loading || !outline?.blocks.length}
+          title={changed ? 'Bấm Lưu hoặc Hủy để thoát sửa chữ.' : undefined}
+          onClick={onToggleTextEdit}
         >
-          {[false, true].map((isCode) => (
-            <button
-              key={String(isCode)}
-              type="button"
-              className={
-                isCode === showCodes
-                  ? primaryButton
-                  : secondaryButton + ' border-transparent bg-transparent'
-              }
-              aria-pressed={showCodes === isCode}
-              onClick={() => setShowCodes(isCode)}
-            >
-              {isCode ? 'Hiện mã' : 'Hiện số liệu'}
-            </button>
-          ))}
-        </div>
+          Sửa chữ
+        </button>
+        {!editing && (
+          <div
+            role="group"
+            aria-label="Cách hiển thị"
+            className="border-border bg-muted inline-flex rounded-lg border p-0.5"
+          >
+            {[false, true].map((isCode) => (
+              <button
+                key={String(isCode)}
+                type="button"
+                className={
+                  isCode === showCodes
+                    ? primaryButton
+                    : secondaryButton + ' border-transparent bg-transparent'
+                }
+                aria-pressed={showCodes === isCode}
+                onClick={() => setShowCodes(isCode)}
+              >
+                {isCode ? 'Hiện mã' : 'Hiện số liệu'}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {error && <LoadError retry={retry}>{error}</LoadError>}
       {outline?.error && (
@@ -205,6 +246,15 @@ export function WordOutlineView({
         {outline?.blocks.map((block, index) =>
           block.kind === 'table' ? (
             <DocumentTable key={index} table={block} {...segmentProps} />
+          ) : textDrafts ? (
+            <div key={index}>
+              <EditableText
+                path={block.path}
+                raw={block.text}
+                drafts={textDrafts}
+                onChange={onTextChange}
+              />
+            </div>
           ) : (
             <p key={index} className="whitespace-pre-wrap">
               <span

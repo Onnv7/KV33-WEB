@@ -4,9 +4,11 @@ import type {
   Source,
   TemplateSettings,
   TemplateView,
+  TextEdit,
 } from '../types/daily-word.types';
 import { useWordOutline } from '../use-word-outline';
 import { indexOutline, type WordSelection } from '../word-designer-data';
+import type { TextDrafts } from '../word-text-drafts';
 import { WordEditorPanel } from './word-editor-panel';
 import { WordOutlineView } from './word-outline-view';
 
@@ -30,6 +32,9 @@ export function WordDesigner({
   date,
   onDateChange,
   onConfigChange,
+  textDrafts,
+  onToggleTextEdit,
+  onTextChange,
 }: {
   draft: TemplateSettings;
   saved: TemplateView;
@@ -37,6 +42,9 @@ export function WordDesigner({
   date: string;
   onDateChange: (date: string) => void;
   onConfigChange: (config: DailyWordConfig) => void;
+  textDrafts: TextDrafts | null;
+  onToggleTextEdit: () => void;
+  onTextChange: (edit: TextEdit) => void;
 }) {
   const { config } = draft;
   const resource = useWordOutline(draft, date);
@@ -131,6 +139,9 @@ export function WordDesigner({
         selection={selection}
         onSelect={select}
         documentRef={documentRef}
+        textDrafts={textDrafts}
+        onToggleTextEdit={onToggleTextEdit}
+        onTextChange={onTextChange}
       />
       <WordEditorPanel
         selection={selection}

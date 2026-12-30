@@ -8,6 +8,7 @@ import type {
   Source,
   TemplateSettings,
   TemplateView,
+  TextEdit,
 } from './types/daily-word.types';
 
 const endpoint = ApiPath.DAILY_WORD;
@@ -80,6 +81,18 @@ export const dailyWordApi = {
     const { data } = await axiosAuth.post<
       TemplateView | ApiResponse<TemplateView>
     >(`${endpoint}/template/reset`, undefined, apiOptions);
+    return unwrap(data);
+  },
+  async editText(edits: TextEdit[]) {
+    const { data } = await axiosAuth.put<
+      TemplateView | ApiResponse<TemplateView>
+    >(`${endpoint}/template/text`, { edits }, apiOptions);
+    return unwrap(data);
+  },
+  async restore() {
+    const { data } = await axiosAuth.post<
+      TemplateView | ApiResponse<TemplateView>
+    >(`${endpoint}/template/restore`, undefined, apiOptions);
     return unwrap(data);
   },
   async getSources() {

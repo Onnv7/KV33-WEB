@@ -15,6 +15,25 @@ const uploadFormat = new Intl.DateTimeFormat('vi-VN', {
   timeStyle: 'short',
 });
 
+const previousFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  day: '2-digit',
+  month: '2-digit',
+  hourCycle: 'h23',
+});
+
+export function previousTime(value: string | null) {
+  if (!value) return '';
+  const parts = Object.fromEntries(
+    previousFormat
+      .formatToParts(new Date(value))
+      .map((part) => [part.type, part.value]),
+  );
+  return `${parts.hour}:${parts.minute} ${parts.day}/${parts.month}`;
+}
+
 export function TemplateSettingsHeader({
   saved,
   draft,
@@ -22,6 +41,7 @@ export function TemplateSettingsHeader({
   onUpload,
   onDownload,
   onReset,
+  onRestore,
 }: {
   saved: TemplateView;
   draft: TemplateSettings;
@@ -29,6 +49,7 @@ export function TemplateSettingsHeader({
   onUpload: (file: File) => void;
   onDownload: () => void;
   onReset: () => void;
+  onRestore: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -72,6 +93,17 @@ export function TemplateSettingsHeader({
           >
             Tải mẫu đang dùng
           </button>
+          {saved.hasPrevious && (
+            <button
+              type="button"
+              className={secondaryButton}
+              onClick={onRestore}
+            >
+              Khôi phục bản trước
+              {saved.previousUploadedAt &&
+                ` (${previousTime(saved.previousUploadedAt)})`}
+            </button>
+          )}
           <button type="button" className={secondaryButton} onClick={onReset}>
             Khôi phục mặc định
           </button>

@@ -15,10 +15,15 @@ import type {
   TemplateSettings,
   TemplateView,
 } from '../types/daily-word.types';
+import { changeDraft, type TextDrafts } from '../word-text-drafts';
 import { useWordActions } from '../use-word-actions';
-import { TemplateSettingsHeader } from './template-settings-header';
+import {
+  previousTime,
+  TemplateSettingsHeader,
+} from './template-settings-header';
 import { WordDesigner } from './word-designer';
 import { WordSaveBar } from './word-save-bar';
+import { WordTextSaveBar } from './word-text-save-bar';
 
 const confirmations = {
   reset: {
@@ -29,7 +34,18 @@ const confirmations = {
   upload: {
     title: 'Tải mẫu lên',
     label: 'Tải lên',
-    message: 'Thiết lập chưa lưu sẽ bị mất khi tải mẫu mới. Tiếp tục?',
+    message:
+      'Thiết lập và chữ sửa chưa lưu sẽ bị mất khi tải mẫu mới. Tiếp tục?',
+  },
+  restore: {
+    title: 'Khôi phục bản trước',
+    label: 'Khôi phục',
+    message: 'Đổi mẫu đang dùng về bản trước?',
+  },
+  text: {
+    title: 'Lưu chữ đã sửa',
+    label: 'Lưu',
+    message: 'Thiết lập chưa lưu sẽ được lưu cùng với chữ đã sửa. Tiếp tục?',
   },
   preview: {
     title: 'Lưu thiết lập để xem trước',
@@ -41,8 +57,17 @@ const confirmations = {
 
 type Confirmation =
   | { kind: 'reset' }
+  | { kind: 'restore' }
+  | { kind: 'text' }
   | { kind: 'upload'; file: File }
   | { kind: 'preview'; date: string };
+
+const successMessages = {
+  reset: 'Đã khôi phục mẫu mặc định.',
+  upload: 'Đã tải mẫu lên.',
+  restore: 'Đã khôi phục bản trước.',
+  text: 'Đã lưu chữ đã sửa.',
+};
 
 function settingsOf({
   config,
@@ -65,10 +90,13 @@ function SettingsEditor({
   const [previewDate, setPreviewDate] = useState(todayInVietnam);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [templateVersion, setTemplateVersion] = useState(0);
+  const [textDrafts, setTextDrafts] = useState<TextDrafts | null>(null);
   const toast = useToast();
   const { busy, error, clearError, run, preview } = useWordActions();
   const dirty = JSON.stringify(draft) !== JSON.stringify(settingsOf(saved));
-  const leaveGuard = useLeaveGuard(dirty);
+  const textEdits = Object.values(textDrafts ?? {});
+  const textDirty = textEdits.length > 0;
+  const leaveGuard = useLeaveGuard(dirty || textDirty);
 
   function accept(view: TemplateView) {
     setSaved(view);
@@ -77,6 +105,18 @@ function SettingsEditor({
 
   async function save() {
     accept(await dailyWordApi.saveTemplate(draft));
+  }
+
+  async function saveText() {
+    if (dirty) await save();
+    accept(await dailyWordApi.editText(textEdits));
+    setTextDrafts(null);
+  }
+
+  function replaceTemplate(view: TemplateView) {
+    accept(view);
+    setTextDrafts(null);
+    setTemplateVersion((version) => version + 1);
   }
 
   function requestConfirmation(next: Confirmation) {
@@ -89,13 +129,12 @@ function SettingsEditor({
       toast.error({ message: 'Chọn file .docx có dung lượng tối đa 5 MB.' });
       return;
     }
-    if (dirty) {
+    if (dirty || textDirty) {
       requestConfirmation({ kind: 'upload', file });
       return;
     }
     void run(async () => {
-      accept(await dailyWordApi.uploadTemplate(file));
-      setTemplateVersion((version) => version + 1);
+      replaceTemplate(await dailyWordApi.uploadTemplate(file));
     }, 'Đã tải mẫu lên.');
   }
 
@@ -107,21 +146,22 @@ function SettingsEditor({
           await save();
           setConfirmation(null);
           await preview(confirmation.date);
-        } else {
-          const view =
+          return;
+        }
+        if (confirmation.kind === 'text') await saveText();
+        else
+          replaceTemplate(
             confirmation.kind === 'reset'
               ? await dailyWordApi.resetTemplate()
-              : await dailyWordApi.uploadTemplate(confirmation.file);
-          accept(view);
-          setTemplateVersion((version) => version + 1);
-          setConfirmation(null);
-        }
+              : confirmation.kind === 'restore'
+                ? await dailyWordApi.restore()
+                : await dailyWordApi.uploadTemplate(confirmation.file),
+          );
+        setConfirmation(null);
       },
-      confirmation.kind === 'reset'
-        ? 'Đã khôi phục mẫu mặc định.'
-        : confirmation.kind === 'upload'
-          ? 'Đã tải mẫu lên.'
-          : undefined,
+      confirmation.kind === 'preview'
+        ? undefined
+        : successMessages[confirmation.kind],
     );
   }
 
@@ -144,6 +184,7 @@ function SettingsEditor({
             })
           }
           onReset={() => requestConfirmation({ kind: 'reset' })}
+          onRestore={() => requestConfirmation({ kind: 'restore' })}
         />
         <WordDesigner
           key={templateVersion}
@@ -155,20 +196,44 @@ function SettingsEditor({
           onConfigChange={(config) =>
             setDraft((current) => ({ ...current, config }))
           }
+          textDrafts={textDrafts}
+          onToggleTextEdit={() => {
+            clearError();
+            setTextDrafts((current) => (current ? null : {}));
+          }}
+          onTextChange={(edit) =>
+            setTextDrafts((current) => current && changeDraft(current, edit))
+          }
         />
       </fieldset>
-      <WordSaveBar
-        dirty={dirty}
-        busy={busy}
-        date={previewDate}
-        error={confirmation || leaveGuard.target ? undefined : error}
-        onPreview={() => {
-          if (dirty)
-            requestConfirmation({ kind: 'preview', date: previewDate });
-          else void run(() => preview(previewDate));
-        }}
-        onSave={() => void run(save, 'Đã lưu thiết lập.')}
-      />
+      {textDrafts ? (
+        <WordTextSaveBar
+          count={textEdits.length}
+          busy={busy}
+          error={confirmation || leaveGuard.target ? undefined : error}
+          onSave={() => {
+            if (dirty) requestConfirmation({ kind: 'text' });
+            else void run(saveText, successMessages.text);
+          }}
+          onCancel={() => {
+            clearError();
+            setTextDrafts(null);
+          }}
+        />
+      ) : (
+        <WordSaveBar
+          dirty={dirty}
+          busy={busy}
+          date={previewDate}
+          error={confirmation || leaveGuard.target ? undefined : error}
+          onPreview={() => {
+            if (dirty)
+              requestConfirmation({ kind: 'preview', date: previewDate });
+            else void run(() => preview(previewDate));
+          }}
+          onSave={() => void run(save, 'Đã lưu thiết lập.')}
+        />
+      )}
       <LeaveGuardModal
         open={Boolean(leaveGuard.target)}
         busy={busy}
@@ -179,10 +244,13 @@ function SettingsEditor({
         }}
         onDiscard={leaveGuard.leave}
         onSave={() =>
-          void run(async () => {
-            await save();
-            leaveGuard.leave();
-          }, 'Đã lưu thiết lập.')
+          void run(
+            async () => {
+              await (textDirty ? saveText() : save());
+              leaveGuard.leave();
+            },
+            textDirty ? successMessages.text : 'Đã lưu thiết lập.',
+          )
         }
       />
       <ConfirmModal
@@ -195,6 +263,13 @@ function SettingsEditor({
         onClose={() => setConfirmation(null)}
       >
         {prompt?.message}
+        {confirmation?.kind === 'restore' && (
+          <>
+            {saved.previousUploadedAt &&
+              ` Bản trước lúc ${previousTime(saved.previousUploadedAt)}.`}
+            {(dirty || textDirty) && ' Thay đổi chưa lưu sẽ bị mất.'}
+          </>
+        )}
         {error && confirmation && (
           <p role="alert" className="text-destructive">
             {error}
