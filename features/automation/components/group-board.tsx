@@ -44,7 +44,10 @@ type Size = { width: number; height: number };
 type Point = { x: number; y: number };
 
 const nodeTypes = { card: AutomationCard, info: InfoCardNode };
-const fitOptions = { padding: 0.24, maxZoom: 1 };
+const fitOptions = {
+  padding: { top: '40px', bottom: '40px', left: '230px', right: '340px' },
+  maxZoom: 1,
+} as const;
 const leftKey = 'automation.leftOpen';
 const rightKey = 'automation.rightOpen';
 
