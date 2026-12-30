@@ -27,6 +27,8 @@ const columns: ColumnDef<NotifyLog>[] = [
       if (kind === 'test') return 'Gửi thử';
       if (kind === 'unlink' || kind === 'huylienket') return 'Gỡ liên kết';
       if (kind === 'lienket') return 'Liên kết Zalo';
+      if (kind === 'figures_reminder') return 'Nhắc số liệu ngày';
+      if (kind === 'figures_summary') return 'Tổng hợp số liệu ngày';
       return reminderLabels[kind as ReminderKind] ?? `Lệnh /${kind}`;
     },
   },

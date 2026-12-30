@@ -32,6 +32,7 @@ export const RouteConstant = {
       columns: `${routeLv1.dashboard}/settings/columns`,
       dailyWord: `${routeLv1.dashboard}/settings/daily-word`,
       jobs: `${routeLv1.dashboard}/settings/jobs`,
+      figuresReminder: `${routeLv1.dashboard}/settings/figures-reminder`,
     },
   },
 };

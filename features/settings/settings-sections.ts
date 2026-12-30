@@ -13,6 +13,11 @@ export const settingsSections: SettingsSection[] = [
   { label: 'Báo cáo ngày', href: settings.dailyReport, roles: [Role.ADMIN] },
   { label: 'Cột dữ liệu', href: settings.columns, roles: [Role.ADMIN] },
   { label: 'Báo cáo Word', href: settings.dailyWord, roles: [Role.ADMIN] },
+  {
+    label: 'Nhắc số liệu ngày',
+    href: settings.figuresReminder,
+    roles: [Role.ADMIN],
+  },
   { label: 'Lịch chạy tự động', href: settings.jobs, roles: [Role.ADMIN] },
 ];
 
