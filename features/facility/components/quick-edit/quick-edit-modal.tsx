@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
-import {
-  useAppData,
-  useIndustryOptions,
-} from '@/features/dashboard/context/app-data-provider';
+import { useAppData } from '@/features/dashboard/context/app-data-provider';
+import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { useLeaveGuard } from '@/shared/hooks/use-leave-guard';
 import { LeaveGuardModal } from '@/shared/ui/leave-guard-modal';
@@ -12,6 +10,7 @@ import { useToast } from '@/shared/toast/use-toast';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { inputClass } from '@/shared/ui/form-classes';
 import { Modal } from '@/shared/ui/modal';
+import { useTableColumns } from '@/shared/ui/data-table/use-table-columns';
 import type { FacilityFilters } from '../../facility.api';
 import { facilityService } from '../../facility.service';
 import type { FacilityInRowType } from '../../types/facility.types';
@@ -20,6 +19,8 @@ import {
   batchChanges,
   countMissingRequired,
   emptyDraftTable,
+  industryFields,
+  pickField,
   quickEditColumns,
   updateDrafts,
 } from './quick-edit-drafts';
@@ -51,17 +52,46 @@ export function QuickEditModal({ onClose, ...selection }: QuickEditModalProps) {
     searchRef.current?.focus();
   }, []);
   const layout = useTableLayout('facility');
-  const { fieldOptions } = useAppData();
-  const fieldIds = useMemo(
-    () => fieldOptions.map(({ value }) => value),
-    [fieldOptions],
-  );
-  const industryOptions = useIndustryOptions(fieldIds);
+  const groups = useColumnGroups('facility');
+  const { industryData, industryOptions } = useAppData();
   const wardOptions = useWardOptions();
-  const columns = useMemo(
-    () => quickEditColumns(layout.data ?? [], industryOptions, wardOptions),
-    [layout.data, industryOptions, wardOptions],
+  const fieldByIndustry = useMemo(
+    () => industryFields(industryData),
+    [industryData],
   );
+  const listColumns = useMemo(
+    () =>
+      quickEditColumns(
+        layout.data ?? [],
+        groups.data ?? [],
+        industryData,
+        wardOptions,
+      ),
+    [layout.data, groups.data, industryData, wardOptions],
+  );
+  const { visibleColumns } = useTableColumns<FacilityInRowType>(
+    scope === 'mine' ? 'my-facility-table' : 'all-facility-table',
+    listColumns.map(({ id, label }) => ({ id, header: label })),
+  );
+  const columnKey = visibleColumns.map(({ id }) => id).join();
+  const columns = useMemo(() => {
+    const byId = new Map(listColumns.map((column) => [column.id, column]));
+    const ids = columnKey.split(',');
+    return ids.flatMap((id): QuickEditColumn[] => {
+      const column = byId.get(id);
+      if (!column) return [];
+      if (column.kind !== 'field' || ids.includes('industry')) return [column];
+      return [
+        {
+          ...column,
+          kind: 'readonly',
+          editor: undefined,
+          value: undefined,
+          read: (row) => row.field?.name ?? '',
+        },
+      ];
+    });
+  }, [listColumns, columnKey]);
   const facilities = useResource(
     batchId,
     async () => {
@@ -94,10 +124,18 @@ export function QuickEditModal({ onClose, ...selection }: QuickEditModalProps) {
       column: QuickEditColumn,
       values: string[],
     ) => {
-      if (!savingRef.current)
+      if (savingRef.current) return;
+      if (column.kind !== 'field') {
         setDrafts((current) => updateDrafts(current, targets, column, values));
+        return;
+      }
+      const industry = columns.find(({ id }) => id === 'industry');
+      if (!industry) return;
+      setDrafts((current) =>
+        pickField(current, targets[0], industry, fieldByIndustry, values[0]),
+      );
     },
-    [],
+    [columns, fieldByIndustry],
   );
 
   const close = () => {
@@ -130,7 +168,7 @@ export function QuickEditModal({ onClose, ...selection }: QuickEditModalProps) {
           current.map((row) => {
             const changes = savedChanges.get(row.id);
             return changes
-              ? applySavedChanges(row, changes, industryLabels)
+              ? applySavedChanges(row, changes, fieldByIndustry, industryLabels)
               : row;
           }),
         );
@@ -141,10 +179,12 @@ export function QuickEditModal({ onClose, ...selection }: QuickEditModalProps) {
         });
       }
       const remainingRows = new Map(drafts.rows);
+      const remainingFields = new Map(drafts.fields);
       let changedCount = drafts.changedCount;
       for (const id of savedChanges.keys()) {
         changedCount -= remainingRows.get(id)?.size ?? 0;
         remainingRows.delete(id);
+        remainingFields.delete(id);
       }
       const rowErrors = new Map(
         failed
@@ -153,6 +193,7 @@ export function QuickEditModal({ onClose, ...selection }: QuickEditModalProps) {
       );
       setDrafts({
         rows: remainingRows,
+        fields: remainingFields,
         changedCount,
         invalidCount: 0,
         rowErrors,
@@ -167,7 +208,7 @@ export function QuickEditModal({ onClose, ...selection }: QuickEditModalProps) {
     }
   };
 
-  const loading = facilities.loading || layout.loading;
+  const loading = facilities.loading || layout.loading || groups.loading;
   const loadError = facilities.error || layout.error;
 
   return (

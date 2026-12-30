@@ -1,9 +1,12 @@
+import type { IndustryFieldType } from '@/features/industry/types/industry.types';
+import { arrangeColumns } from '@/features/table-column/arrange-columns';
 import {
   customDraft,
   customValueText,
   parseCustomDraft,
 } from '@/features/table-column/custom-values';
 import type {
+  ColumnGroup,
   ColumnType,
   CustomValue,
   TableColumn,
@@ -37,6 +40,16 @@ type BaseColumn = {
   options?: Option[];
   selectedLabel?: (row: FacilityInRowType) => string | undefined;
   read: (row: FacilityInRowType) => string;
+  value?: (
+    row: FacilityInRowType,
+    draft: RowDraft | undefined,
+    pickedField: string | undefined,
+  ) => string;
+  choices?: (
+    row: FacilityInRowType,
+    draft: RowDraft | undefined,
+    pickedField: string | undefined,
+  ) => Option[];
   parse?: (raw: string) => CellValue;
   required?: boolean;
 };
@@ -46,6 +59,8 @@ export type QuickEditColumn = BaseColumn &
     | { kind: 'builtin'; key: BuiltinKey }
     | { kind: 'custom'; key: string }
     | { kind: 'status' }
+    | { kind: 'field' }
+    | { kind: 'readonly' }
   );
 
 type CellValue =
@@ -56,6 +71,7 @@ export type RowDraft = ReadonlyMap<string, CellEdit>;
 
 export type DraftTable = {
   rows: ReadonlyMap<string, RowDraft>;
+  fields: ReadonlyMap<string, string>;
   changedCount: number;
   invalidCount: number;
   rowErrors: ReadonlyMap<string, string>;
@@ -64,6 +80,7 @@ export type DraftTable = {
 export function emptyDraftTable(): DraftTable {
   return {
     rows: new Map(),
+    fields: new Map(),
     changedCount: 0,
     invalidCount: 0,
     rowErrors: new Map(),
@@ -94,11 +111,41 @@ function selectOptions(options: Option[], required: boolean) {
   return required ? options : [noSelection, ...options];
 }
 
+export function industryFields(industryData: IndustryFieldType[]) {
+  return new Map(
+    industryData.flatMap(({ field, industries }) =>
+      industries.map(({ id }) => [id, field] as const),
+    ),
+  );
+}
+
 export function quickEditColumns(
   layout: TableColumn[],
-  industryOptions: Option[],
+  groups: ColumnGroup[],
+  industryData: IndustryFieldType[],
   wardOptions: Option[],
 ): QuickEditColumn[] {
+  const fieldByIndustry = industryFields(industryData);
+  const fieldOptions = industryData.map(({ field }) => ({
+    value: field.id,
+    label: field.name,
+  }));
+  const optionsByField = new Map(
+    industryData.map(({ field, industries }) => [
+      field.id,
+      industries.map(({ id, name }) => ({ value: id, label: name })),
+    ]),
+  );
+  const industryOptions = [...optionsByField.values()].flat();
+  const rowField = (
+    row: FacilityInRowType,
+    draft: RowDraft | undefined,
+    pickedField: string | undefined,
+  ) => {
+    const industryId = draft?.get('industry')?.raw ?? row.industry?.id;
+    if (!industryId) return pickedField ?? row.field?.id ?? '';
+    return fieldByIndustry.get(industryId)?.id ?? row.field?.id ?? '';
+  };
   const rules = facilityFieldRules(layout);
   const { shape } = createFacilitySchema(rules);
   const builtin = (
@@ -138,14 +185,12 @@ export function quickEditColumns(
 
   const custom = facilityFormColumns(layout, {}).flatMap(
     (column): QuickEditColumn[] => {
-      if (
-        column.role === 'appendix2' ||
-        column.role === 'appendix' ||
-        column.role === 'approval'
-      )
-        return [];
-
-      const editor = column.type ? customEditors[column.type] : undefined;
+      const editable =
+        column.role !== 'appendix2' &&
+        column.role !== 'appendix' &&
+        column.role !== 'approval';
+      const editor =
+        editable && column.type ? customEditors[column.type] : undefined;
       const options =
         editor === 'select'
           ? selectOptions(
@@ -158,7 +203,7 @@ export function quickEditColumns(
       const singleColumn = [column];
       return [
         {
-          id: 'custom:' + column.id,
+          id: column.id,
           key: column.id,
           kind: 'custom',
           label: column.label,
@@ -198,25 +243,48 @@ export function quickEditColumns(
     },
   );
 
-  return [
+  const industry = builtin(
+    'industryId',
+    'Ngành nghề',
+    240,
+    (row) => row.industry?.id,
+    shape.industryId,
+    'select',
+    selectOptions(industryOptions, rules.industryId.required),
+    (row) => row.industry?.name,
+  );
+  const builtins: QuickEditColumn[] = [
     builtin('name', 'Tên cơ sở', 272, (row) => row.name, shape.name),
-    builtin(
-      'pc07RecordCode',
-      'Mã hồ sơ PC07',
-      168,
-      (row) => row.pc07RecordCode,
-      shape.pc07RecordCode,
-    ),
-    builtin(
-      'commandCenter',
-      'Mã trung tâm chỉ huy',
-      180,
-      (row) => row.commandCenter.code,
-      shape.commandCenter.shape.code,
-    ),
+    {
+      id: 'facilityRecordStatus',
+      kind: 'status',
+      label: 'Trạng thái hồ sơ',
+      width: 164,
+      read: () => '',
+    },
+    {
+      ...builtin(
+        'pc07RecordCode',
+        'Mã PC07',
+        168,
+        (row) => row.pc07RecordCode,
+        shape.pc07RecordCode,
+      ),
+      id: 'pc07Code',
+    },
+    {
+      ...builtin(
+        'commandCenter',
+        'Mã Trung tâm chỉ huy',
+        180,
+        (row) => row.commandCenter.code,
+        shape.commandCenter.shape.code,
+      ),
+      id: 'commandCenterCode',
+    },
     builtin(
       'streetName',
-      'Tên đường',
+      'Số nhà, đường',
       192,
       (row) => row.streetName,
       shape.streetName,
@@ -238,25 +306,48 @@ export function quickEditColumns(
       selectOptions(wardOptions, rules.ward.required),
       (row) => row.ward ?? undefined,
     ),
-    builtin(
-      'industryId',
-      'Ngành nghề',
-      240,
-      (row) => row.industry?.id,
-      shape.industryId,
-      'select',
-      selectOptions(industryOptions, rules.industryId.required),
-      (row) => row.industry?.name,
-    ),
-    ...custom,
     {
-      id: 'recordStatus',
-      kind: 'status',
-      label: 'Trạng thái hồ sơ',
-      width: 164,
-      read: () => '',
+      id: 'field',
+      kind: 'field',
+      label: 'Lĩnh vực',
+      width: 200,
+      editor: 'select',
+      options: fieldOptions,
+      selectedLabel: (row) => row.field?.name,
+      read: (row) => row.field?.id ?? '',
+      value: rowField,
+    },
+    {
+      ...industry,
+      id: 'industry',
+      choices: (row, draft, pickedField) => {
+        const fieldId = rowField(row, draft, pickedField);
+        return selectOptions(
+          fieldId ? (optionsByField.get(fieldId) ?? []) : industryOptions,
+          rules.industryId.required,
+        );
+      },
+    },
+    {
+      id: 'managementOfficer',
+      kind: 'readonly',
+      label: 'Cán bộ quản lý',
+      width: 180,
+      read: (row) => row.managementOfficer ?? '',
     },
   ];
+  const columns = new Map(
+    [...builtins, ...custom].map((column) => [column.id, column]),
+  );
+  return arrangeColumns<FacilityInRowType>(
+    builtins.map(({ id, label }) => ({ id, header: label })),
+    layout,
+    [],
+    groups,
+  ).flatMap(({ id, header }) => {
+    const column = columns.get(id);
+    return column ? [{ ...column, label: header }] : [];
+  });
 }
 
 export const requiredMessage = 'Vui lòng nhập giá trị bắt buộc.';
@@ -355,11 +446,32 @@ export function updateDrafts(
     }
   });
   return {
+    ...previous,
     rows: drafts,
     changedCount,
     invalidCount,
     rowErrors: rowErrors ?? previous.rowErrors,
   };
+}
+
+export function pickField(
+  previous: DraftTable,
+  row: FacilityInRowType,
+  industry: QuickEditColumn,
+  fieldByIndustry: ReturnType<typeof industryFields>,
+  fieldId: string,
+): DraftTable {
+  const industryId =
+    previous.rows.get(row.id)?.get(industry.id)?.raw ?? row.industry?.id;
+  const owner =
+    industryId &&
+    (fieldByIndustry.get(industryId)?.id ??
+      (industryId === row.industry?.id ? row.field?.id : undefined));
+  const next =
+    industryId && owner !== fieldId
+      ? updateDrafts(previous, [row], industry, [''])
+      : previous;
+  return { ...next, fields: new Map(next.fields).set(row.id, fieldId) };
 }
 
 export function batchChanges(drafts: DraftTable): BatchUpdateFacilityRequest {
@@ -386,6 +498,7 @@ export function batchChanges(drafts: DraftTable): BatchUpdateFacilityRequest {
 export function applySavedChanges(
   row: FacilityInRowType,
   { industryId, customValues, ...changes }: QuickEditChanges,
+  fieldByIndustry: ReturnType<typeof industryFields>,
   industryLabels: ReadonlyMap<string, string>,
 ): FacilityInRowType {
   const next = { ...row, ...changes };
@@ -393,6 +506,8 @@ export function applySavedChanges(
     next.industry = industryId
       ? { id: industryId, name: industryLabels.get(industryId) ?? industryId }
       : null;
+    const field = industryId ? fieldByIndustry.get(industryId) : undefined;
+    next.field = field ? { id: field.id, name: field.name } : null;
   }
   if (customValues) {
     const values = { ...row.customValues };

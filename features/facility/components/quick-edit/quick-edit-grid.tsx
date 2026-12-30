@@ -35,6 +35,7 @@ type RowProps = {
   index: number;
   columns: QuickEditColumn[];
   draft?: RowDraft;
+  pickedField?: string;
   rowError?: string;
   disabled: boolean;
   onEdit: EditCells;
@@ -44,13 +45,15 @@ function QuickEditCell({
   row,
   column,
   draft,
+  pickedField,
   disabled,
   onEdit,
-}: Pick<RowProps, 'row' | 'draft' | 'disabled' | 'onEdit'> & {
+}: Pick<RowProps, 'row' | 'draft' | 'pickedField' | 'disabled' | 'onEdit'> & {
   column: QuickEditColumn;
 }) {
   const change = draft?.get(column.id);
-  const raw = change?.raw ?? column.read(row);
+  const raw =
+    column.value?.(row, draft, pickedField) ?? change?.raw ?? column.read(row);
   const error = cellError(row, column, draft);
   const [pendingInput, setPendingInput] = useState<{
     raw: string;
@@ -88,8 +91,12 @@ function QuickEditCell({
           disabled={disabled}
           ariaLabel={column.label}
           value={raw}
-          selectedLabel={change ? undefined : column.selectedLabel?.(row)}
-          options={column.options ?? []}
+          selectedLabel={
+            raw === column.read(row) ? column.selectedLabel?.(row) : undefined
+          }
+          options={
+            column.choices?.(row, draft, pickedField) ?? column.options ?? []
+          }
           onChange={setValue}
         />
       );
@@ -153,6 +160,7 @@ const QuickEditRow = memo(function QuickEditRow({
   index,
   columns,
   draft,
+  pickedField,
   rowError,
   disabled,
   onEdit,
@@ -185,6 +193,7 @@ const QuickEditRow = memo(function QuickEditRow({
               row={row}
               column={column}
               draft={draft}
+              pickedField={pickedField}
               disabled={disabled}
               onEdit={onEdit}
             />
@@ -333,7 +342,7 @@ export function QuickEditGrid({
       className="border-border bg-card min-h-0 flex-1 overflow-auto rounded-xl border"
       style={{
         scrollPaddingTop: headerHeight,
-        scrollPaddingLeft: columns[0].width,
+        scrollPaddingLeft: columns[0]?.width,
       }}
     >
       <div
@@ -374,6 +383,7 @@ export function QuickEditGrid({
                 index={index}
                 columns={columns}
                 draft={drafts.rows.get(row.id)}
+                pickedField={drafts.fields.get(row.id)}
                 rowError={drafts.rowErrors.get(row.id)}
                 disabled={disabled}
                 onEdit={onEdit}
