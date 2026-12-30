@@ -24,6 +24,13 @@ export const roleTones: Record<Role, BadgeTone> = {
   [Role.FIREFIGHTING_OFFICER]: 'amber',
 };
 
+export type AccountStatus = 'ACTIVE' | 'INACTIVE';
+
+export const accountStatusLabels: Record<AccountStatus, string> = {
+  ACTIVE: 'Hoạt động',
+  INACTIVE: 'Đã khóa',
+};
+
 export enum BatchStatus {
   OPEN = 'OPEN',
   CLOSED = 'CLOSED',

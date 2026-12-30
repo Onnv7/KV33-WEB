@@ -17,7 +17,36 @@ export type AccountPage = {
   accountList: AccountListItem[];
 };
 
+export type ImportAccountRow = {
+  username: string;
+  lastName?: string;
+  firstName?: string;
+  email?: string;
+  phoneNumber?: string;
+  birthDate?: string;
+  role?: Role;
+  status?: Account['status'];
+};
+export type ImportCheckRow = {
+  row: number;
+  action: 'create' | 'update';
+  error?: string;
+};
+
 export const accountApi = {
+  async checkImport(rows: ImportAccountRow[]) {
+    const { data } = await axiosAuth.post<ApiResponse<ImportCheckRow[]>>(
+      `${ApiPath.ACCOUNT}/import/check`,
+      { rows },
+    );
+    return data.data;
+  },
+  async importAccounts(rows: ImportAccountRow[]) {
+    const { data } = await axiosAuth.post<
+      ApiResponse<{ created: number; updated: number }>
+    >(`${ApiPath.ACCOUNT}/import`, { rows });
+    return data.data;
+  },
   async getOfficers() {
     const { data } = await axiosAuth.get<ApiResponse<Officer[]>>(
       `${ApiPath.INSPECTION}/officers`,

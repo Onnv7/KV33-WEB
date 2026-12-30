@@ -1,8 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Download, FileSpreadsheet, Plus, Upload } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/use-auth';
-import { Role, roleLabels } from '@/shared/constants/enum.constant';
+import {
+  accountStatusLabels,
+  Role,
+  roleLabels,
+} from '@/shared/constants/enum.constant';
 import { DataTable } from '@/shared/ui/data-table';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import TextInput from '@/shared/ui/text-input';
@@ -17,6 +21,10 @@ import {
 } from '../account.api';
 import { AccountFormModal } from './account-form-modal';
 import { getAccountColumns } from './account-columns';
+import { AccountImportModal } from './account-import-modal';
+
+const excelButton =
+  'border-border bg-background hover:bg-muted inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition disabled:opacity-50 sm:w-auto';
 
 export default function AccountScreen() {
   const { user, isLoading } = useAuth();
@@ -39,6 +47,10 @@ export default function AccountScreen() {
     account: AccountListItem;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [downloading, setDownloading] = useState<'export' | 'template' | null>(
+    null,
+  );
   const key = JSON.stringify([page, pageSize, keyword, role, status, revision]);
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -130,6 +142,25 @@ export default function AccountScreen() {
       setBusy(false);
     }
   };
+  const download = async (kind: 'export' | 'template') => {
+    if (downloading) return;
+    setDownloading(kind);
+    try {
+      const excel = await import('../account-excel');
+      if (kind === 'template') await excel.downloadAccountTemplate();
+      else
+        await excel.downloadAccountWorkbook(
+          await excel.loadAllAccounts({ keyword, role, status }),
+        );
+    } catch {
+      toast.error({
+        title: 'Không thể tải Excel',
+        message: 'Không tạo được tệp Excel. Vui lòng thử lại.',
+      });
+    } finally {
+      setDownloading(null);
+    }
+  };
   if (isLoading) return null;
   if (user?.role !== Role.ADMIN)
     return (
@@ -182,11 +213,40 @@ export default function AccountScreen() {
           }}
           options={[
             { value: '', label: 'Tất cả trạng thái' },
-            { value: 'ACTIVE', label: 'Hoạt động' },
-            { value: 'INACTIVE', label: 'Đã khóa' },
+            ...Object.entries(accountStatusLabels).map(([value, label]) => ({
+              value,
+              label,
+            })),
           ]}
           showSearch={false}
         />
+        <button
+          type="button"
+          disabled={!!downloading}
+          onClick={() => void download('template')}
+          className={excelButton}
+        >
+          <FileSpreadsheet size={16} aria-hidden />
+          {downloading === 'template' ? 'Đang tải…' : 'Tải file mẫu'}
+        </button>
+        <button
+          type="button"
+          disabled={!!downloading}
+          onClick={() => void download('export')}
+          className={excelButton}
+        >
+          <Download size={16} aria-hidden />
+          {downloading === 'export' ? 'Đang xuất…' : 'Xuất Excel'}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setImporting(true)}
+          className={`${excelButton} col-span-2 sm:col-span-1`}
+        >
+          <Upload size={16} aria-hidden />
+          Nhập Excel
+        </button>
         <button
           type="button"
           disabled={busy}
@@ -239,6 +299,16 @@ export default function AccountScreen() {
           busy={busy}
           onClose={() => setForm(null)}
           onSubmit={save}
+        />
+      )}
+      {importing && (
+        <AccountImportModal
+          onClose={() => setImporting(false)}
+          onImported={() => {
+            setImporting(false);
+            setPage(1);
+            reload();
+          }}
         />
       )}
       <ConfirmModal

@@ -2,7 +2,11 @@ import { Lock, Unlock, Pencil, KeyRound } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { RowAction } from '@/shared/ui/row-action';
 import { formatDate } from '@/shared/format-date';
-import { roleLabels, roleTones } from '@/shared/constants/enum.constant';
+import {
+  accountStatusLabels,
+  roleLabels,
+  roleTones,
+} from '@/shared/constants/enum.constant';
 import type { ColumnDef } from '@/shared/ui/data-table';
 import type { AccountListItem } from '../account.api';
 
@@ -61,7 +65,7 @@ export function getAccountColumns({
       width: '130px',
       cell: (row) => (
         <Badge tone={row.status === 'ACTIVE' ? 'emerald' : 'neutral'}>
-          {row.status === 'ACTIVE' ? 'Hoạt động' : 'Đã khóa'}
+          {accountStatusLabels[row.status]}
         </Badge>
       ),
     },
