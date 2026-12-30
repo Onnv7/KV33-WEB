@@ -35,7 +35,7 @@ export function ColumnHeaderMenu({
   const popupId = useId();
   const direction =
     sort && sorting?.sortBy === sort.key ? sorting.sortDir : undefined;
-  const filtered = !!filter?.selectedValues.length;
+  const filtered = !!filter?.selectedValues.length || !!filter?.value;
   const SortIcon =
     direction === 'asc'
       ? ArrowDownAZ
@@ -198,7 +198,34 @@ function HeaderPopup({
               {label}
             </button>
           ))}
-        {filter && (
+        {filter && filter.mode === 'text' && (
+          <div className={onSort ? 'border-border border-t pt-1.5' : undefined}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              htmlFor={`${id}-text`}
+            >
+              Contains
+            </label>
+            <input
+              id={`${id}-text`}
+              ref={searchRef}
+              type="search"
+              value={filter.value ?? ''}
+              onChange={(event) => filter.onTextChange?.(event.target.value)}
+              placeholder="Enter text"
+              className="border-border bg-background focus-visible:border-primary w-full rounded-md border px-2 py-1.5 outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => filter.onTextChange?.('')}
+              disabled={!filter.value}
+              className="text-muted-foreground hover:text-foreground mt-2 rounded-sm text-xs disabled:opacity-40"
+            >
+              Clear filter
+            </button>
+          </div>
+        )}
+        {filter && filter.mode !== 'text' && (
           <div className={onSort ? 'border-border border-t pt-1.5' : undefined}>
             <input
               ref={searchRef}

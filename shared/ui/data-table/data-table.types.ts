@@ -6,9 +6,12 @@ export type ColumnTone = {
 };
 
 export type ColumnFilter = {
+  mode?: 'multi' | 'text';
   options: { value: string; label: string }[];
   selectedValues: string[];
   onChange: (values: string[]) => void;
+  value?: string;
+  onTextChange?: (value: string) => void;
 };
 
 export type TableSorting = {

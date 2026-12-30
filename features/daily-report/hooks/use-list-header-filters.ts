@@ -75,6 +75,21 @@ export function useListHeaderFilters(
     (id, values) => update(`column:${id}`, values),
   );
   const map = new Map<string, ColumnFilter>(custom.headerFilters);
+  const texts = filters.textFilters ?? {};
+  const addText = (headerId: string, columnId: string) =>
+    map.set(headerId, {
+      mode: 'text',
+      options: [],
+      selectedValues: [],
+      value: texts[columnId] ?? '',
+      onChange: () => undefined,
+      onTextChange: (value) => {
+        const next = { ...texts };
+        if (value) next[columnId] = value;
+        else delete next[columnId];
+        changeFilters({ textFilters: next });
+      },
+    });
   const add = (
     id: string,
     key: string,
@@ -109,6 +124,15 @@ export function useListHeaderFilters(
     add('postponed', 'postponed', yesNo);
     const status = facilityRoleColumn(facilityLayout ?? [], 'facilityStatus');
     if (status) add('status', 'facilityStatus', choiceFilterOptions(status));
+    addText('facility', 'facility');
+  }
+  for (const column of [...(layout ?? []), ...(facilityLayout ?? [])]) {
+    if (
+      !column.hidden &&
+      ['TEXT', 'LONG_TEXT', 'PHONE', 'EMAIL', 'URL'].includes(column.type ?? '')
+    ) {
+      addText(column.id, column.id);
+    }
   }
   if (kind === 'outreach') add('ward', 'ward', [...wards, missing]);
   for (const item of layout ?? []) {
@@ -124,6 +148,14 @@ export function attachHeaderFilters<T>(
 ) {
   return columns.map((column) => ({
     ...column,
+    sort:
+      column.id === 'actions'
+        ? column.sort
+        : (column.sort ?? {
+            key: /^[\da-f-]{36}$/i.test(column.id)
+              ? `column:${column.id}`
+              : column.id,
+          }),
     filter: filters.get(column.id) ?? column.filter,
   }));
 }

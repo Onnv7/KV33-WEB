@@ -66,6 +66,12 @@ export function facetParams(filters: object) {
           else params.append(name, item);
         }
       }
+    } else if (key === 'textFilters') {
+      for (const [columnId, text] of Object.entries(
+        value as Record<string, string>,
+      )) {
+        if (text.trim()) params.append('text', `${columnId}:${text.trim()}`);
+      }
     } else if (key.startsWith('column:')) {
       params.append('columns', `${key.slice(7)}:${value}`);
     } else {

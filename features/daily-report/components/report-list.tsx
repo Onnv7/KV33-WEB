@@ -250,6 +250,12 @@ export function ReportList({
                     )
               }
               data={list.data?.items ?? []}
+              sorting={
+                filters.sortBy && filters.sortDir
+                  ? { sortBy: filters.sortBy, sortDir: filters.sortDir }
+                  : undefined
+              }
+              onSortChange={(sorting) => changeFilters(sorting)}
               loading={list.loading || layout.loading}
               getRowId={(row) => row.id}
               onRowDoubleClick={onDetail}

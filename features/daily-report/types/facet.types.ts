@@ -12,4 +12,9 @@ export type ColumnFacet<T> = {
   rows: FacetRow<T>[];
 };
 
-export type HeaderFilters = { headerFilters?: Record<string, string[]> };
+export type HeaderFilters = {
+  headerFilters?: Record<string, string[]>;
+  textFilters?: Record<string, string>;
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
+};

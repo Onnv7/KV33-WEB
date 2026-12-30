@@ -34,15 +34,17 @@ export function ReportExport({
           ([key]) => !['penalty', 'postponed', 'facilityStatus'].includes(key),
         ),
       );
-      const reportOnlyFilters = Object.entries(
-        filters.headerFilters ?? {},
-      ).some(
-        ([key, values]) =>
-          ['penalty', 'postponed', 'facilityStatus'].includes(key) &&
-          values.length,
-      );
+      const reportOnlyFilters =
+        Object.entries(filters.headerFilters ?? {}).some(
+          ([key, values]) =>
+            ['penalty', 'postponed', 'facilityStatus'].includes(key) &&
+            values.length,
+        ) || Object.values(filters.textFilters ?? {}).some(Boolean);
       const summary = await reportService.summary({
         ...filters,
+        sortBy: undefined,
+        sortDir: undefined,
+        textFilters: undefined,
         headerFilters,
       });
       if (
