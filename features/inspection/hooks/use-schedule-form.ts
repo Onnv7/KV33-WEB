@@ -84,6 +84,14 @@ export function useScheduleForm({
   function handleFacilitySelect(picked: FacilityItemType) {
     setSelectedFacility(picked);
     setFacilityId(picked.id);
+    const manager = picked.managementOfficerId;
+    if (
+      isAdmin &&
+      !officerId &&
+      manager &&
+      officers.some((officer) => officer.id === manager)
+    )
+      setOfficerId(manager);
     if (error) setError('');
   }
 

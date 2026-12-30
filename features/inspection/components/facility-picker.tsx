@@ -46,13 +46,15 @@ export function FacilityPicker({
   onSelect,
 }: FacilityPickerProps) {
   const batchId = batch?.id ?? null;
-  const canPick = batchId !== null && !!accountId && !isReported;
+  const canPick =
+    batchId !== null && (isAdmin || !!accountId) && !isReported;
   const [lookup, setLookup] = useState({ keyword: '', page: 1, attempt: 0 });
   const [lookupState, setLookupState] = useState<LookupState>();
 
+  const scope = isAdmin ? '' : accountId;
   const lookupKey =
     canPick && batchId
-      ? `${batchId}::${isAdmin}::${accountId}::${lookup.keyword.trim()}::${lookup.page}::${lookup.attempt}`
+      ? `${batchId}::${isAdmin}::${scope}::${lookup.keyword.trim()}::${lookup.page}::${lookup.attempt}`
       : null;
 
   useEffect(() => {
@@ -66,7 +68,7 @@ export function FacilityPicker({
     };
     const timer = setTimeout(() => {
       inspectionService
-        .listFacilities(params, accountId)
+        .listFacilities(params, scope || undefined)
         .then((data) => {
           if (active) {
             setLookupState({ key: lookupKey, result: data, failed: false });
@@ -82,7 +84,7 @@ export function FacilityPicker({
       active = false;
       clearTimeout(timer);
     };
-  }, [accountId, batchId, isAdmin, lookup.keyword, lookup.page, lookupKey]);
+  }, [scope, batchId, lookup.keyword, lookup.page, lookupKey]);
 
   const currentLookup =
     lookupKey !== null && lookupState?.key === lookupKey
@@ -110,9 +112,7 @@ export function FacilityPicker({
           disabled={disabled || !canPick}
           value={facilityId}
           selectedLabel={label}
-          placeholder={
-            accountId ? 'Chọn cơ sở trong đợt hiện tại' : 'Chọn cán bộ trước'
-          }
+          placeholder="Chọn cơ sở trong đợt hiện tại"
           options={(result?.facilityList ?? []).map((facility) => ({
             value: facility.id,
             label: [facility.name, facility.pc07RecordCode]

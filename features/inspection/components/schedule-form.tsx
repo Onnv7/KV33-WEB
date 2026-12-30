@@ -29,9 +29,7 @@ export function RegistrationForm(props: RegistrationFormProps) {
     isReported,
     dirty,
     selectedFacility,
-    setSelectedFacility,
     facilityId,
-    setFacilityId,
     officerId,
     setOfficerId,
     date,
@@ -84,8 +82,6 @@ export function RegistrationForm(props: RegistrationFormProps) {
                     }))}
                     onChange={(value) => {
                       if (value === officerId) return;
-                      setSelectedFacility(undefined);
-                      setFacilityId('');
                       setOfficerId(value);
                       if (error) setError('');
                     }}
@@ -109,8 +105,7 @@ export function RegistrationForm(props: RegistrationFormProps) {
             <FacilityPicker
               batch={batch}
               isAdmin={isAdmin}
-              key={isAdmin ? officerId : accountId}
-              accountId={isAdmin ? officerId : accountId}
+              accountId={accountId}
               disabled={saving}
               isReported={isReported}
               facilityId={facilityId}
@@ -133,7 +128,7 @@ export function RegistrationForm(props: RegistrationFormProps) {
             <SectionTitleForm title="Thông tin lịch kiểm tra">
               <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                 <FieldTitleForm
-                  label="Ngày kiểm tra"
+                  label="Ngày đăng ký kiểm tra"
                   htmlFor="inspection-date"
                   required
                 >

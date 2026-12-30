@@ -6,14 +6,20 @@ import { formatFacilityAddress } from '@/features/inspection/facility-address';
 
 export function FacilitySummary({ facility }: { facility: FacilityItemType }) {
   const details = [
-    { label: 'Mã hồ sơ PC07', value: facility.pc07RecordCode },
-    { label: 'Địa chỉ', value: formatFacilityAddress(facility) },
+    { label: 'Mã PC07', value: facility.pc07RecordCode },
+    { label: 'Mã TTCH', value: facility.commandCenter?.code },
+    {
+      label: 'Địa chỉ (số nhà đường, khu phố, phường)',
+      value: formatFacilityAddress(facility),
+      wide: true,
+    },
     {
       label: 'Lĩnh vực / Ngành nghề',
       value: [facility.field?.name, facility.industry?.name]
         .filter(Boolean)
         .join(' / '),
     },
+    { label: 'Cán bộ quản lý', value: facility.managementOfficer },
   ];
 
   return (
@@ -27,8 +33,11 @@ export function FacilitySummary({ facility }: { facility: FacilityItemType }) {
       </h3>
       <FacilityRoleValues values={facility.customValues} />
       <dl className="mt-2 grid gap-x-3 gap-y-2 text-sm sm:grid-cols-2">
-        {details.map(({ label, value }) => (
-          <div key={label} className="min-w-0">
+        {details.map(({ label, value, wide }) => (
+          <div
+            key={label}
+            className={wide ? 'min-w-0 sm:col-span-2' : 'min-w-0'}
+          >
             <dt className="text-muted-foreground text-xs">{label}</dt>
             <dd className="text-foreground mt-0.5 wrap-anywhere">
               {value || '—'}
