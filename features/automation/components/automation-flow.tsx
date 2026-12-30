@@ -54,6 +54,7 @@ type Edge = ReturnType<typeof toEdges>[number] & { selected?: boolean };
 
 const nodeTypes = { card: AutomationCard };
 const dragType = 'application/x-automation-card';
+const fitOptions = { maxZoom: 1, padding: '6%' as const };
 
 function boardFrom(view: AutomationView, selectedId?: string): Board {
   return {
@@ -214,6 +215,8 @@ function Editor({ initial }: { initial: AutomationView }) {
       drafts: { ...current.drafts, [added.id]: added },
       edgeId: null,
     }));
+    if (!position)
+      requestAnimationFrame(() => instance.current?.fitView(fitOptions));
   }
 
   function removeCard(id: string) {
@@ -309,7 +312,7 @@ function Editor({ initial }: { initial: AutomationView }) {
           })}
         </aside>
         <div
-          className="border-border bg-card h-[65vh] min-h-112 min-w-0 flex-1 overflow-hidden rounded-xl border"
+          className="border-border bg-card h-[65vh] min-h-112 min-w-0 shrink-0 overflow-hidden rounded-xl border xl:flex-1 xl:shrink"
           onDragOver={(event) => event.preventDefault()}
           onDrop={drop}
           inert={action.busy}
@@ -344,7 +347,7 @@ function Editor({ initial }: { initial: AutomationView }) {
               snapToGrid
               snapGrid={[20, 20]}
               fitView
-              fitViewOptions={{ maxZoom: 1, padding: 0.15 }}
+              fitViewOptions={fitOptions}
             >
               <Background variant={BackgroundVariant.Dots} gap={20} />
               <Controls showInteractive={false} />
