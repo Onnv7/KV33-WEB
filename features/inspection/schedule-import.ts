@@ -34,6 +34,38 @@ function parseScheduleDate(value: CellValue) {
     return iso;
 }
 
+function labelVariants({ id, name, pc07RecordCode }: Facility) {
+  const clean = (value: string) =>
+    value.replace(/[~*?]/g, ' ').replace(/\s+/g, ' ').trim();
+  const base =
+    clean(name).slice(0, 180) +
+    ' — ' +
+    (clean(pc07RecordCode ?? '') || id.slice(0, 8));
+  return [base, base + ' — ' + id.slice(0, 8), base + ' — ' + id];
+}
+
+function labelIndex(facilities: Facility[]) {
+  const index = new Map<string, Facility | null>();
+  for (const item of facilities) {
+    for (const variant of labelVariants(item)) {
+      const key = variant.toLowerCase();
+      index.set(key, index.has(key) && index.get(key) !== item ? null : item);
+    }
+  }
+  return index;
+}
+
+export function scheduleFacilityLabels(facilities: Facility[]) {
+  const index = labelIndex(facilities);
+  return facilities.map((item) => {
+    const variants = labelVariants(item);
+    return (
+      variants.find((variant) => index.get(variant.toLowerCase()) === item) ??
+      variants[2]
+    );
+  });
+}
+
 function uniqueIndex(items: Facility[], field: keyof Facility) {
   const index = new Map<string, Facility | null>();
   for (const item of items) {
@@ -57,10 +89,13 @@ export function parseScheduleWorkbook(
     columns.set(title, column);
   });
   const dateColumn = columns.get('Ngày kiểm tra');
+  const choiceColumn = columns.get('Cơ sở');
   if (
     !sheet ||
     !dateColumn ||
-    !['ID cơ sở', 'Mã PC07', 'Tên cơ sở'].some((key) => columns.has(key))
+    !['Cơ sở', 'ID cơ sở', 'Mã PC07', 'Tên cơ sở'].some((key) =>
+      columns.has(key),
+    )
   ) {
     throw new ScheduleFileError(
       'Cần có cột Ngày kiểm tra và ít nhất một cột ID cơ sở, Mã PC07 hoặc Tên cơ sở.',
@@ -69,6 +104,7 @@ export function parseScheduleWorkbook(
   const ids = uniqueIndex(facilities, 'id');
   const codes = uniqueIndex(facilities, 'pc07RecordCode');
   const names = uniqueIndex(facilities, 'name');
+  const labels = labelIndex(facilities);
   const defaultType = defaultInspectionType(types);
   const typesByName = new Map(
     types.map((item) => [item.name.trim().toLowerCase(), item]),
@@ -82,6 +118,10 @@ export function parseScheduleWorkbook(
   let skipped = 0;
   sheet.eachRow((row, number) => {
     if (number === 1) return;
+    const choice = choiceColumn
+      ? row.getCell(choiceColumn).text.trim()
+      : undefined;
+    if (choice === '') return;
     const cell = row.getCell(dateColumn);
     if (
       cell.value == null ||
@@ -96,12 +136,21 @@ export function parseScheduleWorkbook(
       );
     const text = (header: string) => {
       const column = columns.get(header);
-      return column ? row.getCell(column).text.trim() : '';
+      if (!column) return '';
+      const target = row.getCell(column);
+      if (!target.formula) return target.text.trim();
+      return typeof target.result === 'string' ? target.result.trim() : '';
     };
     const id = text('ID cơ sở');
-    const code = text('Mã PC07');
-    const name = text('Tên cơ sở');
-    const match = id ? ids.get(id) : code ? codes.get(code) : names.get(name);
+    const code = choice ? '' : text('Mã PC07');
+    const name = choice || text('Tên cơ sở');
+    let match: Facility | null | undefined;
+    if (id) match = ids.get(id);
+    else if (choice) {
+      match = labels.get(choice.toLowerCase());
+      if (match === undefined) match = names.get(choice);
+      if (match === undefined) match = codes.get(choice);
+    } else match = code ? codes.get(code) : names.get(name);
     const date = parseScheduleDate(cell.value);
     const typeName = text('Loại kiểm tra');
     const option = typeName

@@ -10,6 +10,7 @@ import { Workbook } from 'exceljs';
 import { styleExportSheet } from '@/shared/excel/excel-export';
 import type { FacilityItemType } from '@/features/facility/types/facility-response.types';
 import { formatFacilityAddress } from './facility-address';
+import { scheduleFacilityLabels } from './schedule-import';
 import type { InspectionSchedule } from './types/inspection.types';
 import { inspectionStatusLabels } from './labels';
 
@@ -83,15 +84,19 @@ export function buildScheduleExport(
   return workbook;
 }
 
-export function buildScheduleTemplate(
+const templateRows = 500;
+
+export async function buildScheduleTemplate(
   facilities: FacilityItemType[],
   types: readonly CatalogItem[],
 ) {
   const workbook = new Workbook();
+  workbook.calcProperties.fullCalcOnLoad = true;
   const sheet = workbook.addWorksheet('Đăng ký lịch');
   const lookup = workbook.addWorksheet('Danh mục loại kiểm tra', {
     state: 'hidden',
   });
+  const list = workbook.addWorksheet('Danh sách cơ sở', { state: 'hidden' });
   const defaultName = defaultInspectionType(types)?.name;
   if (types.length) {
     lookup.addRows(types.map(({ name }) => [name]));
@@ -100,34 +105,127 @@ export function buildScheduleTemplate(
       'InspectionTypeNames',
     );
   }
-  sheet.columns = [7, 36, 18, 44, 26, 18, 20, 36, 40].map((width) => ({
+
+  const labels = scheduleFacilityLabels(facilities);
+  list.addRow([
+    'Cơ sở',
+    'ID cơ sở',
+    'Mã PC07',
+    'Mã TTCH',
+    'Số nhà/đường',
+    'Khu phố',
+    'Phường',
+    'Lĩnh vực',
+    'Ngành nghề',
+    'Cán bộ quản lý',
+    'Địa chỉ',
+    'Lĩnh vực / Ngành nghề',
+  ]);
+  facilities.forEach((facility, index) => {
+    list.addRow([
+      labels[index],
+      facility.id,
+      facility.pc07RecordCode,
+      facility.commandCenter?.code,
+      facility.streetName,
+      facility.neighborhood,
+      facility.ward,
+      facility.field?.name,
+      facility.industry?.name,
+      facility.managementOfficer,
+      formatFacilityAddress(facility),
+      [facility.field?.name, facility.industry?.name]
+        .filter(Boolean)
+        .join(' / '),
+    ]);
+  });
+  const lastRow = Math.max(facilities.length, 1) + 1;
+  const listRange = (column: string) =>
+    "'" + list.name + "'!$" + column + '$2:$' + column + '$' + lastRow;
+  workbook.definedNames.add(listRange('A'), 'FacilityChoices');
+
+  sheet.columns = [7, 52, 18, 16, 44, 34, 26, 18, 20, 36, 40].map((width) => ({
     width,
   }));
   sheet.addRow([
     'STT',
-    'Tên cơ sở',
+    'Cơ sở',
     'Mã PC07',
+    'Mã TTCH',
     'Địa chỉ',
+    'Lĩnh vực / Ngành nghề',
     'Cán bộ quản lý',
     'Ngày kiểm tra',
     'Loại kiểm tra',
     'Ghi chú',
     'ID cơ sở',
   ]);
-  facilities.forEach((facility, index) => {
-    const row = sheet.addRow([
-      index + 1,
-      facility.name,
-      facility.pc07RecordCode,
-      formatFacilityAddress(facility),
-      facility.managementOfficer,
-      null,
-      defaultName ?? null,
-      null,
-      facility.id,
-    ]);
+  styleExportSheet(sheet);
+
+  const border = { style: 'thin', color: { argb: 'FFD1D5DB' } } as const;
+  const autoColumns: Record<number, string> = {
+    3: 'C',
+    4: 'D',
+    5: 'K',
+    6: 'L',
+    7: 'J',
+    11: 'B',
+  };
+  const inputColumns = [2, 8, 9, 10];
+  for (let number = 2; number <= templateRows + 1; number++) {
+    const row = sheet.getRow(number);
+    for (let column = 1; column <= 11; column++) {
+      const cell = row.getCell(column);
+      const input = inputColumns.includes(column);
+      cell.style = {
+        alignment: {
+          vertical: 'middle',
+          horizontal: column === 2 ? 'left' : 'center',
+        },
+        border: { top: border, left: border, bottom: border, right: border },
+        protection: { locked: !input },
+        ...(column in autoColumns
+          ? {
+              fill: {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FFF3F4F6' },
+              },
+            }
+          : {}),
+        ...(column === 8 ? { numFmt: 'dd/mm/yyyy' } : {}),
+      };
+      const source = autoColumns[column];
+      if (source)
+        cell.value = {
+          formula:
+            'IFERROR(INDEX(' +
+            listRange(source) +
+            ',MATCH($B' +
+            number +
+            ',FacilityChoices,0))&"","")',
+        };
+    }
+    row.getCell(1).value = {
+      formula: 'IF($B' + number + '="","",ROW()-1)',
+    };
+    row.getCell(2).dataValidation = {
+      type: 'list',
+      allowBlank: true,
+      formulae: ['FacilityChoices'],
+      showErrorMessage: true,
+      error: 'Vui lòng chọn cơ sở trong danh sách.',
+    };
+    row.getCell(8).dataValidation = {
+      type: 'date',
+      operator: 'greaterThan',
+      allowBlank: true,
+      formulae: [new Date(Date.UTC(2000, 0, 1))],
+      showErrorMessage: true,
+      error: 'Vui lòng nhập ngày theo dạng dd/mm/yyyy.',
+    };
     if (types.length) {
-      row.getCell(7).dataValidation = {
+      row.getCell(9).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: ['InspectionTypeNames'],
@@ -135,26 +233,36 @@ export function buildScheduleTemplate(
         error: 'Vui lòng chọn loại kiểm tra trong danh sách.',
       };
     }
+  }
+  sheet.getColumn(11).hidden = true;
+  sheet.autoFilter = { from: 'A1', to: { row: templateRows + 1, column: 11 } };
+  const password = Array.from(crypto.getRandomValues(new Uint32Array(4))).join(
+    '-',
+  );
+  await sheet.protect(password, {
+    selectLockedCells: true,
+    selectUnlockedCells: true,
+    formatColumns: true,
+    autoFilter: true,
+    spinCount: 1000,
   });
-  styleExportSheet(sheet);
-  sheet.getColumn(6).numFmt = 'dd/mm/yyyy';
-  sheet.getColumn(9).hidden = true;
+
   const guide = workbook.addWorksheet('Hướng dẫn');
   guide.getColumn(1).width = 105;
   guide.addRows([
     ['Hướng dẫn đăng ký lịch kiểm tra'],
     [
-      '1. Điền ngày kiểm tra theo dạng ngày Excel, dd/mm/yyyy hoặc yyyy-mm-dd. Bỏ trống ngày để bỏ qua.',
+      '1. Chọn cơ sở ở cột “Cơ sở” (Excel 365 cho phép gõ để tìm trong danh sách). Các cột màu xám tự điền theo cơ sở và đã khóa.',
+    ],
+    [
+      '2. Nhập ngày kiểm tra theo dạng ngày Excel, dd/mm/yyyy. Bỏ trống ngày để bỏ qua.',
     ],
     [
       defaultName
-        ? '2. Chọn loại kiểm tra. Ô trống dùng loại mặc định: ' +
+        ? '3. Chọn loại kiểm tra. Ô trống dùng loại mặc định: ' +
           defaultName +
           '. Ghi chú tối đa 1.000 ký tự.'
-        : '2. Danh mục chưa có loại kiểm tra đang hiện. Ghi chú tối đa 1.000 ký tự.',
-    ],
-    [
-      '3. Giữ nguyên thông tin cơ sở và cột ẩn. Cán bộ phụ trách là người đang quản lý cơ sở.',
+        : '3. Danh mục chưa có loại kiểm tra đang hiện. Ghi chú tối đa 1.000 ký tự.',
     ],
     [
       '4. Lưu tệp .xlsx tối đa 5 MB, tối đa 500 dòng có ngày. Xem lại các dòng hợp lệ rồi xác nhận nhập.',

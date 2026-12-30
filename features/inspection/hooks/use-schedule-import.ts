@@ -54,7 +54,7 @@ export function useScheduleImport({
       const { downloadExcelWorkbook } =
         await import('@/shared/excel/excel-export');
       await downloadExcelWorkbook(
-        buildScheduleTemplate(facilities, types),
+        await buildScheduleTemplate(facilities, types),
         'mau-lich-kiem-tra.xlsx',
       );
     } catch (error) {
