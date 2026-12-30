@@ -327,6 +327,7 @@ function Editor({ initial }: { initial: AutomationView }) {
             }}
           >
             <ReactFlow<CardFlowNode, Edge>
+              className="light"
               nodes={board.nodes}
               edges={edges}
               nodeTypes={nodeTypes}
