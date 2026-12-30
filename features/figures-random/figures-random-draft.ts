@@ -6,8 +6,6 @@ import type {
 export type ColumnDraft = { enabled: boolean; min: string; max: string };
 
 export type RandomDraft = {
-  autoTime: string;
-  weekdays: number[];
   columns: Record<string, ColumnDraft>;
 };
 
@@ -18,8 +16,6 @@ const numberOrNull = (value: string) =>
 
 export function randomDraft(settings: RandomSettings): RandomDraft {
   return {
-    autoTime: settings.autoTime?.slice(0, 5) ?? '',
-    weekdays: [...settings.weekdays].sort(),
     columns: Object.fromEntries(
       settings.columns.map(({ columnId, enabled, min, max }) => [
         columnId,
@@ -31,8 +27,6 @@ export function randomDraft(settings: RandomSettings): RandomDraft {
 
 export function randomSettingsBody(draft: RandomDraft): RandomSettingsBody {
   return {
-    autoTime: draft.autoTime || null,
-    weekdays: draft.weekdays,
     columns: Object.entries(draft.columns).map(
       ([columnId, { enabled, min, max }]) => ({
         columnId,

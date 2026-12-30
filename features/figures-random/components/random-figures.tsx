@@ -8,12 +8,11 @@ import {
   secondaryButton,
 } from '@/features/daily-report/components/report-controls';
 import { AppError } from '@/shared/errors/app-error';
-import { formatDate } from '@/shared/format-date';
 import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
 import { choiceClass, inputClass } from '@/shared/ui/form-classes';
-import TextInput from '@/shared/ui/text-input';
+import { ScheduleHint } from '@/shared/ui/schedule-hint';
 import {
   randomDraft,
   randomSettingsBody,
@@ -22,16 +21,6 @@ import {
 } from '../figures-random-draft';
 import { figuresRandomApi } from '../figures-random.api';
 import type { RandomColumn, RandomSettings } from '../figures-random.types';
-
-const weekdayOptions = [
-  { value: 1, label: 'T2' },
-  { value: 2, label: 'T3' },
-  { value: 3, label: 'T4' },
-  { value: 4, label: 'T5' },
-  { value: 5, label: 'T6' },
-  { value: 6, label: 'T7' },
-  { value: 0, label: 'CN' },
-];
 
 function ruleHint({ ruleMin, ruleMax }: RandomColumn) {
   if (ruleMin !== null && ruleMax !== null)
@@ -104,17 +93,6 @@ export default function RandomFigures() {
         },
     );
 
-  const toggleWeekday = (day: number, checked: boolean) =>
-    setDraft(
-      (current) =>
-        current && {
-          ...current,
-          weekdays: checked
-            ? [...current.weekdays, day].sort()
-            : current.weekdays.filter((value) => value !== day),
-        },
-    );
-
   const boundInput = (
     row: RandomColumn,
     field: 'min' | 'max',
@@ -182,43 +160,6 @@ export default function RandomFigures() {
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-auto">
       <div className={filterPanel}>
         <div className="flex flex-wrap items-end gap-4">
-          <div className="w-full sm:w-44">
-            <TextInput
-              id="figures-random-time"
-              variant="compact"
-              type="time"
-              label="Giờ chạy"
-              disabled={!ready || busy}
-              value={draft?.autoTime ?? ''}
-              onChange={(event) => {
-                const autoTime = event.target.value;
-                setDraft((current) => current && { ...current, autoTime });
-              }}
-            />
-          </div>
-          <fieldset disabled={!ready || busy}>
-            <legend className="mb-1.5 text-sm font-medium">
-              Thứ được chạy
-            </legend>
-            <div className="flex min-h-10 flex-wrap items-center gap-3">
-              {weekdayOptions.map(({ value, label }) => (
-                <label
-                  key={value}
-                  className="flex items-center gap-1.5 text-sm"
-                >
-                  <input
-                    type="checkbox"
-                    className={choiceClass}
-                    checked={draft?.weekdays.includes(value) ?? false}
-                    onChange={(event) =>
-                      toggleWeekday(value, event.target.checked)
-                    }
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
           <div className="flex gap-2">
             <button
               type="button"
@@ -239,11 +180,10 @@ export default function RandomFigures() {
           </div>
         </div>
         <p className="text-muted-foreground text-sm">
-          Để trống giờ chạy để tắt tự động. Chỉ điền ô còn trống.
-          {settings &&
-            ` Lần chạy gần nhất: ${settings.lastRun ? formatDate(settings.lastRun) : 'chưa chạy'}.`}
+          Chỉ điền ô còn trống.
           {dirty && ' Lưu cấu hình trước khi chạy ngay.'}
         </p>
+        <ScheduleHint />
         {error && (
           <p role="alert" className="text-destructive text-sm">
             {error}

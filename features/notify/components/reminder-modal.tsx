@@ -48,22 +48,18 @@ function ReminderFields({
         />
         {title}
       </label>
-      {kind === 'word_report' ? (
-        <span className="text-muted-foreground">Khi tạo báo cáo</span>
-      ) : (
-        <div className="w-32">
-          <input
-            type="time"
-            aria-label={`Giờ nhắc ${title}`}
-            className={inputClass() + ' h-8'}
-            value={time}
-            disabled={disabled}
-            onChange={(event) =>
-              onChange({ ...reminder, time: event.target.value })
-            }
-          />
-        </div>
-      )}
+      <div className="w-32">
+        <input
+          type="time"
+          aria-label={`Giờ nhắc ${title}`}
+          className={inputClass() + ' h-8'}
+          value={time}
+          disabled={disabled}
+          onChange={(event) =>
+            onChange({ ...reminder, time: event.target.value })
+          }
+        />
+      </div>
       {kind === 'schedule' && (
         <label className="flex items-center gap-1 whitespace-nowrap">
           trước

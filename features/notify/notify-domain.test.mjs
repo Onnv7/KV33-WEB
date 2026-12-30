@@ -81,19 +81,12 @@ test('reminders use HH:mm and schedule lead time is an integer from zero to seve
     time: '06:30',
     daysBefore: 7,
   };
-  const word = {
-    kind: 'word_report',
-    enabled: true,
-    time: '00:00',
-    daysBefore: 0,
-  };
-  assert.equal(validateReminders([schedule, word]), '');
+  assert.equal(validateReminders([schedule]), '');
   assert.equal(validateReminders([{ ...schedule, daysBefore: 0 }]), '');
   assert.ok(validateReminders([{ ...schedule, daysBefore: 8 }]));
   assert.ok(validateReminders([{ ...schedule, daysBefore: 1.5 }]));
   assert.ok(validateReminders([{ ...schedule, time: '24:00' }]));
   assert.ok(validateReminders([{ ...schedule, time: '6:30' }]));
-  assert.ok(validateReminders([{ ...word, time: '' }]));
 });
 
 test('reminder summary lists enabled reminders in a fixed order', () => {
@@ -102,9 +95,8 @@ test('reminder summary lists enabled reminders in a fixed order', () => {
       { kind: 'pending', enabled: true, time: '16:30', daysBefore: 0 },
       { kind: 'daily_stats', enabled: false, time: '18:00', daysBefore: 0 },
       { kind: 'schedule', enabled: true, time: '07:00', daysBefore: 1 },
-      { kind: 'word_report', enabled: true, time: '00:00', daysBefore: 0 },
     ]),
-    'Lịch 07:00 · Chưa nhập 16:30 · Báo cáo Word',
+    'Lịch 07:00 · Chưa nhập 16:30',
   );
   assert.equal(summarizeReminders([]), '');
 });

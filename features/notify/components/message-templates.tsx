@@ -8,11 +8,11 @@ import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
 import { SectionTitleForm } from '@/shared/ui/section-title-form';
 import { notifyApi } from '../notify.api';
-import { reminderLabels } from '../notify.constants';
+import { templateLabels } from '../notify.constants';
 import type {
   NotifyLink,
   NotifyTemplate,
-  ReminderKind,
+  TemplateKind,
 } from '../types/notify.types';
 import { useNotifyAction } from '../use-notify-action';
 import { useConfigurationDraft } from './configuration-leave-guard';
@@ -58,7 +58,7 @@ function TemplateEditor({
   return (
     <div className="space-y-3">
       <TaggedTextarea
-        label={reminderLabels[kind]}
+        label={templateLabels[kind]}
         value={text}
         tags={tags}
         disabled={action.busy}
@@ -89,7 +89,7 @@ function TemplateEditor({
 
 export function MessageTemplates({ links }: { links: NotifyLink[] }) {
   const templates = useResource('zalo-templates', notifyApi.getTemplates);
-  const [kind, setKind] = useState<ReminderKind>('schedule');
+  const [kind, setKind] = useState<TemplateKind>('schedule');
   return (
     <div className={filterPanel}>
       <SectionTitleForm title="Mẫu tin nhắn">
@@ -109,7 +109,7 @@ export function MessageTemplates({ links }: { links: NotifyLink[] }) {
             label="Loại mẫu nhắc"
             tabs={templates.data.map(({ kind }) => ({
               value: kind,
-              label: reminderLabels[kind],
+              label: templateLabels[kind],
             }))}
             value={kind}
             onChange={setKind}

@@ -46,12 +46,11 @@ type Confirmation =
 
 function settingsOf({
   config,
-  autoTime,
   red,
   dropZeroLines,
   outputName,
 }: TemplateView): TemplateSettings {
-  return { config, autoTime, red, dropZeroLines, outputName };
+  return { config, red, dropZeroLines, outputName };
 }
 
 function SettingsEditor({
@@ -69,7 +68,6 @@ function SettingsEditor({
   const toast = useToast();
   const { busy, error, clearError, run, preview } = useWordActions();
   const dirty = JSON.stringify(draft) !== JSON.stringify(settingsOf(saved));
-  const invalidTime = draft.autoTime === '';
   const leaveGuard = useLeaveGuard(dirty);
 
   function accept(view: TemplateView) {
@@ -162,7 +160,6 @@ function SettingsEditor({
       <WordSaveBar
         dirty={dirty}
         busy={busy}
-        invalidTime={invalidTime}
         date={previewDate}
         error={confirmation || leaveGuard.target ? undefined : error}
         onPreview={() => {
@@ -176,7 +173,6 @@ function SettingsEditor({
         open={Boolean(leaveGuard.target)}
         busy={busy}
         error={leaveGuard.target ? error : undefined}
-        canSave={!invalidTime}
         onStay={() => {
           clearError();
           leaveGuard.stay();

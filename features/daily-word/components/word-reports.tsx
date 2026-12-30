@@ -17,6 +17,7 @@ import { Badge } from '@/shared/ui/badge';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { DataTable, type ColumnDef } from '@/shared/ui/data-table';
 import { RowAction } from '@/shared/ui/row-action';
+import { ScheduleHint } from '@/shared/ui/schedule-hint';
 import TextInput from '@/shared/ui/text-input';
 import { dailyWordApi } from '../daily-word.api';
 import { downloadWord } from '../daily-word-download';
@@ -36,10 +37,6 @@ type Confirmation =
 
 export default function WordReports() {
   const reports = useResource('word-reports', dailyWordApi.getReports);
-  const template = useResource(
-    'word-report-template',
-    dailyWordApi.getTemplate,
-  );
   const [date, setDate] = useState(todayInVietnam);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const { busy, error, clearError, run, preview } = useWordActions();
@@ -185,20 +182,10 @@ export default function WordReports() {
           </Link>
           <ReportWindowStatus />
         </div>
-        {template.error ? (
-          <LoadError retry={template.retry}>
-            Không tải được giờ tự tạo.
-          </LoadError>
-        ) : (
-          <p className="text-muted-foreground text-sm">
-            {template.loading
-              ? 'Đang tải giờ tự tạo…'
-              : template.data?.autoTime
-                ? `Tự tạo lúc ${template.data.autoTime.slice(0, 5)} mỗi ngày.`
-                : 'Chưa bật tự tạo.'}{' '}
-            File được xóa khi sang ngày mới.
-          </p>
-        )}
+        <p className="text-muted-foreground text-sm">
+          File được xóa khi sang ngày mới.
+        </p>
+        <ScheduleHint />
         {error && !confirmation && (
           <p role="alert" className="text-destructive text-sm">
             {error}

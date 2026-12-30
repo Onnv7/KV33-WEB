@@ -107,5 +107,5 @@ export type WindowTimes = { openTime: string; lockTime: string };
 export type ReportWindow = WindowTimes & {
   isOpen: boolean;
   manual: boolean;
-  nextChangeAt: string;
+  nextChangeAt: string | null;
 };

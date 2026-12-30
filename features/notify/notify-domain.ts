@@ -76,7 +76,6 @@ const summaryLabels: [ReminderKind, string][] = [
   ['schedule', 'Lịch'],
   ['pending', 'Chưa nhập'],
   ['daily_stats', 'Thống kê'],
-  ['word_report', 'Báo cáo Word'],
 ];
 
 export function summarizeReminders(reminders: Reminder[]) {
@@ -84,7 +83,7 @@ export function summarizeReminders(reminders: Reminder[]) {
     .flatMap(([kind, label]) => {
       const reminder = reminders.find((item) => item.kind === kind);
       if (!reminder?.enabled) return [];
-      return kind === 'word_report' ? [label] : [`${label} ${reminder.time}`];
+      return [`${label} ${reminder.time}`];
     })
     .join(' · ');
 }

@@ -6,7 +6,7 @@ import type { ReportWindow } from '../types/report.types';
 import { LoadError } from './report-controls';
 
 export function windowTimes(data?: ReportWindow) {
-  const next = data ? new Date(data.nextChangeAt) : null;
+  const next = data?.nextChangeAt ? new Date(data.nextChangeAt) : null;
   const knownTime = next && Number.isFinite(next.getTime()) ? next : null;
   const nextDay = knownTime && todayInVietnam(knownTime) !== todayInVietnam();
   const dayLabel = knownTime

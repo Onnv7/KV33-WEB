@@ -5,6 +5,7 @@ import {
   secondaryButton,
 } from '@/features/daily-report/components/report-controls';
 import { choiceClass } from '@/shared/ui/form-classes';
+import { ScheduleHint } from '@/shared/ui/schedule-hint';
 import type { TemplateSettings, TemplateView } from '../types/daily-word.types';
 import { WordInput } from './word-fields';
 
@@ -77,33 +78,6 @@ export function TemplateSettingsHeader({
         </div>
       </div>
       <div className="border-border flex flex-wrap items-end gap-x-4 gap-y-2 border-t pt-3">
-        <div className="flex items-end gap-2">
-          <WordInput
-            label="Giờ tự tạo"
-            type="time"
-            value={draft.autoTime ?? ''}
-            disabled={draft.autoTime === null}
-            onChange={(autoTime) => onChange({ ...draft, autoTime })}
-          />
-          <label className="flex h-10 shrink-0 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              role="switch"
-              aria-label="Tự tạo báo cáo"
-              className={choiceClass}
-              checked={draft.autoTime !== null}
-              onChange={(event) =>
-                onChange({
-                  ...draft,
-                  autoTime: event.currentTarget.checked
-                    ? (saved.autoTime ?? '')
-                    : null,
-                })
-              }
-            />
-            {draft.autoTime === null ? 'Tắt' : 'Bật'}
-          </label>
-        </div>
         <div
           className="w-full min-w-0 flex-1 sm:w-auto sm:min-w-48"
           title="Có thể dùng {dd}, {MM}, {yyyy}."
@@ -137,11 +111,7 @@ export function TemplateSettingsHeader({
           Bỏ dòng bằng 0
         </label>
       </div>
-      {draft.autoTime === '' && (
-        <p role="alert" className="text-destructive text-sm">
-          Chọn giờ tự tạo.
-        </p>
-      )}
+      <ScheduleHint />
     </section>
   );
 }

@@ -7,7 +7,6 @@ import {
 export function WordSaveBar({
   dirty,
   busy,
-  invalidTime,
   date,
   error,
   onPreview,
@@ -15,7 +14,6 @@ export function WordSaveBar({
 }: {
   dirty: boolean;
   busy: boolean;
-  invalidTime: boolean;
   date: string;
   error?: string;
   onPreview: () => void;
@@ -41,7 +39,7 @@ export function WordSaveBar({
           <button
             type="button"
             className={secondaryButton}
-            disabled={busy || !date || invalidTime}
+            disabled={busy || !date}
             onClick={onPreview}
           >
             Xem trước file Word
@@ -49,7 +47,7 @@ export function WordSaveBar({
           <button
             type="button"
             className={primaryButton}
-            disabled={busy || !dirty || invalidTime}
+            disabled={busy || !dirty}
             onClick={onSave}
           >
             Lưu thiết lập
