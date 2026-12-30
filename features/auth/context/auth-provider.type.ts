@@ -2,6 +2,7 @@ import { Role } from '@/shared/constants/enum.constant';
 
 export interface UserAuthData {
   accountId: string;
+  mustChangePassword: boolean;
   role: Role | null;
   firstName: string;
   lastName: string;

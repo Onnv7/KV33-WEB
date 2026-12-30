@@ -1,9 +1,7 @@
 import { Workbook, type Worksheet } from 'exceljs';
 import {
-  accountStatusLabels,
   Role,
   roleLabels,
-  type AccountStatus,
 } from '@/shared/constants/enum.constant';
 import {
   downloadExcelWorkbook,
@@ -21,7 +19,6 @@ const columns = [
   { key: 'phoneNumber', header: 'Số điện thoại', width: 18 },
   { key: 'birthDate', header: 'Ngày sinh', width: 16 },
   { key: 'role', header: 'Vai trò', width: 22 },
-  { key: 'status', header: 'Trạng thái', width: 16 },
 ] as const;
 
 type ColumnKey = (typeof columns)[number]['key'];
@@ -61,7 +58,6 @@ export async function downloadAccountWorkbook(accounts: Account[]) {
       account.phoneNumber ?? '',
       formatBirthDate(account.birthDate),
       account.role ? roleLabels[account.role] : '',
-      accountStatusLabels[account.status],
     ]);
   styleExportSheet(sheet);
   const now = new Date();
@@ -73,16 +69,26 @@ export async function downloadAccountWorkbook(accounts: Account[]) {
 
 export async function downloadAccountTemplate() {
   const workbook = new Workbook();
-  styleExportSheet(addAccountSheet(workbook));
+  const sheet = addAccountSheet(workbook);
+  styleExportSheet(sheet);
   const guide = workbook.addWorksheet('Giá trị hợp lệ');
   guide.columns = [
     { header: 'Vai trò', width: 24 },
-    { header: 'Trạng thái', width: 18 },
   ];
   const roles = Object.values(roleLabels);
-  const statuses = Object.values(accountStatusLabels);
-  for (let i = 0; i < Math.max(roles.length, statuses.length); i++)
-    guide.addRow([roles[i] ?? '', statuses[i] ?? '']);
+  for (const role of roles) guide.addRow([role]);
+  workbook.definedNames.add(`'Giá trị hợp lệ'!$A$2:$A$${roles.length + 1}`, 'AccountRoles');
+  guide.getCell('C1').value = 'Ghi chú';
+  guide.getColumn(3).width = 100;
+  guide.getCell('C2').value = 'Mật khẩu mặc định của tài khoản mới là mật khẩu mặc định của hệ thống; người dùng phải đổi khi đăng nhập lần đầu.';
+  for (let row = 2; row <= 501; row++) {
+    sheet.getCell(`G${row}`).dataValidation = {
+      type: 'list',
+      allowBlank: true,
+      formulae: ['AccountRoles'],
+      showErrorMessage: true,
+    };
+  }
   styleExportSheet(guide);
   await downloadExcelWorkbook(workbook, 'mau-nhap-tai-khoan.xlsx');
 }
@@ -189,17 +195,9 @@ export async function parseAccountFile(file: File) {
       } else errors.push('Ngày sinh không hợp lệ (dd/mm/yyyy)');
     }
     if (values.role) {
-      const role = findByLabel<Role>(roleLabels, values.role);
+      const role = findByLabel<Role>(roleLabels, values.role) ?? Object.values(Role).find((value) => normalize(value) === normalize(values.role));
       if (role) data.role = role;
       else errors.push('Vai trò không hợp lệ');
-    }
-    if (values.status) {
-      const status = findByLabel<AccountStatus>(
-        accountStatusLabels,
-        values.status,
-      );
-      if (status) data.status = status;
-      else errors.push('Trạng thái không hợp lệ');
     }
     rows.push({
       number,

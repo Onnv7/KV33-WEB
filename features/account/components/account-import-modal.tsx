@@ -47,12 +47,6 @@ const previewColumns: ColumnDef<PreviewRow>[] = [
     cell: (row) => row.values.role || '—',
   },
   {
-    id: 'status',
-    header: 'Trạng thái',
-    width: '130px',
-    cell: (row) => row.values.status || '—',
-  },
-  {
     id: 'email',
     header: 'Email',
     width: '200px',
@@ -80,7 +74,6 @@ const fieldErrors = [
   ['phoneNumber', 'Số điện thoại không hợp lệ'],
   ['birthDate', 'Ngày sinh không hợp lệ'],
   ['role', 'Vai trò không hợp lệ hoặc còn thiếu'],
-  ['status', 'Trạng thái không hợp lệ'],
 ];
 
 function describeError(error?: string) {
@@ -89,7 +82,6 @@ function describeError(error?: string) {
   const matched = fieldErrors.filter(([field]) => error.includes(field));
   if (matched.length) return matched.map(([, label]) => label).join('; ');
   if (error === 'Invalid role') return 'Vai trò không hợp lệ';
-  if (error === 'Invalid status') return 'Trạng thái không hợp lệ';
   return 'Dữ liệu không hợp lệ';
 }
 

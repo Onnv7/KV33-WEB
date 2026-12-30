@@ -25,7 +25,6 @@ export type ImportAccountRow = {
   phoneNumber?: string;
   birthDate?: string;
   role?: Role;
-  status?: Account['status'];
 };
 export type ImportCheckRow = {
   row: number;

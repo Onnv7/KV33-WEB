@@ -5,7 +5,7 @@ import { authApi } from '@/features/auth/auth.api';
 import { ProfileZaloLink } from '@/features/notify/components/profile-zalo-link';
 import { profileApi } from '../profile.api';
 import type { GetProfileResponse } from '../types/profile-response.types';
-import { validateContact } from '../validation';
+import { validateContact, validatePassword } from '../validation';
 import { roleLabels, roleTones } from '@/shared/constants/enum.constant';
 import { Badge } from '@/shared/ui/badge';
 import TextInput from '@/shared/ui/text-input';
@@ -133,20 +133,9 @@ function ProfileContent({
   const changePassword = async (event: FormEvent) => {
     event.preventDefault();
     if (changing) return;
-    if (!oldPassword) {
-      setPasswordError('Vui lòng nhập mật khẩu hiện tại.');
-      return;
-    }
-    if (newPassword.length < 8) {
-      setPasswordError('Mật khẩu mới phải có ít nhất 8 ký tự.');
-      return;
-    }
-    if (newPassword === oldPassword) {
-      setPasswordError('Mật khẩu mới phải khác mật khẩu hiện tại.');
-      return;
-    }
-    if (newPassword !== confirmation) {
-      setPasswordError('Mật khẩu nhập lại không khớp.');
+    const error = validatePassword(oldPassword, newPassword, confirmation);
+    if (error) {
+      setPasswordError(error);
       return;
     }
     setPasswordError('');

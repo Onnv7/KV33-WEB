@@ -13,6 +13,7 @@ import { tokenStore } from '@/shared/storage/token';
 import { localStore } from '@/shared/storage/local-storage';
 import { RouteConstant } from '@/shared/constants/route.constant';
 import type { AuthContextValue, UserAuthData } from './auth-provider.type';
+import { FirstPasswordChange } from '../components/first-password-change';
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -40,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(tokenStore.get() ?? result.accessToken);
       setUser({
         accountId: profile.id,
+        mustChangePassword: profile.mustChangePassword,
         firstName: profile.firstName,
         lastName: profile.lastName,
         role: profile.role,
@@ -61,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(tokenStore.get());
       setUser({
         accountId: profile.id,
+        mustChangePassword: profile.mustChangePassword,
         firstName: profile.firstName,
         lastName: profile.lastName,
         role: profile.role,
@@ -80,7 +83,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{ user, accessToken, isAuthenticated, isLoading, login, logout }}
     >
-      {children}
+      {user?.mustChangePassword ? <FirstPasswordChange logout={logout} onSuccess={async () => {
+        const profile = await profileService.getMe();
+        setUser({ accountId: profile.id, firstName: profile.firstName, lastName: profile.lastName, role: profile.role, mustChangePassword: profile.mustChangePassword });
+      }} /> : children}
     </AuthContext.Provider>
   );
 }
