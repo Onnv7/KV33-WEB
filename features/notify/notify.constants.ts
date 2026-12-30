@@ -1,4 +1,8 @@
-import type { NotifyTag, ReminderKind } from './types/notify.types';
+import type {
+  CommandPeriod,
+  NotifyTag,
+  ReminderKind,
+} from './types/notify.types';
 
 export const reminderLabels: Record<ReminderKind, string> = {
   schedule: 'Lịch kiểm tra',
@@ -9,6 +13,13 @@ export const reminderLabels: Record<ReminderKind, string> = {
 
 export const reminderKinds = Object.keys(reminderLabels) as ReminderKind[];
 export const notifyTextLimit = 12_000;
+
+export const periodOptions: { value: CommandPeriod; label: string }[] = [
+  { value: 'today', label: 'Hôm nay' },
+  { value: 'yesterday', label: 'Hôm qua' },
+  { value: 'this_week', label: 'Tuần này' },
+  { value: 'this_month', label: 'Tháng này' },
+];
 
 export const commandTags: NotifyTag[] = [
   { tag: '{ten}', label: 'Tên tài khoản' },

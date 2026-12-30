@@ -27,7 +27,7 @@ function numericFields(source: Source | undefined) {
   );
 }
 
-function initialPlaceholder(
+export function initialPlaceholder(
   kind: PlaceholderSource['kind'],
   source: Source | undefined,
 ): PlaceholderSource {

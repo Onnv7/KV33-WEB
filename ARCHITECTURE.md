@@ -20,6 +20,7 @@ Feature-to-feature imports must be one-way and serve a specific domain need.
 | Facility       | Auth, batch, dashboard, industry   |
 | Figures random | Daily report                       |
 | Inspection     | Account, auth, catalog, facility   |
+| Notify         | Auth, daily report, daily word     |
 | Settings       | Auth                               |
 | Table column   | Catalog                            |
 

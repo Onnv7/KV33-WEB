@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type RefObject } from 'react';
 import { primaryButton } from '@/features/daily-report/components/report-controls';
 import DropList from '@/shared/ui/drop-list';
 import { FieldTitleForm } from '@/shared/ui/field-title-form';
@@ -61,15 +61,20 @@ export function TaggedTextarea({
   tags,
   disabled,
   onChange,
+  inputRef,
+  rows = 5,
 }: {
   label: string;
   value: string;
   tags: NotifyTag[];
   disabled?: boolean;
   onChange: (value: string) => void;
+  inputRef?: RefObject<HTMLTextAreaElement | null>;
+  rows?: number;
 }) {
   const id = useId();
-  const input = useRef<HTMLTextAreaElement>(null);
+  const ownRef = useRef<HTMLTextAreaElement>(null);
+  const input = inputRef ?? ownRef;
 
   function addTag(tag: string) {
     const textarea = input.current;
@@ -93,7 +98,7 @@ export function TaggedTextarea({
           id={id}
           ref={input}
           className={textareaClass()}
-          rows={5}
+          rows={rows}
           maxLength={notifyTextLimit}
           value={value}
           disabled={disabled}
@@ -124,32 +129,31 @@ export function MessagePreview({
   text,
   disabled,
   onPreview,
+  signature = '',
 }: {
   links: NotifyLink[];
   text: string;
   disabled?: boolean;
+  signature?: string;
   onPreview: (text: string, accountId?: string) => Promise<{ text: string }>;
 }) {
   const [accountId, setAccountId] = useState('');
   const [result, setResult] = useState<{
-    text: string;
-    accountId: string;
+    request: string;
     preview: string;
   }>();
   const action = useNotifyAction();
   const account = links.some((link) => link.accountId === accountId)
     ? accountId
     : '';
-  const preview =
-    result?.text === text && result.accountId === account
-      ? result.preview
-      : undefined;
+  const request = JSON.stringify([text, account, signature]);
+  const preview = result?.request === request ? result.preview : undefined;
 
   async function previewMessage() {
     setResult(undefined);
     await action.run(async () => {
       const response = await onPreview(text, account || undefined);
-      setResult({ text, accountId: account, preview: response.text });
+      setResult({ request, preview: response.text });
     }, 'Không thể xem trước tin nhắn. Vui lòng thử lại.');
   }
 

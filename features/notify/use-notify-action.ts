@@ -1,4 +1,13 @@
 import { useRef, useState } from 'react';
+import { AppError } from '@/shared/errors/app-error';
+
+function serverMessage(error: unknown) {
+  return error instanceof AppError &&
+    error.subErrorCode >= 770 &&
+    error.subErrorCode <= 773
+    ? error.subErrorMessage
+    : '';
+}
 
 export function useNotifyAction() {
   const lock = useRef(false);
@@ -14,8 +23,8 @@ export function useNotifyAction() {
     try {
       await action();
       return true;
-    } catch {
-      setError(failureMessage);
+    } catch (error) {
+      setError(serverMessage(error) || failureMessage);
       return false;
     } finally {
       lock.current = false;

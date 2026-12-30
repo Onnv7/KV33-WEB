@@ -1,7 +1,9 @@
 import type {
+  CommandBlocks,
   NotifyMode,
   NotifySettingsInput,
   Reminder,
+  ReminderKind,
 } from './types/notify.types';
 
 export type SettingsDraft = {
@@ -68,4 +70,69 @@ export function validateReminders(reminders: Reminder[]) {
     }
   }
   return '';
+}
+
+const summaryLabels: [ReminderKind, string][] = [
+  ['schedule', 'Lịch'],
+  ['pending', 'Chưa nhập'],
+  ['daily_stats', 'Thống kê'],
+  ['word_report', 'Báo cáo Word'],
+];
+
+export function summarizeReminders(reminders: Reminder[]) {
+  return summaryLabels
+    .flatMap(([kind, label]) => {
+      const reminder = reminders.find((item) => item.kind === kind);
+      if (!reminder?.enabled) return [];
+      return kind === 'word_report' ? [label] : [`${label} ${reminder.time}`];
+    })
+    .join(' · ');
+}
+
+export function referencedKeys(reply: string) {
+  return Array.from(reply.matchAll(/\{([a-z0-9_]+)\}/g), (match) => match[1]);
+}
+
+export function nextBlockKey(prefix: string, taken: string[]) {
+  let index = 1;
+  while (taken.includes(`${prefix}_${index}`)) index += 1;
+  return `${prefix}_${index}`;
+}
+
+export function validateBlockKey(
+  key: string,
+  taken: string[],
+  systemTags: string[],
+) {
+  if (!/^[a-z0-9_]{2,30}$/.test(key)) {
+    return 'Tên khối cần có 2–30 ký tự, gồm chữ thường, chữ số hoặc dấu gạch dưới.';
+  }
+  if (systemTags.includes(`{${key}}`)) return 'Tên này trùng thẻ hệ thống.';
+  return taken.includes(key) ? 'Tên khối đã được dùng.' : '';
+}
+
+export function renameBlock(
+  reply: string,
+  blocks: CommandBlocks,
+  from: string,
+  to: string,
+) {
+  return {
+    reply: reply.replaceAll(`{${from}}`, `{${to}}`),
+    blocks: Object.fromEntries(
+      Object.entries(blocks).map(([key, block]) => [
+        key === from ? to : key,
+        block,
+      ]),
+    ),
+  };
+}
+
+export function removeBlock(reply: string, blocks: CommandBlocks, key: string) {
+  return {
+    reply: reply.replaceAll(`{${key}}`, ''),
+    blocks: Object.fromEntries(
+      Object.entries(blocks).filter(([name]) => name !== key),
+    ),
+  };
 }

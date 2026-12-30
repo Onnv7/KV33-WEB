@@ -1,3 +1,4 @@
+import type { PlaceholderSource } from '@/features/daily-word/types/daily-word.types';
 import type { Role } from '@/shared/constants/enum.constant';
 
 export type NotifyMode = 'polling' | 'webhook';
@@ -51,13 +52,25 @@ export type NotifyTemplate = {
   tags: NotifyTag[];
 };
 
+export type CommandPeriod = 'today' | 'yesterday' | 'this_week' | 'this_month';
+
+export type CommandBlocks = Record<string, PlaceholderSource>;
+
 export type CommandInput = {
   name: string;
   description: string;
   roles: Role[];
   reply: string;
   enabled: boolean;
+  blocks: CommandBlocks;
+  period: CommandPeriod;
+  mine: boolean;
 };
+
+export type CommandPreviewInput = Pick<
+  CommandInput,
+  'reply' | 'blocks' | 'period' | 'mine'
+> & { accountId?: string };
 
 export type NotifyCommand = CommandInput & { id: string; system?: boolean };
 

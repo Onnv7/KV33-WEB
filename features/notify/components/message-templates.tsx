@@ -9,7 +9,11 @@ import { useToast } from '@/shared/toast/use-toast';
 import { SectionTitleForm } from '@/shared/ui/section-title-form';
 import { notifyApi } from '../notify.api';
 import { reminderLabels } from '../notify.constants';
-import type { NotifyLink, NotifyTemplate } from '../types/notify.types';
+import type {
+  NotifyLink,
+  NotifyTemplate,
+  ReminderKind,
+} from '../types/notify.types';
 import { useNotifyAction } from '../use-notify-action';
 import { useConfigurationDraft } from './configuration-leave-guard';
 import {
@@ -17,6 +21,7 @@ import {
   NotifyError,
   TaggedTextarea,
 } from './notify-form-controls';
+import { SegmentedTabs } from './segmented-tabs';
 
 function TemplateEditor({
   template,
@@ -51,7 +56,7 @@ function TemplateEditor({
   }
 
   return (
-    <div className="border-border space-y-3 border-t pt-3 first:border-t-0 first:pt-0">
+    <div className="space-y-3">
       <TaggedTextarea
         label={reminderLabels[kind]}
         value={text}
@@ -84,6 +89,7 @@ function TemplateEditor({
 
 export function MessageTemplates({ links }: { links: NotifyLink[] }) {
   const templates = useResource('zalo-templates', notifyApi.getTemplates);
+  const [kind, setKind] = useState<ReminderKind>('schedule');
   return (
     <div className={filterPanel}>
       <SectionTitleForm title="Mẫu tin nhắn">
@@ -97,12 +103,28 @@ export function MessageTemplates({ links }: { links: NotifyLink[] }) {
             Đang tải mẫu tin nhắn…
           </p>
         )}
-        {templates.data?.map((template) => (
-          <TemplateEditor
-            key={template.kind}
-            template={template}
-            links={links}
+        {templates.data && (
+          <SegmentedTabs
+            id="zalo-templates"
+            label="Loại mẫu nhắc"
+            tabs={templates.data.map(({ kind }) => ({
+              value: kind,
+              label: reminderLabels[kind],
+            }))}
+            value={kind}
+            onChange={setKind}
           />
+        )}
+        {templates.data?.map((template) => (
+          <div
+            key={template.kind}
+            id={`zalo-templates-panel-${template.kind}`}
+            role="tabpanel"
+            aria-labelledby={`zalo-templates-tab-${template.kind}`}
+            hidden={template.kind !== kind}
+          >
+            <TemplateEditor template={template} links={links} />
+          </div>
         ))}
       </SectionTitleForm>
     </div>

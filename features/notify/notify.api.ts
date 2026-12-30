@@ -1,8 +1,10 @@
+import type { Source } from '@/features/daily-word/types/daily-word.types';
 import { ApiPath } from '@/shared/api/api-path.constant';
 import { axiosAuth } from '@/shared/api/axios-auth';
 import type { ApiResponse } from '@/shared/types/api-response.types';
 import type {
   CommandInput,
+  CommandPreviewInput,
   LinkCode,
   MyZaloLink,
   NotifyCommand,
@@ -106,11 +108,18 @@ export const notifyApi = {
   async removeCommand(id: string) {
     await axiosAuth.delete(`${zalo}/commands/${encodeURIComponent(id)}`);
   },
-  async previewCommand(reply: string, accountId?: string) {
+  async getCommandSources() {
+    type Result = { sources: Source[] };
+    const { data } = await axiosAuth.get<Result | ApiResponse<Result>>(
+      `${zalo}/commands/sources`,
+    );
+    return unwrap(data).sources;
+  },
+  async previewCommand(input: CommandPreviewInput) {
     type Result = { text: string };
     const { data } = await axiosAuth.post<Result | ApiResponse<Result>>(
       `${zalo}/commands/preview`,
-      { reply, accountId },
+      input,
     );
     return unwrap(data);
   },
