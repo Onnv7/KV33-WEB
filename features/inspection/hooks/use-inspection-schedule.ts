@@ -105,6 +105,15 @@ export function useInspectionSchedule() {
     ...scheduleFilterParams(headerFilters),
     ...sorting,
   };
+  const selectionScope = JSON.stringify([
+    accountId,
+    range,
+    keyword,
+    activeOfficer,
+    statusKey,
+    headerFilters,
+    refresh,
+  ]);
   const listKey =
     !isAuthLoading && accountId && validRange
       ? `list::${accountId}::${isManager}::${range.from}::${range.to}::${page}::${pageSize}::${keyword}::${activeOfficer ?? ''}::${statusKey}::${JSON.stringify([headerFilters, sorting])}::${refresh}`
@@ -220,6 +229,7 @@ export function useInspectionSchedule() {
     statsResource,
     filters,
     listResource,
+    selectionScope,
     activeBatch,
     hasActiveFilters,
     handleSaved,

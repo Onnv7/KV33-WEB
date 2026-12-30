@@ -1,6 +1,6 @@
-import { getAdapter, isAxiosError, type AxiosRequestConfig } from 'axios';
 import { ApiPath } from '@/shared/api/api-path.constant';
 import { axiosAuth } from '@/shared/api/axios-auth';
+import { blobRequest } from '@/shared/api/blob-request';
 import type { ApiResponse } from '@/shared/types/api-response.types';
 import type {
   Outline,
@@ -14,25 +14,7 @@ import type {
 const endpoint = ApiPath.DAILY_WORD;
 const apiOptions = { baseURL: axiosAuth.defaults.baseURL || '/api' };
 
-const blobOptions = {
-  ...apiOptions,
-  responseType: 'blob',
-  adapter: async (config) => {
-    try {
-      return await getAdapter(axiosAuth.defaults.adapter)(config);
-    } catch (error) {
-      if (isAxiosError(error) && error.response?.data instanceof Blob) {
-        const body = await error.response.data.text();
-        try {
-          error.response.data = JSON.parse(body);
-        } catch {
-          error.response.data = body;
-        }
-      }
-      throw error;
-    }
-  },
-} satisfies AxiosRequestConfig;
+const blobOptions = { ...apiOptions, ...blobRequest };
 
 function unwrap<T extends object>(body: T | ApiResponse<T>): T {
   return 'data' in body ? body.data : body;

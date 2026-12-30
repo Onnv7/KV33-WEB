@@ -10,19 +10,20 @@ Follow `app → features → shared`. Routes may use shared modules directly.
 Shared modules must never import app or feature modules. Features must never import app modules.
 Feature-to-feature imports must be one-way and serve a specific domain need.
 
-| Feature        | Uses                               |
-| -------------- | ---------------------------------- |
-| Auth           | Profile                            |
-| Batch          | Auth                               |
-| Catalog        | None                               |
-| Daily report   | Account, auth, catalog, inspection |
-| Dashboard      | Auth, industry                     |
-| Facility       | Auth, batch, dashboard, industry   |
-| Figures random | Daily report                       |
-| Inspection     | Account, auth, catalog, facility   |
-| Notify         | Auth, daily report, daily word     |
-| Settings       | Auth                               |
-| Table column   | Catalog                            |
+| Feature         | Uses                                              |
+| --------------- | ------------------------------------------------- |
+| Auth            | Profile                                           |
+| Batch           | Auth                                              |
+| Catalog         | None                                              |
+| Daily report    | Account, auth, catalog, inspection                |
+| Dashboard       | Auth, industry                                    |
+| Facility        | Auth, batch, dashboard, industry                  |
+| Figures random  | Daily report                                      |
+| Inspection      | Account, auth, catalog, facility, inspection docs |
+| Inspection docs | Daily word                                        |
+| Notify          | Auth, daily report, daily word                    |
+| Settings        | Auth                                              |
+| Table column    | Catalog                                           |
 
 ## Adding a feature
 

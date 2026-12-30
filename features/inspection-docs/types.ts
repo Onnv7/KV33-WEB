@@ -1,0 +1,35 @@
+import type { FieldKey } from './defaults';
+
+export type RegistrationValues = Record<FieldKey, string>;
+
+export type RegistrationRow = {
+  name: string;
+  address: string;
+  time: string;
+  note: string;
+};
+
+export type RegistrationSchedule = {
+  id: string;
+  inspectionDay: string | null;
+  facility: {
+    name: string;
+    streetName?: string | null;
+    ward?: string | null;
+  };
+};
+
+export type GeneratePayload = {
+  inspectionIds: string[];
+  values: RegistrationValues;
+  rows: RegistrationRow[];
+};
+
+export type TemplateKind = 'thong_bao' | 'danh_sach' | 'quyet_dinh';
+
+export type RegistrationTemplate = {
+  kind: TemplateKind;
+  fileName: string;
+  uploadedAt: string | null;
+  isDefault: boolean;
+};

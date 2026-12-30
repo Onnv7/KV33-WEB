@@ -4,7 +4,10 @@ import { formatDate } from '@/shared/format-date';
 import { OfficerFacilities } from './officer-facilities';
 import { ScheduleImport } from './schedule-import-dialog';
 import { ScheduleExport } from './schedule-export-button';
-import { CalendarPlus } from 'lucide-react';
+import { CalendarPlus, FileText } from 'lucide-react';
+import { useState } from 'react';
+import { useAuth } from '@/features/auth/context/use-auth';
+import { RegistrationDocsDialog } from '@/features/inspection-docs/components/registration-docs-dialog';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { DataTable } from '@/shared/ui/data-table';
 import {
@@ -19,6 +22,7 @@ import { RegistrationForm } from './schedule-form';
 import { useInspectionSchedule } from '../hooks/use-inspection-schedule';
 import type { InspectionSchedule } from '../types/inspection.types';
 import { useScheduleHeaderFilters } from '../hooks/use-schedule-header-filters';
+import { useScheduleSelection } from '../hooks/use-schedule-selection';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
 import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
@@ -67,6 +71,7 @@ export default function InspectionSchedulePage() {
     statsResource,
     filters,
     listResource,
+    selectionScope,
     activeBatch,
     hasActiveFilters,
     handleSaved,
@@ -75,6 +80,12 @@ export default function InspectionSchedulePage() {
   const layout = useTableLayout('schedule');
   const groups = useColumnGroups('schedule');
   const facilityLayout = useTableLayout('facility');
+  const { user } = useAuth();
+  const selection = useScheduleSelection(
+    selectionScope,
+    listResource.data?.facilityList,
+  );
+  const [docsOpen, setDocsOpen] = useState(false);
   const columnFilters = useScheduleHeaderFilters({
     selected: headerFilters,
     onChange: changeHeaderFilter,
@@ -162,6 +173,15 @@ export default function InspectionSchedulePage() {
               }}
             />
           )}
+          <button
+            type="button"
+            disabled={selection.selectedIds.length === 0}
+            onClick={() => setDocsOpen(true)}
+            className="border-border bg-background hover:bg-muted col-span-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:justify-start"
+          >
+            <FileText size={16} aria-hidden />
+            Tạo hồ sơ đăng ký ({selection.selectedIds.length})
+          </button>
           {canAct && (
             <button
               type="button"
@@ -288,6 +308,9 @@ export default function InspectionSchedulePage() {
             sorting={sorting}
             onSortChange={changeSorting}
             getRowId={(row) => row.id}
+            selectable
+            selectedRowIds={selection.selectedIds}
+            onSelectionChange={selection.changeSelection}
             loading={listResource.loading}
             emptyMessage={
               !validRange
@@ -325,6 +348,16 @@ export default function InspectionSchedulePage() {
           }
           onSaved={handleSaved}
           onClose={() => setFormState(null)}
+        />
+      )}
+
+      {docsOpen && (
+        <RegistrationDocsDialog
+          schedules={selection.selectedSchedules}
+          officerName={[user?.lastName, user?.firstName]
+            .filter(Boolean)
+            .join(' ')}
+          onClose={() => setDocsOpen(false)}
         />
       )}
 
