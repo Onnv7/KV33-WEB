@@ -8,7 +8,6 @@ import { Pencil, Trash2 } from 'lucide-react';
 import type { ColumnDef } from '@/shared/ui/data-table';
 import type { InspectionSchedule } from '@/features/inspection/types/inspection.types';
 
-import { formatFacilityAddress } from '@/features/inspection/facility-address';
 import {
   inspectionStatusTones,
   inspectionStatusLabels,
@@ -45,23 +44,40 @@ export function getInspectionColumns({
     },
     {
       id: 'facility',
-      header: 'Cơ sở',
+      header: 'Tên cơ sở',
       width: '260px',
-      cell: ({ facility, facilityValues }) => (
-        <>
-          <p className="font-medium">{facility.name}</p>
-          <p className="text-muted-foreground text-xs">
-            {formatFacilityAddress(facility) || '—'}
-          </p>
-          <FacilityRoleValues values={facilityValues} />
-        </>
-      ),
+      cell: ({ facility }) => <p className="font-medium">{facility.name}</p>,
+    },
+    {
+      id: 'pc07Code',
+      header: 'Mã PC07',
+      cell: ({ facility }) => facility.pc07RecordCode || '—',
+    },
+    {
+      id: 'streetName',
+      header: 'Số nhà/đường',
+      cell: ({ facility }) => facility.streetName || '—',
+    },
+    {
+      id: 'neighborhood',
+      header: 'Khu phố',
+      cell: ({ facility }) => facility.neighborhood || '—',
+    },
+    {
+      id: 'ward',
+      header: 'Phường',
+      cell: ({ facility }) => facility.ward || '—',
+    },
+    {
+      id: 'facilityValues',
+      header: 'Thông tin cơ sở',
+      cell: ({ facilityValues }) => <FacilityRoleValues values={facilityValues} />,
     },
     ...(isManager
       ? [
           {
             id: 'officer',
-            header: 'Cán bộ',
+            header: 'Cán bộ kiểm tra',
             width: '170px',
             cell: (item: InspectionSchedule) => (
               <span className="wrap-anywhere">{item.officerName || '—'}</span>
