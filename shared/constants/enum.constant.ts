@@ -5,7 +5,6 @@ export enum Role {
   LEADER = 'LEADER_ROLE',
   DEPUTY = 'DEPUTY_ROLE',
   INSPECTION_OFFICER = 'INSPECTION_OFFICER_ROLE',
-  FIREFIGHTING_OFFICER = 'FIREFIGHTING_OFFICER_ROLE',
 }
 
 export const roleLabels: Record<Role, string> = {
@@ -13,7 +12,6 @@ export const roleLabels: Record<Role, string> = {
   [Role.LEADER]: 'Đội trưởng',
   [Role.DEPUTY]: 'Đội phó',
   [Role.INSPECTION_OFFICER]: 'Cán bộ kiểm tra',
-  [Role.FIREFIGHTING_OFFICER]: 'Cán bộ PCCC',
 };
 
 export const roleTones: Record<Role, BadgeTone> = {
@@ -21,7 +19,6 @@ export const roleTones: Record<Role, BadgeTone> = {
   [Role.LEADER]: 'indigo',
   [Role.DEPUTY]: 'sky',
   [Role.INSPECTION_OFFICER]: 'emerald',
-  [Role.FIREFIGHTING_OFFICER]: 'amber',
 };
 
 export type AccountStatus = 'ACTIVE' | 'INACTIVE';

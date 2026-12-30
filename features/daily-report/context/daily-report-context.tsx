@@ -57,7 +57,7 @@ export function DailyReportProvider({
   const role = user?.role;
   const isAdmin = role === Role.ADMIN;
   const canWrite = isAdmin || role === Role.INSPECTION_OFFICER;
-  const canWriteOutreach = canWrite || role === Role.FIREFIGHTING_OFFICER;
+  const canWriteOutreach = canWrite;
   const canFilterOfficers =
     isAdmin || role === Role.LEADER || role === Role.DEPUTY;
   if (!user || (!canWriteOutreach && !canFilterOfficers))
