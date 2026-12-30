@@ -4,7 +4,8 @@ import { formatDate } from '@/shared/format-date';
 import { OfficerFacilities } from './officer-facilities';
 import { ScheduleImport } from './schedule-import-dialog';
 import { ScheduleExport } from './schedule-export-button';
-import { CalendarPlus, FileText } from 'lucide-react';
+import { CalendarPlus, CheckSquare, FileText } from 'lucide-react';
+import { loadSchedules } from '../schedule-pages';
 import { useState } from 'react';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { RegistrationDocsDialog } from '@/features/inspection-docs/components/registration-docs-dialog';
@@ -86,6 +87,38 @@ export default function InspectionSchedulePage() {
     listResource.data?.facilityList,
   );
   const [docsOpen, setDocsOpen] = useState(false);
+  const [selectingMonth, setSelectingMonth] = useState(false);
+
+  async function selectWholeMonth() {
+    const [year, month] = selection.currentMonth.split('-').map(Number);
+    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    setSelectingMonth(true);
+    try {
+      const rows = await loadSchedules({
+        ...filters,
+        from: `${selection.currentMonth}-01`,
+        to: `${selection.currentMonth}-${String(last).padStart(2, '0')}`,
+      });
+      const inMonth = rows.filter((row) =>
+        row.inspectionDay?.startsWith(selection.currentMonth),
+      );
+      selection.selectAll(inMonth);
+      toast.success({
+        title: 'Đã chọn ' + inMonth.length + ' lịch trong tháng',
+        message: 'Bấm "Tạo hồ sơ đăng ký" để tạo file.',
+      });
+    } catch (error) {
+      toast.error({
+        title: 'Không chọn được',
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : 'Không tải được lịch trong tháng.',
+      });
+    } finally {
+      setSelectingMonth(false);
+    }
+  }
   const columnFilters = useScheduleHeaderFilters({
     selected: headerFilters,
     onChange: changeHeaderFilter,
@@ -173,6 +206,15 @@ export default function InspectionSchedulePage() {
               }}
             />
           )}
+          <button
+            type="button"
+            disabled={selectingMonth || isAuthLoading || !accountId}
+            onClick={selectWholeMonth}
+            className="border-border bg-background hover:bg-muted inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:justify-start"
+          >
+            <CheckSquare size={16} aria-hidden />
+            {selectingMonth ? 'Đang chọn…' : 'Chọn hết tháng này'}
+          </button>
           <button
             type="button"
             disabled={selection.selectedIds.length === 0}

@@ -34,6 +34,15 @@ export function useScheduleSelection(
   );
 
   return {
+    currentMonth,
+    selectAll(schedules: InspectionSchedule[]) {
+      setState((current) => {
+        const entries = new Map(current.entries);
+        for (const schedule of schedules)
+          entries.set(schedule.id, { schedule, selected: true });
+        return { ...current, entries };
+      });
+    },
     selectedIds: selected.map((entry) => entry.schedule.id),
     selectedSchedules: selected.map((entry) => entry.schedule),
     changeSelection(ids: string[]) {
