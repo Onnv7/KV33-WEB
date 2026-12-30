@@ -3,6 +3,7 @@ import type { CustomValues } from '@/features/table-column/types/table-column.ty
 
 export function facilitySourceValues(facility: FacilityItemType): CustomValues {
   const builtins = {
+    name: facility.name,
     pc07Code: facility.pc07RecordCode,
     commandCenterCode: facility.commandCenter?.code,
     streetName: facility.streetName,

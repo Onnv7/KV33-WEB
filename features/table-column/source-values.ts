@@ -2,6 +2,7 @@ import { customValueText } from './custom-values';
 import type { CustomValues, TableColumn } from './types/table-column.types';
 
 export const facilitySourceLabels: Record<string, string> = {
+  name: 'Tên cơ sở',
   pc07Code: 'Mã PC07',
   commandCenterCode: 'Mã Trung tâm chỉ huy',
   streetName: 'Số nhà, đường',

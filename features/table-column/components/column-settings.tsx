@@ -462,7 +462,7 @@ function ColumnList({
                                   )
                             }
                           />
-                          {!column.builtin && (
+                          {!column.builtin && !column.locked && (
                             <RowAction
                               icon={Trash2}
                               label={`Xóa ${column.label}`}

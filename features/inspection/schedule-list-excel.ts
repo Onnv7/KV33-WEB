@@ -14,7 +14,7 @@ import type { InspectionSchedule } from './types/inspection.types';
 type Cell = string | number | Date | null | undefined;
 
 const widths: Record<string, number> = {
-  facilityName: 36,
+  name: 36,
   streetName: 30,
   officer: 26,
   status: 26,
@@ -38,11 +38,6 @@ function statusText(row: InspectionSchedule) {
 }
 
 const builtinCells: Record<string, (row: InspectionSchedule) => Cell> = {
-  facilityName: ({ facility }) => facility.name,
-  pc07Code: ({ facility }) => facility.pc07RecordCode,
-  streetName: ({ facility }) => facility.streetName,
-  neighborhood: ({ facility }) => facility.neighborhood,
-  ward: ({ facility }) => facility.ward,
   officer: ({ officerName }) => officerName,
   inspectionDate: ({ inspectionDay }) => excelDate(inspectionDay),
   inspectionType: ({ type }) => type?.name,
@@ -62,6 +57,7 @@ export function buildScheduleListExport(
     )
     .map((column) => ({
       id: column.id,
+      width: widths[column.sourceKey ?? column.id],
       header: column.label,
       value: (row: InspectionSchedule): Cell => {
         if (column.builtin) return builtinCells[column.id]?.(row);
@@ -81,6 +77,7 @@ export function buildScheduleListExport(
         ? [
             {
               id: column.id,
+              width: undefined,
               header: column.label,
               value: (row: InspectionSchedule): Cell =>
                 customValueText(column, row.facilityValues?.[column.id]),
@@ -95,7 +92,7 @@ export function buildScheduleListExport(
   const sheet = workbook.addWorksheet('Lịch kiểm tra');
   sheet.columns = [
     { width: 7 },
-    ...all.map(({ id }) => ({ width: widths[id] ?? 20 })),
+    ...all.map(({ width }) => ({ width: width ?? 20 })),
   ];
   sheet.addRow(['STT', ...all.map(({ header }) => header)]);
   rows.forEach((row, index) => {

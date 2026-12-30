@@ -61,7 +61,6 @@ export function useScheduleHeaderFilters({
       onChange: (values) => onChange(key, values),
     });
 
-  add('ward', 'ward', [...wards, missing]);
   add(
     'inspectionType',
     'type',
@@ -98,7 +97,6 @@ export function scheduleFilterParams(selected: Record<string, string[]>) {
   const list = (values: string[] | undefined) =>
     values?.length ? values : undefined;
   return {
-    ward: list(selected.ward),
     type: list(selected.type),
     officer: list(selected.officer),
     columns: list(prefixed('column:')),

@@ -17,6 +17,7 @@ import { MonthStatistics } from './schedule-statistics';
 import { RegistrationForm } from './schedule-form';
 
 import { useInspectionSchedule } from '../hooks/use-inspection-schedule';
+import type { InspectionSchedule } from '../types/inspection.types';
 import { useScheduleHeaderFilters } from '../hooks/use-schedule-header-filters';
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
 import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
@@ -110,6 +111,12 @@ export default function InspectionSchedulePage() {
         return item
           ? {
               ...column,
+              ...(item.sourceKey === 'name' && {
+                width: '260px',
+                cell: ({ facility }: InspectionSchedule) => (
+                  <p className="font-medium">{facility.name}</p>
+                ),
+              }),
               sort: {
                 key: item.builtin ? item.id : `column:${item.id}`,
               },

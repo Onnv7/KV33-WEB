@@ -46,11 +46,6 @@ const builtinTypeLabels: Record<ManagedTable, Record<string, string>> = {
     updated: 'Ngày giờ',
   },
   schedule: {
-    facilityName: 'Cơ sở',
-    pc07Code: 'Mã số',
-    streetName: 'Chữ ngắn',
-    neighborhood: 'Chữ ngắn',
-    ward: 'Droplist',
     officer: 'Cán bộ',
     inspectionDate: 'Ngày',
     inspectionType: 'Danh mục',

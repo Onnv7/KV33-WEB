@@ -43,32 +43,6 @@ export function getInspectionColumns({
       ),
     },
     {
-      id: 'facilityName',
-      header: 'Tên cơ sở',
-      width: '260px',
-      cell: ({ facility }) => <p className="font-medium">{facility.name}</p>,
-    },
-    {
-      id: 'pc07Code',
-      header: 'Mã PC07',
-      cell: ({ facility }) => facility.pc07RecordCode || '—',
-    },
-    {
-      id: 'streetName',
-      header: 'Số nhà/đường',
-      cell: ({ facility }) => facility.streetName || '—',
-    },
-    {
-      id: 'neighborhood',
-      header: 'Khu phố',
-      cell: ({ facility }) => facility.neighborhood || '—',
-    },
-    {
-      id: 'ward',
-      header: 'Phường',
-      cell: ({ facility }) => facility.ward || '—',
-    },
-    {
       id: 'facilityValues',
       header: 'Thông tin cơ sở',
       cell: ({ facilityValues }) => (

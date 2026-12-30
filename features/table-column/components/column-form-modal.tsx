@@ -114,7 +114,9 @@ function ColumnForm({
   const [label, setLabel] = useState(column?.label ?? '');
   const [sourceKey, setSourceKey] = useState(column?.sourceKey ?? '');
   const facilityLayout = useTableLayout('facility');
-  const sources = facilitySources(facilityLayout.data ?? []);
+  const sources = facilitySources(facilityLayout.data ?? []).filter(
+    ({ key }) => column || table !== 'schedule' || key !== 'name',
+  );
   const source = sources.find(({ key }) => key === sourceKey);
   const canUseSource =
     !column && ['report', 'penalty', 'outreach', 'schedule'].includes(table);
