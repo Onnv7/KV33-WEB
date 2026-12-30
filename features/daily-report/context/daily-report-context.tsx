@@ -7,18 +7,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import Link from 'next/link';
 import { accountApi } from '@/features/account/account.api';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { Role } from '@/shared/constants/enum.constant';
-import { RouteConstant } from '@/shared/constants/route.constant';
 import { useResource } from '@/shared/hooks/use-resource';
-import {
-  secondaryButton,
-  type OfficerResource,
-} from '../components/report-controls';
-import { WindowBar } from '../components/report-window';
+import type { OfficerResource } from '../components/report-controls';
 import { useReportWindow } from '../hooks/use-report-window';
+import type { ReportWindow } from '../types/report.types';
 
 type DailyReportContextValue = {
   accountId: string;
@@ -30,6 +25,7 @@ type DailyReportContextValue = {
   resourceKey: string;
   refresh: () => void;
   officers?: OfficerResource;
+  reportWindow: { data?: ReportWindow; error: boolean };
 };
 
 const DailyReportContext = createContext<DailyReportContextValue | null>(null);
@@ -40,11 +36,7 @@ export function useDailyReport() {
   return context;
 }
 
-export function DailyReportProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function DailyReportProvider({ children }: { children: ReactNode }) {
   const { user, isLoading } = useAuth();
   if (isLoading)
     return (
@@ -107,26 +99,10 @@ function DailyReportState({
     resourceKey,
     refresh,
     officers: canFilterOfficers ? officerResource : undefined,
+    reportWindow: windowResource,
   };
   return (
     <DailyReportContext.Provider value={value}>
-      <div className="border-border flex min-w-0 shrink-0 flex-col justify-between gap-x-4 gap-y-1 border-b sm:flex-row sm:flex-wrap sm:items-end">
-        <WindowBar
-          compact
-          data={windowResource.data}
-          error={windowResource.error}
-          refresh={refresh}
-        >
-          {isAdmin && (
-            <Link
-              href={RouteConstant.dashboard.settings.dailyReport}
-              className={secondaryButton}
-            >
-              Cài đặt giờ nhập
-            </Link>
-          )}
-        </WindowBar>
-      </div>
       {children}
     </DailyReportContext.Provider>
   );

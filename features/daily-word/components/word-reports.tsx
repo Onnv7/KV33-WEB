@@ -9,6 +9,7 @@ import {
   primaryButton,
   secondaryButton,
 } from '@/features/daily-report/components/report-controls';
+import { ReportWindowStatus } from '@/features/daily-report/components/report-window-status';
 import { todayInVietnam } from '@/features/inspection/schedule-month';
 import { RouteConstant } from '@/shared/constants/route.constant';
 import { useResource } from '@/shared/hooks/use-resource';
@@ -182,6 +183,7 @@ export default function WordReports() {
           >
             Thiết lập mẫu
           </Link>
+          <ReportWindowStatus />
         </div>
         {template.error ? (
           <LoadError retry={template.retry}>

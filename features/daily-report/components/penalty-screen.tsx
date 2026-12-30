@@ -11,6 +11,7 @@ import { PenaltyList } from './penalty-list';
 import { PenaltyFormModal, type PenaltyTarget } from './penalty-form-modal';
 import { PenaltyRemoval } from './penalty-removal';
 import { PenaltySummary } from './penalty-summary';
+import { ReportWindowStatus } from './report-window-status';
 import {
   scrollableTabRowClass,
   useActiveTabScroll,
@@ -40,40 +41,43 @@ export default function PenaltyScreen() {
   };
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col gap-3">
-      <div
-        ref={tabListRef}
-        role="tablist"
-        aria-label="Xử phạt vi phạm"
-        className={`bg-muted inline-flex w-fit gap-1 rounded-lg p-1 ${scrollableTabRowClass}`}
-      >
-        {tabs.map((item, index) => (
-          <button
-            key={item}
-            id={`penalty-tab-${item}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === item}
-            aria-controls={`penalty-panel-${item}`}
-            tabIndex={tab === item ? 0 : -1}
-            className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition ${tab === item ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-            onClick={() => setTab(item)}
-            onKeyDown={(event) => {
-              const destinations: Record<string, number> = {
-                ArrowRight: (index + 1) % tabs.length,
-                ArrowLeft: (index + tabs.length - 1) % tabs.length,
-                Home: 0,
-                End: tabs.length - 1,
-              };
-              if (!Object.hasOwn(destinations, event.key)) return;
-              event.preventDefault();
-              const next = tabs[destinations[event.key]];
-              setTab(next);
-              document.getElementById(`penalty-tab-${next}`)?.focus();
-            }}
-          >
-            {item === 'list' ? 'Danh sách' : 'Tổng hợp'}
-          </button>
-        ))}
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div
+          ref={tabListRef}
+          role="tablist"
+          aria-label="Xử phạt vi phạm"
+          className={`bg-muted inline-flex w-fit gap-1 rounded-lg p-1 ${scrollableTabRowClass}`}
+        >
+          {tabs.map((item, index) => (
+            <button
+              key={item}
+              id={`penalty-tab-${item}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === item}
+              aria-controls={`penalty-panel-${item}`}
+              tabIndex={tab === item ? 0 : -1}
+              className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition ${tab === item ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setTab(item)}
+              onKeyDown={(event) => {
+                const destinations: Record<string, number> = {
+                  ArrowRight: (index + 1) % tabs.length,
+                  ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                  Home: 0,
+                  End: tabs.length - 1,
+                };
+                if (!Object.hasOwn(destinations, event.key)) return;
+                event.preventDefault();
+                const next = tabs[destinations[event.key]];
+                setTab(next);
+                document.getElementById(`penalty-tab-${next}`)?.focus();
+              }}
+            >
+              {item === 'list' ? 'Danh sách' : 'Tổng hợp'}
+            </button>
+          ))}
+        </div>
+        <ReportWindowStatus />
       </div>
       <div
         id="penalty-panel-list"

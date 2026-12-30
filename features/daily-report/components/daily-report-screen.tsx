@@ -19,6 +19,7 @@ import { ReportFormModal } from './report-form-modal';
 import { ReportList } from './report-list';
 import { ReportSummary } from './report-summary';
 import { PenaltyFormModal } from './penalty-form-modal';
+import { ReportWindowStatus } from './report-window-status';
 import {
   scrollableTabRowClass,
   useActiveTabScroll,
@@ -74,48 +75,51 @@ export default function DailyReportScreen() {
           : 'flex h-full min-w-0 flex-col gap-3 [&>*]:shrink-0'
       }
     >
-      <div
-        ref={tabListRef}
-        role="tablist"
-        aria-label="Báo cáo ngày"
-        className={`bg-muted inline-flex w-fit gap-1 rounded-lg p-1 ${scrollableTabRowClass}`}
-      >
-        {tabOrder.map((tab, index) => (
-          <button
-            key={tab}
-            id={`report-tab-${tab}`}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab}
-            aria-controls={`report-panel-${tab}`}
-            tabIndex={activeTab === tab ? 0 : -1}
-            className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition ${
-              activeTab === tab
-                ? 'bg-card text-primary shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-            onClick={() => setActiveTab(tab)}
-            onKeyDown={(event) => {
-              const last = tabOrder.length - 1;
-              const destinations: Record<string, number> = {
-                ArrowLeft: index === 0 ? last : index - 1,
-                ArrowRight: index === last ? 0 : index + 1,
-                Home: 0,
-                End: last,
-              };
-              if (!Object.hasOwn(destinations, event.key)) return;
-              const nextTab = tabOrder[destinations[event.key]];
-              event.preventDefault();
-              setActiveTab(nextTab);
-              document.getElementById(`report-tab-${nextTab}`)?.focus();
-            }}
-          >
-            {tabs[tab]}
-            {tab === 'pending' &&
-              pending.data &&
-              ` (${pending.data.totalItems})`}
-          </button>
-        ))}
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div
+          ref={tabListRef}
+          role="tablist"
+          aria-label="Báo cáo ngày"
+          className={`bg-muted inline-flex w-fit gap-1 rounded-lg p-1 ${scrollableTabRowClass}`}
+        >
+          {tabOrder.map((tab, index) => (
+            <button
+              key={tab}
+              id={`report-tab-${tab}`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab}
+              aria-controls={`report-panel-${tab}`}
+              tabIndex={activeTab === tab ? 0 : -1}
+              className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition ${
+                activeTab === tab
+                  ? 'bg-card text-primary shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+              onClick={() => setActiveTab(tab)}
+              onKeyDown={(event) => {
+                const last = tabOrder.length - 1;
+                const destinations: Record<string, number> = {
+                  ArrowLeft: index === 0 ? last : index - 1,
+                  ArrowRight: index === last ? 0 : index + 1,
+                  Home: 0,
+                  End: last,
+                };
+                if (!Object.hasOwn(destinations, event.key)) return;
+                const nextTab = tabOrder[destinations[event.key]];
+                event.preventDefault();
+                setActiveTab(nextTab);
+                document.getElementById(`report-tab-${nextTab}`)?.focus();
+              }}
+            >
+              {tabs[tab]}
+              {tab === 'pending' &&
+                pending.data &&
+                ` (${pending.data.totalItems})`}
+            </button>
+          ))}
+        </div>
+        <ReportWindowStatus />
       </div>
       <div
         id="report-panel-pending"
