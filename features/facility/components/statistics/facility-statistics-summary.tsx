@@ -1,4 +1,3 @@
-import type { getSummaryStatistics } from '@/features/facility/statistics/facility-statistics-data';
 import { formatNumber } from '@/shared/format-number';
 
 function StatisticCard({
@@ -36,7 +35,12 @@ function StatisticCard({
 export function FacilityStatisticsSummary({
   summaryStats,
 }: {
-  summaryStats: ReturnType<typeof getSummaryStatistics>;
+  summaryStats: {
+    title: string;
+    value: number;
+    description: string;
+    icon: React.ElementType;
+  }[];
 }) {
   return (
     <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">

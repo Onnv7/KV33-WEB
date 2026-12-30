@@ -76,13 +76,15 @@ export function FacilityColumnCharts({
             value: row.count,
             color: colors[index % colors.length],
           }));
+          const donut =
+            items.length <= colors.length && getItemTotal(items) === total;
           return (
             <ChartCard key={column.id} title={column.label} description="">
-              {column.multiple ? (
+              {!donut ? (
                 <div className="space-y-5 py-3">
                   {items.map((item, index) => (
                     <HorizontalBar
-                      key={column.rows[index].id}
+                      key={`${item.label}-${index}`}
                       {...item}
                       total={total}
                     />

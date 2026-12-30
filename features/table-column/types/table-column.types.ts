@@ -111,7 +111,5 @@ export type CustomValueChanges = Record<string, CustomValue | null>;
 export type ColumnStatistics = {
   id: string;
   label: string;
-  multiple: boolean;
-  role: TableColumn['role'];
-  rows: { id: string; name: string; count: number }[];
+  rows: { name: string; count: number }[];
 };

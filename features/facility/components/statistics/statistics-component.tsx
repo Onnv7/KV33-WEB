@@ -4,12 +4,8 @@ import { useEffect, useState } from 'react';
 import { ChartNoAxesCombined } from 'lucide-react';
 import { facilityService } from '@/features/facility/facility.service';
 import type { FacilityStatisticsType } from '@/features/facility/types/facility.types';
-import {
-  getDetailedStatistics,
-  getSummaryStatistics,
-} from '@/features/facility/statistics/facility-statistics-data';
+import { getDetailedStatistics } from '@/features/facility/statistics/facility-statistics-data';
 import { FacilityStatisticalDetailsModal } from './statistical-details-modal';
-import { FacilityStatisticsSummary } from './facility-statistics-summary';
 
 type FacilityStatisticsProps = {
   batchId: string;
@@ -66,16 +62,10 @@ export function FacilityStatisticsButton({
         onClose={() => setOpen(false)}
         detailGroups={data ? getDetailedStatistics(data) : []}
         header={
-          message ? (
+          message && (
             <p className="text-muted-foreground py-6 text-center text-sm">
               {message}
             </p>
-          ) : (
-            data && (
-              <FacilityStatisticsSummary
-                summaryStats={getSummaryStatistics(data)}
-              />
-            )
           )
         }
       />
