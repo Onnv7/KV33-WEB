@@ -1,5 +1,6 @@
 import type { Node } from '@xyflow/react';
 import type {
+  AutomationChain,
   AutomationNode,
   AutomationView,
   NodeType,
@@ -22,15 +23,13 @@ export const cardNames: Record<NodeType, string> = {
   zalo_word_link: 'Gửi link Word qua Zalo',
 };
 
-export const requiredTypes: NodeType[] = ['report_open', 'report_lock'];
-
 export const weekdayOrder = [1, 2, 3, 4, 5, 6, 0];
 
 export const weekdayLabels = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 export const maxDelayMinutes = 720;
 
-const everyDay = () => ({
+export const everyDay = () => ({
   mode: 'fixed' as const,
   time: '07:00',
   weekdays: [0, 1, 2, 3, 4, 5, 6],
@@ -38,23 +37,145 @@ const everyDay = () => ({
 
 export type CardFlowNode = Node<{ card: AutomationNode }, 'card'>;
 
-export type FlowLink = { source: string; target: string };
+export type Draft = { chains: AutomationChain[]; cards: AutomationNode[] };
+type Expected = AutomationView['expected'];
 
-export function createCard(
-  type: NodeType,
-  id: string,
-  position: { x: number; y: number },
-): AutomationNode {
+function standalone(card: AutomationNode, expected: Expected): AutomationNode {
+  const value = expected[card.type];
+  const timestamp = value ? Date.parse(value) : NaN;
+  const rounded = Number.isFinite(timestamp)
+    ? new Date(Math.round(timestamp / 60_000) * 60_000).toISOString()
+    : value;
   return {
-    id,
-    type,
-    enabled: true,
-    runOnFailure: requiredTypes.includes(type),
-    timing: everyDay(),
-    config: type === 'zalo_word_link' ? { roles: [], accountIds: [] } : {},
-    x: position.x,
-    y: position.y,
+    ...card,
+    chainId: null,
+    timing: { ...everyDay(), time: expectedClock(rounded) || '07:00' },
   };
+}
+
+export function moveOutOfChain(
+  draft: Draft,
+  cardId: string,
+  expected: Expected,
+): Draft {
+  const card = draft.cards.find((item) => item.id === cardId);
+  if (!card?.chainId) return draft;
+  const children = draft.cards.filter(
+    (item) =>
+      item.chainId === card.chainId &&
+      item.timing.mode === 'after' &&
+      item.timing.parentId === card.id,
+  );
+  const timing = card.timing;
+  const first = children[0];
+  return {
+    ...draft,
+    cards: draft.cards.map((item) => {
+      if (item.id === cardId) return standalone(item, expected);
+      if (!children.includes(item) || item.timing.mode !== 'after') return item;
+      if (timing.mode === 'fixed' && item === first) return { ...item, timing };
+      const parentId = timing.mode === 'after' ? timing.parentId : first.id;
+      return { ...item, timing: { ...item.timing, parentId } };
+    }),
+  };
+}
+
+export function deleteChain(
+  draft: Draft,
+  chainId: string,
+  expected: Expected,
+): Draft {
+  return {
+    chains: draft.chains.filter((chain) => chain.id !== chainId),
+    cards: draft.cards.map((card) =>
+      card.chainId === chainId ? standalone(card, expected) : card,
+    ),
+  };
+}
+
+export function dropIntoChain(
+  draft: Draft,
+  cardId: string,
+  chainId: string,
+): Draft {
+  const card = draft.cards.find((item) => item.id === cardId);
+  const chain = draft.chains.find((item) => item.id === chainId);
+  if (!card || card.chainId !== null || !chain) return draft;
+  const members = draft.cards.filter((item) => item.chainId === chainId);
+  const byId = cardsById(members);
+  let tail: AutomationNode | undefined;
+  let maxDepth = -1;
+  for (const member of members) {
+    let node = member;
+    const seen = new Set([node.id]);
+    while (node.timing.mode === 'after') {
+      const parent = byId[node.timing.parentId];
+      if (!parent || seen.has(parent.id)) break;
+      seen.add(parent.id);
+      node = parent;
+    }
+    if (node.timing.mode === 'fixed' && seen.size > maxDepth) {
+      maxDepth = seen.size;
+      tail = member;
+    }
+  }
+  if (members.length && !tail) return draft;
+  const nextX = tail ? Math.max(...members.map((item) => item.x)) + 280 : 20;
+  const x = nextX + 260 <= Math.max(280, chain.width) ? nextX : 20;
+  const y =
+    x !== nextX
+      ? Math.max(40, ...members.map((item) => item.y)) + 180
+      : Math.max(40, tail?.y ?? 40);
+  const timing = tail
+    ? { mode: 'after' as const, parentId: tail.id, delayMinutes: 0 }
+    : card.timing;
+  return {
+    chains: draft.chains.map((item) =>
+      item.id === chainId
+        ? {
+            ...item,
+            width: Math.max(item.width, x + 260),
+            height: Math.max(item.height, y + 180),
+            collapsed: false,
+          }
+        : item,
+    ),
+    cards: draft.cards.map((item) =>
+      item.id === cardId ? { ...item, chainId, timing, x, y } : item,
+    ),
+  };
+}
+
+export function renameChain(
+  draft: Draft,
+  chainId: string,
+  name: string,
+): Draft {
+  return {
+    ...draft,
+    chains: draft.chains.map((chain) =>
+      chain.id === chainId ? { ...chain, name: name.trim() } : chain,
+    ),
+  };
+}
+
+export function addChain(draft: Draft): Draft {
+  const prefix = 'Chuỗi mới';
+  const names = new Set(
+    draft.chains.map((chain) => chain.name.trim().toLowerCase()),
+  );
+  let number = 1;
+  while (names.has(`${prefix.toLowerCase()} ${number}`)) number++;
+  const chain: AutomationChain = {
+    id: crypto.randomUUID(),
+    name: `${prefix} ${number}`,
+    x: 40,
+    y: Math.max(20, ...draft.chains.map((item) => item.y + item.height)) + 20,
+    width: 640,
+    height: 240,
+    collapsed: false,
+  };
+  return { ...draft, chains: [...draft.chains, chain] };
 }
 
 export function recipients(card: AutomationNode): Recipients {
@@ -69,20 +190,28 @@ export function cardsById(cards: AutomationNode[]) {
   return Object.fromEntries(cards.map((card) => [card.id, card]));
 }
 
-export function toFlowNode(card: AutomationNode): CardFlowNode {
+export function toFlowNode(
+  card: AutomationNode,
+  chain: AutomationChain,
+): CardFlowNode {
   return {
     id: card.id,
     type: 'card',
     position: { x: card.x, y: card.y },
     data: { card },
-    deletable: !requiredTypes.includes(card.type),
+    parentId: chain.id,
+    extent: 'parent',
+    hidden: chain.collapsed,
+    deletable: false,
   };
 }
 
 export function toEdges(cards: AutomationNode[]) {
-  const ids = new Set(cards.map((card) => card.id));
-  return cards.flatMap(({ id, timing }) =>
-    timing.mode === 'after' && ids.has(timing.parentId)
+  const byId = cardsById(cards);
+  return cards.flatMap(({ id, chainId, timing }) =>
+    timing.mode === 'after' &&
+    chainId !== null &&
+    byId[timing.parentId]?.chainId === chainId
       ? [
           {
             id: `${timing.parentId}-${id}`,
@@ -97,40 +226,6 @@ export function toEdges(cards: AutomationNode[]) {
         ]
       : [],
   );
-}
-
-export function toFlow(view: Pick<AutomationView, 'nodes'>) {
-  return { nodes: view.nodes.map(toFlowNode), edges: toEdges(view.nodes) };
-}
-
-export function fromFlow(
-  nodes: Pick<CardFlowNode, 'id' | 'position'>[],
-  edges: FlowLink[],
-  drafts: Record<string, AutomationNode>,
-): AutomationNode[] {
-  const ids = new Set(nodes.map((node) => node.id));
-  return nodes.map(({ id, position }) => {
-    const card = drafts[id];
-    const parentId = edges.find(
-      (edge) => edge.target === id && ids.has(edge.source),
-    )?.source;
-    const timing = parentId
-      ? {
-          mode: 'after' as const,
-          parentId,
-          delayMinutes:
-            card.timing.mode === 'after' ? card.timing.delayMinutes : 0,
-        }
-      : card.timing.mode === 'after'
-        ? everyDay()
-        : card.timing;
-    return {
-      ...card,
-      timing,
-      x: Math.round(position.x),
-      y: Math.round(position.y),
-    };
-  });
 }
 
 function inCycle(start: string, drafts: Record<string, AutomationNode>) {
@@ -168,6 +263,8 @@ function cardError(
 ) {
   const { timing } = card;
   if (!cardTypes.includes(card.type)) return 'Loại thẻ không hợp lệ.';
+  if (timing.mode === 'after' && card.chainId === null)
+    return `Thẻ "${cardNames[card.type]}" chạy riêng phải có giờ cụ thể.`;
   if (timing.mode === 'fixed') {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timing.time)) return 'Chọn giờ chạy.';
     if (!timing.weekdays.length) return 'Chọn ít nhất một thứ.';
@@ -196,19 +293,46 @@ function cardError(
   return '';
 }
 
-export function validateDraft(cards: AutomationNode[], accounts?: Set<string>) {
+export function validateDraft(
+  { chains, cards }: Draft,
+  accounts?: Set<string>,
+) {
   const drafts = cardsById(cards);
   const errors: Record<string, string> = {};
+  const names = chains.map((chain) => chain.name.trim().toLowerCase());
+  const chainIds = new Set(chains.map((chain) => chain.id));
+  for (const chain of chains) {
+    const name = chain.name.trim();
+    const members = cards.filter((card) => card.chainId === chain.id);
+    if (
+      !name ||
+      name.length > 60 ||
+      names.filter((item) => item === name.toLowerCase()).length > 1
+    )
+      errors[chain.id] = `Tên chuỗi "${name}" không hợp lệ hoặc bị trùng.`;
+    else if (
+      members.length &&
+      members.filter((card) => card.timing.mode === 'fixed').length !== 1
+    )
+      errors[chain.id] =
+        `Chuỗi "${name}" phải có đúng một thẻ đầu có giờ cụ thể.`;
+  }
   const seen = new Set<NodeType>();
   for (const card of cards) {
-    const error = seen.has(card.type)
-      ? 'Mỗi loại thẻ chỉ được đặt một lần.'
-      : cardError(card, drafts, accounts);
+    let error = cardError(card, drafts, accounts);
+    if (seen.has(card.type)) error = 'Mỗi loại thẻ chỉ được đặt một lần.';
+    else if (card.chainId !== null && !chainIds.has(card.chainId))
+      error = `Thẻ "${cardNames[card.type]}" thuộc chuỗi không tồn tại.`;
+    else if (card.chainId !== null && card.timing.mode === 'after') {
+      const parent = drafts[card.timing.parentId];
+      if (parent && parent.chainId !== card.chainId)
+        error = `Thẻ "${cardNames[card.type]}" chỉ nối được với thẻ cùng chuỗi.`;
+    }
     seen.add(card.type);
     if (error) errors[card.id] = error;
   }
-  for (const type of requiredTypes)
-    if (!seen.has(type)) errors[type] = `Thiếu thẻ ${cardNames[type]}.`;
+  for (const type of cardTypes)
+    if (!seen.has(type)) errors[type] = `Thiếu thẻ "${cardNames[type]}".`;
   return errors;
 }
 
@@ -232,7 +356,7 @@ export function timingText(
   if (timing.mode === 'fixed')
     return `${timing.time || '--:--'} · ${formatWeekdays(timing.weekdays) || 'chưa chọn thứ'}`;
   const parent = drafts[timing.parentId];
-  const name = parent ? cardNames[parent.type] : 'thẻ đã xóa';
+  const name = parent ? cardNames[parent.type] : 'thẻ chưa xác định';
   return timing.delayMinutes > 0
     ? `Sau ${name} ${timing.delayMinutes} phút`
     : `Ngay sau ${name}`;
@@ -267,7 +391,7 @@ export function signature(cards: AutomationNode[], layout = true) {
             : [timing.parentId, timing.delayMinutes],
           [...roles].sort(),
           [...accountIds].sort(),
-          ...(layout ? [Math.round(card.x), Math.round(card.y)] : []),
+          ...(layout ? [card.chainId, card.x, card.y] : []),
         ];
       })
       .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),

@@ -3,6 +3,7 @@ import { axiosAuth } from '@/shared/api/axios-auth';
 import { AppError } from '@/shared/errors/app-error';
 import type { ApiResponse } from '@/shared/types/api-response.types';
 import type {
+  AutomationChain,
   AutomationNode,
   AutomationView,
   NodeType,
@@ -15,10 +16,10 @@ export const automationApi = {
     );
     return data.data;
   },
-  async save(nodes: AutomationNode[]) {
+  async save(chains: AutomationChain[], nodes: AutomationNode[]) {
     const { data } = await axiosAuth.put<ApiResponse<AutomationView>>(
       ApiPath.AUTOMATION,
-      { nodes },
+      { chains, nodes },
     );
     return data.data;
   },

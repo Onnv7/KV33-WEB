@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import Link from 'next/link';
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { LogOut, RotateCcw } from 'lucide-react';
 import { secondaryButton } from '@/features/daily-report/components/report-controls';
 import { formatNotifyDate } from '@/features/notify/notify.constants';
 import { Role, roleLabels } from '@/shared/constants/enum.constant';
@@ -12,7 +12,6 @@ import {
   cardNames,
   maxDelayMinutes,
   recipients,
-  requiredTypes,
   weekdayLabels,
   weekdayOrder,
 } from '../automation-graph';
@@ -113,22 +112,26 @@ export function AutomationPanel({
           />
           Giờ cụ thể
         </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            name={`${id}-mode`}
-            className={choiceClass}
-            checked={timing.mode === 'after'}
-            disabled={timing.mode !== 'after'}
-            readOnly
-          />
-          Theo thẻ trước
-        </label>
+        {card.chainId !== null && (
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              name={`${id}-mode`}
+              className={choiceClass}
+              checked={timing.mode === 'after'}
+              disabled={timing.mode !== 'after'}
+              readOnly
+            />
+            Theo thẻ trước
+          </label>
+        )}
         {timing.mode === 'fixed' ? (
           <>
-            <p className="text-muted-foreground text-xs">
-              Muốn chạy theo thẻ khác, hãy kéo mũi tên từ thẻ đó tới thẻ này.
-            </p>
+            {card.chainId !== null && (
+              <p className="text-muted-foreground text-xs">
+                Muốn chạy theo thẻ khác, hãy kéo mũi tên từ thẻ đó tới thẻ này.
+              </p>
+            )}
             <input
               type="time"
               aria-label="Giờ chạy"
@@ -262,10 +265,10 @@ export function AutomationPanel({
         <Link href={cardLinks[card.type]} className={secondaryButton}>
           Cấu hình
         </Link>
-        {!requiredTypes.includes(card.type) && (
+        {card.chainId !== null && (
           <button type="button" className={secondaryButton} onClick={onRemove}>
-            <Trash2 size={16} />
-            Xóa thẻ
+            <LogOut size={16} />
+            Đưa ra khỏi chuỗi
           </button>
         )}
       </div>

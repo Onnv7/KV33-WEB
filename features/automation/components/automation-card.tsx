@@ -37,7 +37,7 @@ export const cardLinks: Record<NodeType, string> = {
   zalo_word_link: RouteConstant.dashboard.notify.zaloConfiguration,
 };
 
-const runStates: Record<RunStatus, { label: string; tone: BadgeTone }> = {
+export const runStates: Record<RunStatus, { label: string; tone: BadgeTone }> = {
   ok: { label: 'Xong', tone: 'emerald' },
   error: { label: 'Lỗi', tone: 'red' },
   skipped: { label: 'Bỏ qua', tone: 'neutral' },
