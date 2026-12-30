@@ -10,16 +10,18 @@ import { useToast } from '@/shared/toast/use-toast';
 
 export function ScheduleExport({
   filters,
+  isManager,
   disabled,
   className = '',
 }: {
   filters: ScheduleFilters;
+  isManager: boolean;
   disabled: boolean;
   className?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
-  const layout = useTableLayout('report');
+  const layout = useTableLayout('schedule');
   const facilityLayout = useTableLayout('facility');
   async function download() {
     if (busy || disabled || layout.loading || layout.error || !layout.data)
@@ -36,12 +38,17 @@ export function ScheduleExport({
         return;
       }
       generating = true;
-      const { buildScheduleExport } =
-        await import('@/features/inspection/schedule-excel');
+      const { buildScheduleListExport } =
+        await import('@/features/inspection/schedule-list-excel');
       const { downloadExcelWorkbook } =
         await import('@/shared/excel/excel-export');
       await downloadExcelWorkbook(
-        buildScheduleExport(rows, layout.data, facilityLayout.data),
+        buildScheduleListExport(
+          rows,
+          layout.data ?? [],
+          facilityLayout.data ?? [],
+          isManager,
+        ),
         'lich-kiem-tra-' + filters.from + '_' + filters.to + '.xlsx',
       );
     } catch (error) {

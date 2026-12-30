@@ -15,6 +15,12 @@ import type {
   InspectionSchedule,
   RegistrationBatch,
 } from '@/features/inspection/types/inspection.types';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
+import {
+  customDraft,
+  parseCustomDraft,
+  type CustomDraft,
+} from '@/features/table-column/custom-values';
 
 export type RegistrationFormProps = {
   mode: 'create' | 'edit';
@@ -64,6 +70,14 @@ export function useScheduleForm({
   }));
   const [note, setNote] = useState(initialSchedule?.registrationNote ?? '');
   const [error, setError] = useState('');
+  const layout = useTableLayout('schedule');
+  const [customEdits, setCustomEdits] = useState<CustomDraft>({});
+  const initialDraft = customDraft(
+    layout.data ?? [],
+    initialSchedule?.scheduleValues,
+  );
+  const draft: CustomDraft = { ...initialDraft, ...customEdits };
+  const customDirty = JSON.stringify(draft) !== JSON.stringify(initialDraft);
   const [saving, setSaving] = useState(false);
   const submitInProgress = useRef(false);
 
@@ -112,6 +126,19 @@ export function useScheduleForm({
       return;
     }
 
+    if (!layout.data) {
+      setError('Đang tải các cột bổ sung. Vui lòng thử lại sau giây lát.');
+      return;
+    }
+    const custom = parseCustomDraft(layout.data, draft);
+    if (custom.error) {
+      setError(custom.error);
+      return;
+    }
+    const scheduleValues = Object.keys(custom.values).length
+      ? custom.values
+      : undefined;
+
     if (isEdit && initialSchedule) {
       const payload = buildUpdatePayload(
         initialSchedule,
@@ -124,6 +151,8 @@ export function useScheduleForm({
         },
         isAdmin,
       );
+      if (customDirty && scheduleValues)
+        payload.scheduleValues = scheduleValues;
       if (Object.keys(payload).length === 0) {
         onClose();
         return;
@@ -155,7 +184,9 @@ export function useScheduleForm({
       await inspectionService.register({
         typeId,
         ...(isAdmin ? { accountId: officerId } : {}),
-        inspectionRegisterList: [{ facilityId, date, note: note.trim() }],
+        inspectionRegisterList: [
+          { facilityId, date, note: note.trim(), scheduleValues },
+        ],
       });
       onSaved(date, 'create');
     } catch (err) {
@@ -175,6 +206,7 @@ export function useScheduleForm({
     ? (initialSchedule?.type.id ?? '')
     : (defaultInspectionType(visibleTypes)?.id ?? '');
   const dirty =
+    customDirty ||
     facilityId !== (initialSchedule?.facility.id ?? '') ||
     (isAdmin && officerId !== (initialSchedule?.accountId ?? '')) ||
     date !== (initialSchedule?.inspectionDay ?? '') ||
@@ -206,5 +238,8 @@ export function useScheduleForm({
     officerLabel,
     handleFacilitySelect,
     handleSubmit,
+    layout,
+    draft,
+    setCustomEdits,
   };
 }

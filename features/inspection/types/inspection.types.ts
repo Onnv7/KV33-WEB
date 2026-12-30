@@ -1,4 +1,7 @@
-import type { CustomValues } from '@/features/table-column/types/table-column.types';
+import type {
+  CustomValueChanges,
+  CustomValues,
+} from '@/features/table-column/types/table-column.types';
 import type { CatalogItem } from '@/features/catalog/types/catalog.types';
 import type { LastUpdate } from '@/shared/types/last-update';
 import type { FacilityStatusValue } from '@/features/facility/types/facility.types';
@@ -22,6 +25,7 @@ export type InspectionFacility = {
 
 export type InspectionSchedule = {
   facilityValues: CustomValues | null;
+  scheduleValues: CustomValues | null;
   id: string;
   accountId: string;
   officerName: string;
@@ -58,6 +62,13 @@ export type InspectionScheduleQuery = {
   to: string;
   statusList?: InspectionStatus[];
   accountId?: string;
+  ward?: string[];
+  type?: string[];
+  officer?: string[];
+  columns?: string[];
+  source?: string[];
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
 };
 
 export type InspectionCounters = {
@@ -82,6 +93,7 @@ type RegisterInspectionItem = {
   facilityId: string;
   date: string;
   note: string;
+  scheduleValues?: CustomValueChanges;
 };
 
 export type RegisterInspectionPayload = {
@@ -96,6 +108,7 @@ export type UpdateInspectionPayload = {
   date?: string;
   typeId?: string;
   note?: string;
+  scheduleValues?: CustomValueChanges;
 };
 
 export type ImportEntry = {

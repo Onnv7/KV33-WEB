@@ -117,7 +117,7 @@ function ColumnForm({
   const sources = facilitySources(facilityLayout.data ?? []);
   const source = sources.find(({ key }) => key === sourceKey);
   const canUseSource =
-    !column && ['report', 'penalty', 'outreach'].includes(table);
+    !column && ['report', 'penalty', 'outreach', 'schedule'].includes(table);
   const [groupId, setGroupId] = useState(column?.groupId ?? '');
   const [color, setColor] = useState<ColumnColor | null>(() => {
     if (column) return column.color;

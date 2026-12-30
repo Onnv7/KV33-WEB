@@ -36,6 +36,13 @@ function cleanListParams(params: InspectionScheduleQuery) {
     ...(params.statusList && params.statusList.length > 0
       ? { statusList: params.statusList }
       : {}),
+    ward: params.ward,
+    type: params.type,
+    officer: params.officer,
+    columns: params.columns,
+    source: params.source,
+    sortBy: params.sortBy,
+    sortDir: params.sortDir,
   };
 }
 

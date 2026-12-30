@@ -59,6 +59,7 @@ const tableLabels: Record<ManagedTable, string> = {
   penalty: 'Xử phạt vi phạm',
   outreach: 'Tuyên truyền',
   figures: 'Số liệu ngày',
+  schedule: 'Đăng ký lịch kiểm tra',
 };
 
 const tables = Object.keys(tableLabels) as ManagedTable[];
@@ -73,6 +74,7 @@ const columnCatalogs: Partial<
   },
   report: { type: 'inspection-types' },
   outreach: { ward: 'wards' },
+  schedule: { ward: 'wards', inspectionType: 'inspection-types' },
 };
 
 const primaryButton =

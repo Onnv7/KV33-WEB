@@ -18,6 +18,8 @@ import {
 import { useAuth } from '@/features/auth/context/use-auth';
 import { useToast } from '@/shared/toast/use-toast';
 import { useResource } from '@/shared/hooks/use-resource';
+import type { TableSorting } from '@/shared/ui/data-table';
+import { scheduleFilterParams } from './use-schedule-header-filters';
 
 type FormState =
   { mode: 'create' } | { mode: 'edit'; schedule: InspectionSchedule };
@@ -28,8 +30,7 @@ export function useInspectionSchedule() {
   const role = user?.role;
   const accountId = user?.accountId ?? '';
   const isAdmin = role === Role.ADMIN;
-  const isLeaderOrDeputy =
-    role === Role.LEADER || role === Role.DEPUTY;
+  const isLeaderOrDeputy = role === Role.LEADER || role === Role.DEPUTY;
   const isManager = isAdmin || isLeaderOrDeputy;
   const canAct = isAdmin || role === Role.INSPECTION_OFFICER;
   const canViewStatistics = isManager || canAct;
@@ -45,6 +46,10 @@ export function useInspectionSchedule() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [refresh, setRefresh] = useState(0);
+  const [headerFilters, setHeaderFilters] = useState<Record<string, string[]>>(
+    {},
+  );
+  const [sorting, setSorting] = useState<TableSorting>();
 
   const [formState, setFormState] = useState<FormState | null>(null);
   const [deleting, setDeleting] = useState<InspectionSchedule | null>(null);
@@ -60,6 +65,14 @@ export function useInspectionSchedule() {
   }
   const activeOfficer = isManager ? officerFilter || undefined : undefined;
   const statusKey = [...statusList].sort().join(',');
+  function changeHeaderFilter(key: string, values: string[]) {
+    setHeaderFilters((current) => ({ ...current, [key]: values }));
+    setPage(1);
+  }
+  function changeSorting(next: TableSorting) {
+    setSorting(next);
+    setPage(1);
+  }
 
   const batchResource = useResource(
     !isAuthLoading && accountId && canAct ? `batch::${accountId}` : null,
@@ -89,10 +102,12 @@ export function useInspectionSchedule() {
     key: keyword || undefined,
     statusList: statusList.length ? statusList : undefined,
     accountId: activeOfficer,
+    ...scheduleFilterParams(headerFilters),
+    ...sorting,
   };
   const listKey =
     !isAuthLoading && accountId && validRange
-      ? `list::${accountId}::${isManager}::${range.from}::${range.to}::${page}::${pageSize}::${keyword}::${activeOfficer ?? ''}::${statusKey}::${refresh}`
+      ? `list::${accountId}::${isManager}::${range.from}::${range.to}::${page}::${pageSize}::${keyword}::${activeOfficer ?? ''}::${statusKey}::${JSON.stringify([headerFilters, sorting])}::${refresh}`
       : null;
   const listResource = useResource(
     listKey,
@@ -108,6 +123,8 @@ export function useInspectionSchedule() {
 
   const activeBatch = batchResource.data;
   const hasActiveFilters = Boolean(
+    Object.values(headerFilters).some((values) => values.length) ||
+    sorting ||
     range.from !== defaults.from ||
     range.to !== defaults.to ||
     keyword ||
@@ -174,6 +191,12 @@ export function useInspectionSchedule() {
     setOfficerFilter,
     statusList,
     setStatusList,
+    headerFilters,
+    setHeaderFilters,
+    changeHeaderFilter,
+    sorting,
+    setSorting,
+    changeSorting,
     query,
     setQuery,
     setKeyword,

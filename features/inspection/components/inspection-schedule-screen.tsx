@@ -17,6 +17,10 @@ import { MonthStatistics } from './schedule-statistics';
 import { RegistrationForm } from './schedule-form';
 
 import { useInspectionSchedule } from '../hooks/use-inspection-schedule';
+import { useScheduleHeaderFilters } from '../hooks/use-schedule-header-filters';
+import { arrangeColumns } from '@/features/table-column/arrange-columns';
+import { useColumnGroups } from '@/features/table-column/hooks/use-column-groups';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 export default function InspectionSchedulePage() {
   const {
     isAuthLoading,
@@ -33,6 +37,12 @@ export default function InspectionSchedulePage() {
     setOfficerFilter,
     statusList,
     setStatusList,
+    headerFilters,
+    setHeaderFilters,
+    changeHeaderFilter,
+    sorting,
+    setSorting,
+    changeSorting,
     query,
     setQuery,
     setKeyword,
@@ -61,6 +71,22 @@ export default function InspectionSchedulePage() {
     handleSaved,
     handleConfirmDelete,
   } = useInspectionSchedule();
+  const layout = useTableLayout('schedule');
+  const groups = useColumnGroups('schedule');
+  const facilityLayout = useTableLayout('facility');
+  const columnFilters = useScheduleHeaderFilters({
+    selected: headerFilters,
+    onChange: changeHeaderFilter,
+    statusList,
+    onStatusChange: (nextStatuses) => {
+      setStatusList(nextStatuses);
+      setPage(1);
+    },
+    isManager,
+    officers: officersResource.data ?? [],
+    layout: layout.data,
+    facilityLayout: facilityLayout.data,
+  });
   if (isAuthLoading) return null;
 
   const columns = getInspectionColumns({
@@ -71,6 +97,30 @@ export default function InspectionSchedulePage() {
     onEdit: (schedule) => setFormState({ mode: 'edit', schedule }),
     onDelete: (schedule) => setDeleting(schedule),
   });
+  const managedColumns = new Map(layout.data?.map((item) => [item.id, item]));
+  const tableColumns = layout.loading
+    ? []
+    : arrangeColumns(
+        columns,
+        layout.data,
+        facilityLayout.data,
+        groups.data,
+      ).map((column) => {
+        const item = managedColumns.get(column.id);
+        return item
+          ? {
+              ...column,
+              sort: {
+                key: item.builtin ? item.id : `column:${item.id}`,
+              },
+              filter: columnFilters.get(item.id),
+            }
+          : column;
+      });
+  const rows = (listResource.data?.facilityList ?? []).map((row) => ({
+    ...row,
+    customValues: row.scheduleValues,
+  }));
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
@@ -78,6 +128,7 @@ export default function InspectionSchedulePage() {
         <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
           <ScheduleExport
             filters={filters}
+            isManager={isManager}
             disabled={!validRange || isAuthLoading || !accountId}
             className={`w-full justify-center sm:w-auto sm:justify-start ${canAct ? '' : 'col-span-2 sm:col-span-1'}`}
           />
@@ -190,6 +241,8 @@ export default function InspectionSchedulePage() {
           setKeyword('');
           setStatusList([]);
           setOfficerFilter('');
+          setHeaderFilters({});
+          setSorting(undefined);
           setPage(1);
         }}
       />
@@ -223,8 +276,10 @@ export default function InspectionSchedulePage() {
                 ? 'inspection-schedules-manager'
                 : 'inspection-schedules-mine'
             }
-            columns={columns}
-            data={listResource.data?.facilityList ?? []}
+            columns={tableColumns}
+            data={rows}
+            sorting={sorting}
+            onSortChange={changeSorting}
             getRowId={(row) => row.id}
             loading={listResource.loading}
             emptyMessage={

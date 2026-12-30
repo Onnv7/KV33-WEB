@@ -33,7 +33,7 @@ export function getInspectionColumns({
 }): ColumnDef<InspectionSchedule>[] {
   const columns: ColumnDef<InspectionSchedule>[] = [
     {
-      id: 'date',
+      id: 'inspectionDate',
       header: 'Ngày kiểm tra',
       width: '125px',
       cell: (item) => (
@@ -43,7 +43,7 @@ export function getInspectionColumns({
       ),
     },
     {
-      id: 'facility',
+      id: 'facilityName',
       header: 'Tên cơ sở',
       width: '260px',
       cell: ({ facility }) => <p className="font-medium">{facility.name}</p>,
@@ -71,7 +71,9 @@ export function getInspectionColumns({
     {
       id: 'facilityValues',
       header: 'Thông tin cơ sở',
-      cell: ({ facilityValues }) => <FacilityRoleValues values={facilityValues} />,
+      cell: ({ facilityValues }) => (
+        <FacilityRoleValues values={facilityValues} />
+      ),
     },
     ...(isManager
       ? [
@@ -86,7 +88,7 @@ export function getInspectionColumns({
         ]
       : []),
     {
-      id: 'type',
+      id: 'inspectionType',
       header: 'Loại kiểm tra',
       width: '120px',
       cell: (item) =>

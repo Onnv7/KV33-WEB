@@ -9,6 +9,11 @@ import TextInput from '@/shared/ui/text-input';
 import { FacilityPicker } from './facility-picker';
 
 import { useScheduleForm } from '../hooks/use-schedule-form';
+import { CustomValueGroups } from '@/features/table-column/components/custom-value-sections';
+import { SourceValueView } from '@/features/table-column/components/source-value';
+import { visibleCustomColumns } from '@/features/table-column/custom-values';
+import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
+import { facilitySourceValues } from '../facility-source-values';
 const secondaryButton =
   'border-border text-muted-foreground hover:bg-muted rounded-lg border px-3 py-1.5 text-sm font-medium disabled:opacity-50';
 
@@ -47,7 +52,20 @@ export function RegistrationForm(props: RegistrationFormProps) {
     officerLabel,
     handleFacilitySelect,
     handleSubmit,
+    layout,
+    draft,
+    setCustomEdits,
   } = useScheduleForm(props);
+  const facilityLayout = useTableLayout('facility');
+  const sourceColumns = visibleCustomColumns(layout.data ?? []).filter(
+    (column) => column.sourceKey,
+  );
+  const sourceValues =
+    selectedFacility && selectedFacility.id === facilityId
+      ? facilitySourceValues(selectedFacility)
+      : initialSchedule && facilityId === initialSchedule.facility.id
+        ? initialSchedule.facilityValues
+        : null;
   const guard = useDirtyClose(dirty, onClose);
   const handleClose = () => {
     if (!submitInProgress.current) guard.close();
@@ -194,6 +212,46 @@ export function RegistrationForm(props: RegistrationFormProps) {
                 </div>
               </div>
             </SectionTitleForm>
+            {facilityId && sourceColumns.length > 0 && sourceValues && (
+              <dl className="bg-muted grid gap-2 rounded-lg p-3 text-sm sm:grid-cols-2">
+                {sourceColumns.map((column) => (
+                  <div key={column.id} className="min-w-0 wrap-anywhere">
+                    <dt className="text-muted-foreground text-xs">
+                      {column.label}
+                    </dt>
+                    <dd>
+                      <SourceValueView
+                        column={column}
+                        facilityColumns={facilityLayout.data ?? []}
+                        facilityValues={sourceValues}
+                      />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {layout.error ? (
+              <p className="text-destructive flex items-center gap-2 text-sm">
+                Không tải được các cột bổ sung.
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={layout.retry}
+                >
+                  Thử lại
+                </button>
+              </p>
+            ) : (
+              layout.data && (
+                <CustomValueGroups
+                  table="schedule"
+                  columns={layout.data}
+                  draft={draft}
+                  onChange={setCustomEdits}
+                  disabled={saving}
+                />
+              )
+            )}
           </fieldset>
           {error && (
             <p role="alert" className="text-destructive text-sm">

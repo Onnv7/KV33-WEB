@@ -1,5 +1,5 @@
 export type ManagedTable =
-  'facility' | 'report' | 'penalty' | 'outreach' | 'figures';
+  'facility' | 'report' | 'penalty' | 'outreach' | 'figures' | 'schedule';
 
 export type ColumnType =
   | 'TEXT'

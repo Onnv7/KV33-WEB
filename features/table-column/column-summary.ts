@@ -45,6 +45,18 @@ const builtinTypeLabels: Record<ManagedTable, Record<string, string>> = {
     date: 'Ngày',
     updated: 'Ngày giờ',
   },
+  schedule: {
+    facilityName: 'Cơ sở',
+    pc07Code: 'Mã số',
+    streetName: 'Chữ ngắn',
+    neighborhood: 'Chữ ngắn',
+    ward: 'Droplist',
+    officer: 'Cán bộ',
+    inspectionDate: 'Ngày',
+    inspectionType: 'Danh mục',
+    status: 'Trạng thái',
+    note: 'Đoạn văn',
+  },
 };
 
 const formatLimit = (value: number) =>
