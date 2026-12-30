@@ -10,8 +10,8 @@ import DataTable from '@/shared/ui/data-table/data-table';
 import type { ColumnDef } from '@/shared/ui/data-table/data-table.types';
 import { SectionTitleForm } from '@/shared/ui/section-title-form';
 import { notifyApi } from '../notify.api';
-import { formatNotifyDate, reminderLabels } from '../notify.constants';
-import type { NotifyLog, ReminderKind } from '../types/notify.types';
+import { formatNotifyDate, templateLabels } from '../notify.constants';
+import type { NotifyLog, TemplateKind } from '../types/notify.types';
 
 const columns: ColumnDef<NotifyLog>[] = [
   { id: 'at', header: 'Thời gian', cell: ({ at }) => formatNotifyDate(at) },
@@ -27,7 +27,7 @@ const columns: ColumnDef<NotifyLog>[] = [
       if (kind === 'test') return 'Gửi thử';
       if (kind === 'unlink' || kind === 'huylienket') return 'Gỡ liên kết';
       if (kind === 'lienket') return 'Liên kết Zalo';
-      return reminderLabels[kind as ReminderKind] ?? `Lệnh /${kind}`;
+      return templateLabels[kind as TemplateKind] ?? `Lệnh /${kind}`;
     },
   },
   {

@@ -9,6 +9,7 @@ export function useReportWindow(key: string, refresh: () => void) {
   const failed = resource.error;
 
   useEffect(() => {
+    if (nextChangeAt === null && !failed) return;
     const now = new Date();
     const boundary = nextChangeAt ? Date.parse(nextChangeAt) : Number.NaN;
     const midnight = nextVietnamMidnight(now);

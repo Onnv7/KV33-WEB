@@ -14,7 +14,7 @@ import type {
   NotifySettingsInput,
   NotifyTemplate,
   Reminder,
-  ReminderKind,
+  TemplateKind,
 } from './types/notify.types';
 
 const endpoint = ApiPath.NOTIFY;
@@ -78,10 +78,10 @@ export const notifyApi = {
     >(`${zalo}/templates`);
     return unwrap(data);
   },
-  async saveTemplate(kind: ReminderKind, text: string) {
+  async saveTemplate(kind: TemplateKind, text: string) {
     await axiosAuth.put(`${zalo}/templates/${kind}`, { text });
   },
-  async previewTemplate(kind: ReminderKind, text: string, accountId?: string) {
+  async previewTemplate(kind: TemplateKind, text: string, accountId?: string) {
     type Result = { text: string };
     const { data } = await axiosAuth.post<Result | ApiResponse<Result>>(
       `${zalo}/templates/${kind}/preview`,

@@ -12,7 +12,7 @@ export function useWordOutline(settings: TemplateSettings, date: string) {
     error?: string;
   }>();
   const [attempt, setAttempt] = useState(0);
-  const canLoad = Boolean(date) && settings.autoTime !== '';
+  const canLoad = Boolean(date);
 
   useEffect(() => {
     if (!canLoad) return;

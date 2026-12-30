@@ -2,12 +2,17 @@ import type {
   CommandPeriod,
   NotifyTag,
   ReminderKind,
+  TemplateKind,
 } from './types/notify.types';
 
 export const reminderLabels: Record<ReminderKind, string> = {
   schedule: 'Lịch kiểm tra',
   pending: 'Chưa nhập báo cáo',
   daily_stats: 'Thống kê cuối ngày',
+};
+
+export const templateLabels: Record<TemplateKind, string> = {
+  ...reminderLabels,
   word_report: 'Báo cáo Word',
 };
 

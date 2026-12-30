@@ -14,7 +14,6 @@ import type {
   ReportWindow,
   ScheduleFilter,
   SummaryFilter,
-  WindowTimes,
 } from './types/report.types';
 
 async function get<T>(path: string, params?: object) {
@@ -53,9 +52,6 @@ export const reportApi = {
     } else {
       await axiosAuth.delete<ApiResponse>(path);
     }
-  },
-  async setWindow(times: WindowTimes) {
-    await axiosAuth.put<ApiResponse>(`${ApiPath.REPORT}/window`, times);
   },
   async setManual(isOpen: boolean) {
     await axiosAuth.put<ApiResponse>(`${ApiPath.REPORT}/window/manual`, {

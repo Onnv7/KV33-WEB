@@ -23,8 +23,9 @@ export type NotifySettings = {
   lastError: string | null;
 };
 
-export type ReminderKind =
-  'schedule' | 'pending' | 'daily_stats' | 'word_report';
+export type ReminderKind = 'schedule' | 'pending' | 'daily_stats';
+
+export type TemplateKind = ReminderKind | 'word_report';
 
 export type Reminder = {
   kind: ReminderKind;
@@ -47,7 +48,7 @@ export type NotifyLink = {
 export type NotifyTag = { tag: string; label: string };
 
 export type NotifyTemplate = {
-  kind: ReminderKind;
+  kind: TemplateKind;
   text: string;
   tags: NotifyTag[];
 };

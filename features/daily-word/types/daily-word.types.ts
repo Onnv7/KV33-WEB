@@ -57,7 +57,6 @@ export type TemplateView = {
   keys: string[];
   tables: string[];
   config: DailyWordConfig;
-  autoTime: string | null;
   red: boolean;
   dropZeroLines: boolean;
   outputName: string;
@@ -88,7 +87,7 @@ export type Source = {
 
 export type TemplateSettings = Pick<
   TemplateView,
-  'config' | 'autoTime' | 'red' | 'dropZeroLines' | 'outputName'
+  'config' | 'red' | 'dropZeroLines' | 'outputName'
 >;
 
 export type OutlineSegment =

@@ -11,14 +11,9 @@ export type RandomColumn = {
 };
 
 export type RandomSettings = {
-  autoTime: string | null;
-  weekdays: number[];
-  lastRun: string | null;
   columns: RandomColumn[];
 };
 
 export type RandomSettingsBody = {
-  autoTime: string | null;
-  weekdays: number[];
   columns: Pick<RandomColumn, 'columnId' | 'enabled' | 'min' | 'max'>[];
 };
