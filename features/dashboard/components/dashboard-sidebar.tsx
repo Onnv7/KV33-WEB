@@ -1,4 +1,4 @@
-import { Building2, ChevronRight, LogOut } from 'lucide-react';
+import { Building2, ChevronRight, LogOut, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { usePathname } from 'next/navigation';
@@ -10,6 +10,7 @@ interface DashboardSidebarProps {
   role: Role | null;
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
+  mobile?: boolean;
 }
 
 import { getDashboardMenu } from './dashboard-menu';
@@ -18,6 +19,7 @@ export default function DashboardSidebar({
   role,
   sidebarOpen,
   setSidebarOpen,
+  mobile = false,
 }: DashboardSidebarProps) {
   const { logout, user } = useAuth();
   const pathname = usePathname();
@@ -29,7 +31,11 @@ export default function DashboardSidebar({
   return (
     <aside
       className={`${
-        sidebarOpen ? 'flex w-48 sm:w-56 xl:w-64' : 'hidden w-20 sm:flex'
+        mobile
+          ? 'flex w-72 max-w-[85vw]'
+          : sidebarOpen
+            ? 'flex w-48 sm:w-56 xl:w-64'
+            : 'hidden w-20 sm:flex'
       } shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-card)] transition-all duration-300`}
     >
       {/* Logo */}
@@ -43,6 +49,16 @@ export default function DashboardSidebar({
             <p className="text-foreground font-bold">MANAGEMENT</p>
             <p className="text-muted-foreground text-xs">Hệ thống quản lý</p>
           </div>
+        )}
+        {mobile && (
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="ml-auto rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+            aria-label="Đóng menu"
+          >
+            <X size={21} />
+          </button>
         )}
       </div>
 

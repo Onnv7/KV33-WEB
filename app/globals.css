@@ -1,10 +1,11 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Edit theme colors here. */
 
 :root {
+  font-size: 16px;
   /* Brand colors */
   --color-primary: #dc2626;
   --color-primary-hover: #b91c1c;
@@ -51,4 +52,13 @@ body {
   background: var(--color-background);
   color: var(--color-foreground);
   accent-color: var(--color-primary);
+}
+
+@media (min-width: 64rem) {
+  html[data-display-size='small'] {
+    font-size: 14px;
+  }
+  html[data-display-size='large'] {
+    font-size: 18px;
+  }
 }
