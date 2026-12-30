@@ -6,6 +6,7 @@ import type {
   AutomationChain,
   AutomationNode,
   AutomationView,
+  InfoCard,
   NodeType,
 } from './automation.types';
 
@@ -16,10 +17,23 @@ export const automationApi = {
     );
     return data.data;
   },
-  async save(chains: AutomationChain[], nodes: AutomationNode[]) {
+  async save(
+    chains: AutomationChain[],
+    nodes: AutomationNode[],
+    infoCards: InfoCard[],
+  ) {
     const { data } = await axiosAuth.put<ApiResponse<AutomationView>>(
       ApiPath.AUTOMATION,
-      { chains, nodes },
+      {
+        chains,
+        nodes,
+        infoCards: infoCards.map(({ key, chainId, x, y }) => ({
+          key,
+          chainId,
+          x,
+          y,
+        })),
+      },
     );
     return data.data;
   },

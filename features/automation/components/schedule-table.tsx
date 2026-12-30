@@ -19,6 +19,7 @@ import type {
   AutomationNode,
   AutomationView,
   FixedTiming,
+  InfoCard,
 } from '../automation.types';
 import { RunBadge } from './automation-card';
 
@@ -33,6 +34,8 @@ const headers = [
 ];
 
 const cellClass = 'px-3 py-2 align-middle';
+
+const ungroupedLabel = 'Chưa thuộc nhóm';
 
 function depth(card: AutomationNode, drafts: Record<string, AutomationNode>) {
   const seen = new Set<string>();
@@ -130,6 +133,7 @@ export function ScheduleTable({
   view,
   chains,
   cards,
+  infoCards,
   selectedId,
   onSelect,
   onChangeCard,
@@ -137,11 +141,14 @@ export function ScheduleTable({
   view: AutomationView;
   chains: AutomationChain[];
   cards: AutomationNode[];
+  infoCards: InfoCard[];
   selectedId: string | null;
   onSelect: (cardId: string) => void;
   onChangeCard: (card: AutomationNode) => void;
 }) {
   const drafts = cardsById(cards);
+  const groupName = (info?: InfoCard) =>
+    chains.find((chain) => chain.id === info?.chainId)?.name ?? ungroupedLabel;
   return (
     <section className="border-border bg-card overflow-hidden rounded-xl border">
       <h2 className="border-border border-b px-4 py-3 text-base font-semibold">
@@ -189,7 +196,7 @@ export function ScheduleTable({
                       {name}
                     </button>
                   </td>
-                  <td className={cellClass}>{chain?.name ?? 'Chạy riêng'}</td>
+                  <td className={cellClass}>{chain?.name ?? ungroupedLabel}</td>
                   <td className={cellClass}>
                     {!chain && timing.mode === 'fixed' ? (
                       <TimingEditor
@@ -243,7 +250,11 @@ export function ScheduleTable({
                       Cấu hình Zalo
                     </Link>
                   </div>,
-                  'Theo từng người',
+                  groupName(
+                    infoCards.find(
+                      (item) => item.key === `zalo_${reminder.kind}`,
+                    ),
+                  ),
                   reminder.times.join(', ') || '—',
                   '—',
                   reminder.lastSentOn?.split('-').reverse().join('/') ?? '—',
@@ -262,7 +273,7 @@ export function ScheduleTable({
                       {job.description}
                     </p>
                   </div>,
-                  'Hệ thống',
+                  groupName(infoCards.find((item) => item.label === job.name)),
                   job.schedule,
                   '—',
                   '—',

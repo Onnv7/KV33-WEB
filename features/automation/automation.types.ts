@@ -49,6 +49,26 @@ export type ReminderSummary = {
   lastSentOn: string | null;
 };
 
+export type InfoCardKey =
+  | 'zalo_schedule'
+  | 'zalo_pending'
+  | 'zalo_daily_stats'
+  | 'system_zalo_poll'
+  | 'system_zalo_cleanup'
+  | 'system_word_cleanup';
+
+export type InfoCard = {
+  key: InfoCardKey;
+  label: string;
+  kind: 'reminder' | 'system';
+  summary: string;
+  chainId: string | null;
+  x: number;
+  y: number;
+};
+
+export type InfoCardPlacement = Pick<InfoCard, 'key' | 'chainId' | 'x' | 'y'>;
+
 export type RunStatus = 'running' | 'ok' | 'error' | 'skipped';
 
 export type AutomationRun = {
@@ -70,5 +90,6 @@ export type AutomationView = {
   expected: Partial<Record<NodeType, string | null>>;
   systemJobs: { name: string; schedule: string; description: string }[];
   reminders: ReminderSummary[];
+  infoCards: InfoCard[];
   linkedAccounts: LinkedAccount[];
 };

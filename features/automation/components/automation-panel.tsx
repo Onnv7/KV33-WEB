@@ -268,7 +268,7 @@ export function AutomationPanel({
         {card.chainId !== null && (
           <button type="button" className={secondaryButton} onClick={onRemove}>
             <LogOut size={16} />
-            Đưa ra khỏi chuỗi
+            Đưa ra khỏi nhóm
           </button>
         )}
       </div>

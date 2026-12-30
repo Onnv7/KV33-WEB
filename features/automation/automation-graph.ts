@@ -3,6 +3,8 @@ import type {
   AutomationChain,
   AutomationNode,
   AutomationView,
+  InfoCard,
+  InfoCardKey,
   NodeType,
   Recipients,
 } from './automation.types';
@@ -37,10 +39,18 @@ export const everyDay = () => ({
 
 export type CardFlowNode = Node<{ card: AutomationNode }, 'card'>;
 
-export type Draft = { chains: AutomationChain[]; cards: AutomationNode[] };
+export type Draft = {
+  chains: AutomationChain[];
+  cards: AutomationNode[];
+  infoCards: InfoCard[];
+};
 type Expected = AutomationView['expected'];
 
-function standalone(card: AutomationNode, expected: Expected): AutomationNode {
+function fixedAtExpected(
+  card: AutomationNode,
+  expected: Expected,
+): AutomationNode {
+  if (card.timing.mode === 'fixed') return card;
   const value = expected[card.type];
   const timestamp = value ? Date.parse(value) : NaN;
   const rounded = Number.isFinite(timestamp)
@@ -48,105 +58,95 @@ function standalone(card: AutomationNode, expected: Expected): AutomationNode {
     : value;
   return {
     ...card,
-    chainId: null,
     timing: { ...everyDay(), time: expectedClock(rounded) || '07:00' },
   };
 }
 
-export function moveOutOfChain(
+function freeSlot({ cards, infoCards }: Draft, chainId: string) {
+  const taken = [...cards, ...infoCards].filter(
+    (item) => item.chainId === chainId,
+  );
+  for (let index = 0; ; index++) {
+    const x = 40 + (index % 3) * 280;
+    const y = 40 + Math.floor(index / 3) * 200;
+    if (
+      !taken.some(
+        (item) => Math.abs(item.x - x) < 260 && Math.abs(item.y - y) < 180,
+      )
+    )
+      return { x, y };
+  }
+}
+
+function hasGroup(draft: Draft, chainId: string | null) {
+  return chainId === null || draft.chains.some((item) => item.id === chainId);
+}
+
+export function moveToGroup(
   draft: Draft,
   cardId: string,
-  expected: Expected,
+  chainId: string | null,
+  expected: Expected = {},
 ): Draft {
   const card = draft.cards.find((item) => item.id === cardId);
-  if (!card?.chainId) return draft;
-  const children = draft.cards.filter(
-    (item) =>
-      item.chainId === card.chainId &&
-      item.timing.mode === 'after' &&
-      item.timing.parentId === card.id,
-  );
-  const timing = card.timing;
-  const first = children[0];
+  if (!card || card.chainId === chainId || !hasGroup(draft, chainId))
+    return draft;
+  const position = chainId === null ? {} : freeSlot(draft, chainId);
   return {
     ...draft,
     cards: draft.cards.map((item) => {
-      if (item.id === cardId) return standalone(item, expected);
-      if (!children.includes(item) || item.timing.mode !== 'after') return item;
-      if (timing.mode === 'fixed' && item === first) return { ...item, timing };
-      const parentId = timing.mode === 'after' ? timing.parentId : first.id;
-      return { ...item, timing: { ...item.timing, parentId } };
+      if (item.id === cardId)
+        return {
+          ...fixedAtExpected(item, expected),
+          ...position,
+          chainId,
+        };
+      return card.chainId !== null &&
+        item.chainId === card.chainId &&
+        item.timing.mode === 'after' &&
+        item.timing.parentId === cardId
+        ? fixedAtExpected(item, expected)
+        : item;
     }),
   };
 }
 
-export function deleteChain(
+export function moveInfoToGroup(
+  draft: Draft,
+  key: InfoCardKey,
+  chainId: string | null,
+): Draft {
+  const card = draft.infoCards.find((item) => item.key === key);
+  if (!card || card.chainId === chainId || !hasGroup(draft, chainId))
+    return draft;
+  const position = chainId === null ? {} : freeSlot(draft, chainId);
+  return {
+    ...draft,
+    infoCards: draft.infoCards.map((item) =>
+      item.key === key ? { ...item, ...position, chainId } : item,
+    ),
+  };
+}
+
+export function removeGroup(
   draft: Draft,
   chainId: string,
-  expected: Expected,
+  expected: Expected = {},
 ): Draft {
   return {
     chains: draft.chains.filter((chain) => chain.id !== chainId),
     cards: draft.cards.map((card) =>
-      card.chainId === chainId ? standalone(card, expected) : card,
+      card.chainId === chainId
+        ? { ...fixedAtExpected(card, expected), chainId: null }
+        : card,
+    ),
+    infoCards: draft.infoCards.map((card) =>
+      card.chainId === chainId ? { ...card, chainId: null } : card,
     ),
   };
 }
 
-export function dropIntoChain(
-  draft: Draft,
-  cardId: string,
-  chainId: string,
-): Draft {
-  const card = draft.cards.find((item) => item.id === cardId);
-  const chain = draft.chains.find((item) => item.id === chainId);
-  if (!card || card.chainId !== null || !chain) return draft;
-  const members = draft.cards.filter((item) => item.chainId === chainId);
-  const byId = cardsById(members);
-  let tail: AutomationNode | undefined;
-  let maxDepth = -1;
-  for (const member of members) {
-    let node = member;
-    const seen = new Set([node.id]);
-    while (node.timing.mode === 'after') {
-      const parent = byId[node.timing.parentId];
-      if (!parent || seen.has(parent.id)) break;
-      seen.add(parent.id);
-      node = parent;
-    }
-    if (node.timing.mode === 'fixed' && seen.size > maxDepth) {
-      maxDepth = seen.size;
-      tail = member;
-    }
-  }
-  if (members.length && !tail) return draft;
-  const nextX = tail ? Math.max(...members.map((item) => item.x)) + 280 : 20;
-  const x = nextX + 260 <= Math.max(280, chain.width) ? nextX : 20;
-  const y =
-    x !== nextX
-      ? Math.max(40, ...members.map((item) => item.y)) + 180
-      : Math.max(40, tail?.y ?? 40);
-  const timing = tail
-    ? { mode: 'after' as const, parentId: tail.id, delayMinutes: 0 }
-    : card.timing;
-  return {
-    chains: draft.chains.map((item) =>
-      item.id === chainId
-        ? {
-            ...item,
-            width: Math.max(item.width, x + 260),
-            height: Math.max(item.height, y + 180),
-            collapsed: false,
-          }
-        : item,
-    ),
-    cards: draft.cards.map((item) =>
-      item.id === cardId ? { ...item, chainId, timing, x, y } : item,
-    ),
-  };
-}
-
-export function renameChain(
+export function renameGroup(
   draft: Draft,
   chainId: string,
   name: string,
@@ -159,8 +159,8 @@ export function renameChain(
   };
 }
 
-export function addChain(draft: Draft): Draft {
-  const prefix = 'Chuỗi mới';
+export function addGroup(draft: Draft): Draft {
+  const prefix = 'Nhóm mới';
   const names = new Set(
     draft.chains.map((chain) => chain.name.trim().toLowerCase()),
   );
@@ -190,18 +190,12 @@ export function cardsById(cards: AutomationNode[]) {
   return Object.fromEntries(cards.map((card) => [card.id, card]));
 }
 
-export function toFlowNode(
-  card: AutomationNode,
-  chain: AutomationChain,
-): CardFlowNode {
+export function toFlowNode(card: AutomationNode): CardFlowNode {
   return {
     id: card.id,
     type: 'card',
     position: { x: card.x, y: card.y },
     data: { card },
-    parentId: chain.id,
-    extent: 'parent',
-    hidden: chain.collapsed,
     deletable: false,
   };
 }
@@ -264,7 +258,7 @@ function cardError(
   const { timing } = card;
   if (!cardTypes.includes(card.type)) return 'Loại thẻ không hợp lệ.';
   if (timing.mode === 'after' && card.chainId === null)
-    return `Thẻ "${cardNames[card.type]}" chạy riêng phải có giờ cụ thể.`;
+    return `Thẻ "${cardNames[card.type]}" chưa thuộc nhóm phải có giờ cụ thể.`;
   if (timing.mode === 'fixed') {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timing.time)) return 'Chọn giờ chạy.';
     if (!timing.weekdays.length) return 'Chọn ít nhất một thứ.';
@@ -303,30 +297,23 @@ export function validateDraft(
   const chainIds = new Set(chains.map((chain) => chain.id));
   for (const chain of chains) {
     const name = chain.name.trim();
-    const members = cards.filter((card) => card.chainId === chain.id);
     if (
       !name ||
       name.length > 60 ||
       names.filter((item) => item === name.toLowerCase()).length > 1
     )
-      errors[chain.id] = `Tên chuỗi "${name}" không hợp lệ hoặc bị trùng.`;
-    else if (
-      members.length &&
-      members.filter((card) => card.timing.mode === 'fixed').length !== 1
-    )
-      errors[chain.id] =
-        `Chuỗi "${name}" phải có đúng một thẻ đầu có giờ cụ thể.`;
+      errors[chain.id] = `Tên nhóm "${name}" không hợp lệ hoặc bị trùng.`;
   }
   const seen = new Set<NodeType>();
   for (const card of cards) {
     let error = cardError(card, drafts, accounts);
     if (seen.has(card.type)) error = 'Mỗi loại thẻ chỉ được đặt một lần.';
     else if (card.chainId !== null && !chainIds.has(card.chainId))
-      error = `Thẻ "${cardNames[card.type]}" thuộc chuỗi không tồn tại.`;
+      error = `Thẻ "${cardNames[card.type]}" thuộc nhóm không tồn tại.`;
     else if (card.chainId !== null && card.timing.mode === 'after') {
       const parent = drafts[card.timing.parentId];
       if (parent && parent.chainId !== card.chainId)
-        error = `Thẻ "${cardNames[card.type]}" chỉ nối được với thẻ cùng chuỗi.`;
+        error = `Thẻ "${cardNames[card.type]}" chỉ nối được với thẻ cùng nhóm.`;
     }
     seen.add(card.type);
     if (error) errors[card.id] = error;
@@ -373,6 +360,14 @@ export function expectedClock(value: string | null | undefined) {
         hour: '2-digit',
         minute: '2-digit',
       }).format(date);
+}
+
+export function infoSignature(infoCards: InfoCard[]) {
+  return JSON.stringify(
+    infoCards
+      .map(({ key, chainId, x, y }) => [key, chainId, x, y])
+      .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+  );
 }
 
 export function signature(cards: AutomationNode[], layout = true) {

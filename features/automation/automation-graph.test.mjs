@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addChain,
+  addGroup,
   cardTypes,
-  deleteChain,
-  dropIntoChain,
   expectedClock,
   formatWeekdays,
   isCycle,
-  moveOutOfChain,
-  renameChain,
+  moveInfoToGroup,
+  moveToGroup,
+  removeGroup,
+  renameGroup,
   toEdges,
   toFlowNode,
   validateDraft,
@@ -52,23 +52,54 @@ const inChain = (card, timing = card.timing) => ({
   chainId: chain.id,
   timing,
 });
-const draft = (cards = base) => ({ chains: [chain], cards });
+const info = {
+  key: 'zalo_pending',
+  label: 'Nhắc việc',
+  kind: 'reminder',
+  summary: 'Chưa ai bật',
+  chainId: null,
+  x: 0,
+  y: 0,
+};
+const draft = (cards = base, infoCards = [info]) => ({
+  chains: [chain],
+  cards,
+  infoCards,
+});
 
-test('grouped nodes use parent-relative positions and are hidden when collapsed', () => {
+test('job nodes are free on the board and edges stay inside a group', () => {
   const root = inChain(word);
   const child = inChain(zalo, after(word.id, 5));
-  const node = toFlowNode(child, { ...chain, collapsed: true });
-  assert.equal(node.parentId, chain.id);
-  assert.equal(node.extent, 'parent');
-  assert.equal(node.hidden, true);
+  const node = toFlowNode(child);
+  assert.equal(node.parentId, undefined);
   assert.deepEqual(node.position, { x: child.x, y: child.y });
   assert.deepEqual(
     toEdges([root, child]).map(({ source, target }) => [source, target]),
     [[root.id, child.id]],
   );
+  assert.deepEqual(toEdges([word, child]), []);
 });
 
-test('moving a middle card out rewires its direct children and rounds its expected time', () => {
+test('jobs keep their own fixed time when moved into or out of a group', () => {
+  const schedule = fixed('18:00', [1, 4]);
+  const cards = [figures, open, lock, { ...word, timing: schedule }, zalo];
+  const first = moveToGroup(draft(cards), word.id, chain.id);
+  const second = moveToGroup(first, lock.id, chain.id);
+  assert.deepEqual(second.cards[3].timing, schedule);
+  assert.deepEqual(second.cards[2].timing, lock.timing);
+  assert.notDeepEqual(
+    [second.cards[2].x, second.cards[2].y],
+    [second.cards[3].x, second.cards[3].y],
+  );
+  assert.deepEqual(validateDraft(second), {});
+  const out = moveToGroup(second, word.id, null);
+  assert.equal(out.cards[3].chainId, null);
+  assert.deepEqual(out.cards[3].timing, schedule);
+  assert.equal(moveToGroup(out, word.id, 'missing'), out);
+  assert.equal(moveToGroup(out, word.id, null), out);
+});
+
+test('moving a parent out fixes the jobs that ran after it at their expected time', () => {
   const initial = draft([
     figures,
     open,
@@ -76,91 +107,72 @@ test('moving a middle card out rewires its direct children and rounds its expect
     inChain(word, after(lock.id, 2)),
     inChain(zalo, after(word.id, 5)),
   ]);
-  const result = moveOutOfChain(initial, word.id, {
+  const result = moveToGroup(initial, word.id, null, {
     daily_word: '2026-12-30T10:05:31.000Z',
+    zalo_word_link: '2026-12-30T10:11:00.000Z',
   });
-  assert.equal(result.cards[3].chainId, null);
   assert.deepEqual(result.cards[3].timing, fixed('17:06'));
-  assert.deepEqual(result.cards[4].timing, after(lock.id, 5));
+  assert.deepEqual(result.cards[4].timing, fixed('17:11'));
+  assert.equal(result.cards[4].chainId, chain.id);
   assert.deepEqual(validateDraft(result), {});
+  const root = moveToGroup(initial, lock.id, null);
+  assert.deepEqual(root.cards[2].timing, lock.timing);
+  assert.deepEqual(root.cards[3].timing, fixed('07:00'));
+  assert.deepEqual(root.cards[4].timing, after(word.id, 5));
+  assert.deepEqual(validateDraft(root), {});
 });
 
-test('moving the root out promotes its first child and redirects other branches', () => {
-  const schedule = fixed('18:00', [1, 4]);
-  const initial = draft([
-    figures,
-    open,
-    inChain(lock, schedule),
-    inChain(word, after(lock.id, 2)),
-    inChain(zalo, after(lock.id, 5)),
-  ]);
-  const result = moveOutOfChain(initial, lock.id, {});
-  assert.deepEqual(result.cards[2].timing, fixed('07:00'));
-  assert.deepEqual(result.cards[3].timing, schedule);
-  assert.deepEqual(result.cards[4].timing, after(word.id, 5));
-  assert.deepEqual(validateDraft(result), {});
-});
-
-test('deleting a chain keeps all cards and makes its schedules standalone and valid', () => {
-  const initial = draft([
-    figures,
-    open,
-    lock,
-    inChain(word),
-    inChain(zalo, after(word.id)),
-  ]);
-  const result = deleteChain(initial, chain.id, { daily_word: '18:00' });
+test('removing a group keeps its jobs and ungroups its info cards', () => {
+  const initial = draft(
+    [figures, open, lock, inChain(word), inChain(zalo, after(word.id))],
+    [{ ...info, chainId: chain.id }],
+  );
+  const result = removeGroup(initial, chain.id, { zalo_word_link: '18:00' });
   assert.deepEqual(result.chains, []);
   assert.deepEqual(result.cards.slice(0, 3), [figures, open, lock]);
   assert.deepEqual(
     result.cards.slice(3).map((item) => [item.chainId, item.timing]),
     [
+      [null, word.timing],
       [null, fixed('18:00')],
-      [null, fixed('07:00')],
     ],
   );
+  assert.equal(result.infoCards[0].chainId, null);
   assert.deepEqual(validateDraft(result), {});
 });
 
-test('dropping the first card keeps its schedule and subsequent drops use the longest branch', () => {
-  const started = dropIntoChain(draft(), lock.id, chain.id);
-  assert.deepEqual(started.cards[2].timing, lock.timing);
-  const branched = {
-    ...started,
-    cards: [
-      inChain(figures, after(lock.id)),
-      inChain(open, after(figures.id)),
-      started.cards[2],
-      inChain(word, after(lock.id)),
-      zalo,
-    ],
-  };
-  const joined = dropIntoChain(branched, zalo.id, chain.id);
-  assert.equal(joined.cards[4].chainId, chain.id);
-  assert.deepEqual(joined.cards[4].timing, after(open.id));
-  assert.deepEqual(validateDraft(joined), {});
-  assert.equal(dropIntoChain(joined, zalo.id, chain.id), joined);
-  assert.equal(dropIntoChain(joined, zalo.id, 'missing'), joined);
+test('info cards move between groups without blocking validation', () => {
+  const moved = moveInfoToGroup(draft(), info.key, chain.id);
+  assert.equal(moved.infoCards[0].chainId, chain.id);
+  assert.deepEqual(validateDraft(moved), {});
+  assert.equal(moveInfoToGroup(moved, info.key, 'missing'), moved);
+  assert.equal(
+    moveInfoToGroup(moved, info.key, null).infoCards[0].chainId,
+    null,
+  );
 });
 
-test('new chains have unique names and the default size', () => {
-  const first = addChain(draft());
-  const second = addChain(
-    renameChain(first, first.chains[1].id, '  CHUỖI MỚI 1  '),
+test('empty groups are valid and get unique names', () => {
+  const first = addGroup(draft());
+  const second = addGroup(
+    renameGroup(first, first.chains[1].id, '  NHÓM MỚI 1  '),
   );
-  assert.equal(first.chains[1].name, 'Chuỗi mới 1');
-  assert.equal(second.chains[1].name, 'CHUỖI MỚI 1');
-  assert.equal(second.chains[2].name, 'Chuỗi mới 2');
-  assert.deepEqual(
-    [second.chains[2].width, second.chains[2].height],
-    [640, 240],
-  );
+  assert.equal(first.chains[1].name, 'Nhóm mới 1');
+  assert.equal(second.chains[1].name, 'NHÓM MỚI 1');
+  assert.equal(second.chains[2].name, 'Nhóm mới 2');
   assert.deepEqual(validateDraft(second), {});
-  const duplicate = renameChain(second, second.chains[2].id, ' chuỗi mới 1 ');
+  const duplicate = renameGroup(second, second.chains[2].id, ' nhóm mới 1 ');
   assert.match(validateDraft(duplicate)[second.chains[2].id], /trùng/);
 });
 
-test('validation rejects cycles, cross-chain links and multiple fixed cards', () => {
+test('a group may hold several jobs with their own times', () => {
+  assert.deepEqual(
+    validateDraft(draft([figures, open, lock, inChain(word), inChain(zalo)])),
+    {},
+  );
+});
+
+test('validation rejects cycles, cross-group links', () => {
   const cyclic = [
     figures,
     inChain(open, after(lock.id)),
@@ -171,7 +183,6 @@ test('validation rejects cycles, cross-chain links and multiple fixed cards', ()
   const errors = validateDraft(draft(cyclic));
   assert.match(errors[open.id], /vòng/);
   assert.match(errors[lock.id], /vòng/);
-  assert.match(errors[chain.id], /đúng một/);
   assert.equal(
     isCycle([inChain(open), inChain(lock, after(open.id))], lock.id, open.id),
     true,
@@ -184,13 +195,7 @@ test('validation rejects cycles, cross-chain links and multiple fixed cards', ()
     validateDraft(
       draft([figures, open, inChain(lock, after(open.id)), word, zalo]),
     )[lock.id],
-    /cùng chuỗi/,
-  );
-  assert.match(
-    validateDraft(draft([figures, open, lock, inChain(word), inChain(zalo)]))[
-      chain.id
-    ],
-    /đúng một/,
+    /cùng nhóm/,
   );
 });
 
@@ -208,7 +213,7 @@ test('validation requires five cards, standalone fixed timing and valid recipien
     validateDraft(
       draft([figures, open, lock, { ...word, timing: after(open.id) }, zalo]),
     )[word.id],
-    /chạy riêng/,
+    /chưa thuộc nhóm/,
   );
   assert.match(
     validateDraft(
