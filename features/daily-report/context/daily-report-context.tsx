@@ -41,10 +41,8 @@ export function useDailyReport() {
 }
 
 export function DailyReportProvider({
-  nav,
   children,
 }: {
-  nav: ReactNode;
   children: ReactNode;
 }) {
   const { user, isLoading } = useAuth();
@@ -70,7 +68,6 @@ export function DailyReportProvider({
       canWrite={canWrite}
       canWriteOutreach={canWriteOutreach}
       canFilterOfficers={canFilterOfficers}
-      nav={nav}
     >
       {children}
     </DailyReportState>
@@ -78,7 +75,6 @@ export function DailyReportProvider({
 }
 
 function DailyReportState({
-  nav,
   children,
   accountId,
   isAdmin,
@@ -86,7 +82,6 @@ function DailyReportState({
   canWriteOutreach,
   canFilterOfficers,
 }: {
-  nav: ReactNode;
   children: ReactNode;
   accountId: string;
   isAdmin: boolean;
@@ -116,9 +111,6 @@ function DailyReportState({
   return (
     <DailyReportContext.Provider value={value}>
       <div className="border-border flex min-w-0 shrink-0 flex-col justify-between gap-x-4 gap-y-1 border-b sm:flex-row sm:flex-wrap sm:items-end">
-        <div className="border-border max-w-full min-w-0 border-b sm:border-b-0">
-          {nav}
-        </div>
         <WindowBar
           compact
           data={windowResource.data}

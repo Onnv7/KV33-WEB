@@ -16,4 +16,5 @@ export const ApiPath = {
   DAILY_WORD: `${prefix}/daily-word`,
   PENALTY: `${prefix}/penalty`,
   TABLE_COLUMN: `${prefix}/table-column`,
+  SETTINGS: `${prefix}/settings`,
 };

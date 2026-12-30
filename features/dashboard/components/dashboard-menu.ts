@@ -10,6 +10,12 @@ import {
 import React from 'react';
 import { RouteConstant } from '@/shared/constants/route.constant';
 import { Role } from '@/shared/constants/enum.constant';
+import {
+  currentSettingsSection,
+  settingsSectionsFor,
+} from '@/features/settings/settings-sections';
+
+const settingsLabel = 'Cài đặt';
 
 type MenuItem = {
   label: string;
@@ -44,7 +50,15 @@ export function getDashboardMenu(role: Role | null) {
     {
       label: 'Báo cáo ngày',
       icon: ClipboardList,
-      href: RouteConstant.dashboard.dailyReport.route,
+      children: [
+        { label: 'Công tác kiểm tra', href: RouteConstant.dashboard.dailyReport.inspections },
+        { label: 'Xử phạt vi phạm', href: RouteConstant.dashboard.dailyReport.penalties },
+        { label: 'Tuyên truyền', href: RouteConstant.dashboard.dailyReport.outreach },
+        { label: 'Số liệu ngày', href: RouteConstant.dashboard.dailyReport.figures },
+        ...(role === Role.ADMIN
+          ? [{ label: 'Báo cáo Word', href: RouteConstant.dashboard.dailyReport.word }]
+          : []),
+      ],
     },
     {
       label: 'Đăng ký lịch kiểm tra',
@@ -68,14 +82,15 @@ export function getDashboardMenu(role: Role | null) {
             icon: Bell,
             href: RouteConstant.dashboard.notify.zalo,
           },
-          {
-            label: 'Cài đặt',
-            icon: Settings,
-            href: RouteConstant.dashboard.settings.route,
-          },
         ]
       : []),
   ];
+  const settings = settingsSectionsFor(role).map(({ label, href }) => ({
+    label,
+    href,
+  }));
+  if (settings.length)
+    menuItems.push({ label: settingsLabel, icon: Settings, children: settings });
   return menuItems;
 }
 
@@ -87,6 +102,8 @@ export function getPageTitle(role: Role | null, pathname: string) {
   )
     return 'Bot thông báo / Zalo';
   if (pathname === RouteConstant.dashboard.account) return 'Quản lý tài khoản';
+  const settings = currentSettingsSection(pathname);
+  if (settings) return `${settingsLabel} / ${settings.label}`;
   const page = getDashboardMenu(role)
     .flatMap((item) => item.children ?? [item])
     .find(

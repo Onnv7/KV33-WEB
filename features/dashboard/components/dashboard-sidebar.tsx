@@ -15,6 +15,13 @@ interface DashboardSidebarProps {
 
 import { getDashboardMenu } from './dashboard-menu';
 import { ProfileModal } from '@/features/profile/components/profile-modal';
+
+function isCurrent(pathname: string, href: string | undefined) {
+  return Boolean(
+    href && (pathname === href || pathname.startsWith(`${href}/`)),
+  );
+}
+
 export default function DashboardSidebar({
   role,
   sidebarOpen,
@@ -23,11 +30,20 @@ export default function DashboardSidebar({
 }: DashboardSidebarProps) {
   const { logout, user } = useAuth();
   const pathname = usePathname();
-  const [expandedMenu, setExpandedMenu] = useState<string | null>(
-    'Quản lý cơ sở',
-  );
-  const [profileOpen, setProfileOpen] = useState(false);
   const menuItems = getDashboardMenu(role);
+  const activeMenu = menuItems.find((item) =>
+    item.children?.some((child) => isCurrent(pathname, child.href)),
+  )?.label;
+  const [expansion, setExpansion] = useState<{
+    pathname: string;
+    menu: string | null;
+  }>({ pathname, menu: activeMenu ?? 'Quản lý cơ sở' });
+  if (expansion.pathname !== pathname)
+    setExpansion({ pathname, menu: activeMenu ?? expansion.menu });
+  const expandedMenu = expansion.menu;
+  const setExpandedMenu = (menu: string | null) =>
+    setExpansion({ pathname, menu });
+  const [profileOpen, setProfileOpen] = useState(false);
   return (
     <aside
       className={`${
@@ -77,8 +93,8 @@ export default function DashboardSidebar({
 
           const isExpanded = expandedMenu === item.label;
 
-          const isChildActive = item.children?.some(
-            (child) => child.href && pathname === child.href,
+          const isChildActive = item.children?.some((child) =>
+            isCurrent(pathname, child.href),
           );
 
           const isActive =
@@ -116,6 +132,7 @@ export default function DashboardSidebar({
                         }
                         className="p-1"
                         aria-label="Mở rộng menu"
+                        aria-expanded={isExpanded}
                       >
                         <ChevronRight
                           size={16}
@@ -142,6 +159,7 @@ export default function DashboardSidebar({
                     type="button"
                     className="absolute inset-0"
                     title={item.label}
+                    aria-label={item.label}
                     onClick={() => {
                       setSidebarOpen(true);
                       setExpandedMenu(item.label);
@@ -153,12 +171,13 @@ export default function DashboardSidebar({
               {sidebarOpen && item.children && isExpanded && (
                 <div className="ml-5 space-y-1 border-l-2 border-[var(--color-border)] pl-3">
                   {item.children.map((child) => {
-                    const childActive = child.href && pathname === child.href;
+                    const childActive = isCurrent(pathname, child.href);
 
                     return (
                       <Link
                         key={child.label}
                         href={child.href || '#'}
+                        aria-current={childActive ? 'page' : undefined}
                         className={`flex w-full items-center rounded-lg px-3 py-2.5 text-sm transition ${
                           childActive
                             ? 'bg-primary/10 text-primary font-semibold'
