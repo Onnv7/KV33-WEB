@@ -1,1 +1,1 @@
-export { default } from '@/features/settings/components/automatic-jobs';
+export { default } from '@/features/automation/components/automation-flow';

@@ -18,4 +18,5 @@ export const ApiPath = {
   PENALTY: `${prefix}/penalty`,
   TABLE_COLUMN: `${prefix}/table-column`,
   SETTINGS: `${prefix}/settings`,
+  AUTOMATION: `${prefix}/automation`,
 };
