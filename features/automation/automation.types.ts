@@ -28,6 +28,25 @@ export type AutomationNode = {
   config: Recipients | Record<string, never>;
   x: number;
   y: number;
+  chainId: string | null;
+};
+
+export type AutomationChain = {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  collapsed: boolean;
+};
+
+export type ReminderSummary = {
+  kind: 'schedule' | 'pending' | 'daily_stats';
+  label: string;
+  enabledCount: number;
+  times: string[];
+  lastSentOn: string | null;
 };
 
 export type RunStatus = 'running' | 'ok' | 'error' | 'skipped';
@@ -44,10 +63,12 @@ export type AutomationRun = {
 export type LinkedAccount = { accountId: string; name: string; role: Role };
 
 export type AutomationView = {
+  chains: AutomationChain[];
   nodes: AutomationNode[];
   today: string;
   runs: AutomationRun[];
   expected: Partial<Record<NodeType, string | null>>;
   systemJobs: { name: string; schedule: string; description: string }[];
+  reminders: ReminderSummary[];
   linkedAccounts: LinkedAccount[];
 };
