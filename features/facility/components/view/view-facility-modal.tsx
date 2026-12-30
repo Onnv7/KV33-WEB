@@ -34,6 +34,7 @@ import { CustomValueView } from '@/features/table-column/components/custom-value
 import { useTableLayout } from '@/features/table-column/hooks/use-table-layout';
 import { FacilityPlansSection } from '../../plans/facility-plans-section';
 import { FacilityShareModal } from '../../share/facility-share-modal';
+import { CopyFacilityLinkButton } from '../copy-facility-link-button';
 
 interface ViewFacilityModalProps {
   open: boolean;
@@ -225,6 +226,12 @@ export function ViewFacilityModal({
           )}
 
           <div className="border-border bg-card sticky -bottom-5 z-10 -mx-5 -mb-5 flex justify-end gap-2 border-t px-5 py-4">
+            {!isLoading && facility && (
+              <CopyFacilityLinkButton
+                facilityId={facilityId}
+                className="border-border text-foreground hover:bg-muted inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-5 text-sm font-semibold transition"
+              />
+            )}
             {!isLoading && facility && (
               <button
                 type="button"

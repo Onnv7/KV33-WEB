@@ -13,6 +13,7 @@ import LoadingOverlay from '@/shared/ui/loading-overlay';
 
 import { useUpdateFacility } from '@/features/facility/hooks/use-update-facility';
 import { CustomValueSections } from '@/features/table-column/components/custom-value-sections';
+import { CopyFacilityLinkButton } from '../copy-facility-link-button';
 interface UpdateFacilityModalProps {
   open: boolean;
   onClose: () => void;
@@ -148,6 +149,11 @@ export function UpdateFacilityModal({
               </button>
 
               <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <CopyFacilityLinkButton
+                  facilityId={facilityId}
+                  disabled={isLoading}
+                  className="border-border text-foreground hover:bg-muted inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50"
+                />
                 <button
                   type="button"
                   onClick={handleReset}

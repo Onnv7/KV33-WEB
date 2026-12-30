@@ -8,6 +8,10 @@ import { getAllFacilityColumns, getMyFacilityColumns } from './facility-config';
 import { UpdateFacilityModal } from '@/features/facility/components/update/update-facility-modal';
 import { ViewFacilityModal } from '@/features/facility/components/view/view-facility-modal';
 import { FacilityShareModal } from '@/features/facility/share/facility-share-modal';
+import { facilityService } from '@/features/facility/facility.service';
+import { useFacilityLinkActions } from '@/features/facility/hooks/use-facility-link';
+import type { GetFacilityResponse } from '@/features/facility/types/facility-response.types';
+import { FacilityLinkOpener } from './facility-link-opener';
 
 import { useFacilityList } from '../../hooks/use-facility-list';
 import { FacilityFilterPanel } from './facility-filter-panel';
@@ -55,28 +59,44 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
     headerFilters,
     sorting,
     changeSort,
+    accountId,
   } = model;
   const [sharedFacility, setSharedFacility] = useState<{
     id: string;
     name: string;
   } | null>(null);
+  const setLink = useFacilityLinkActions();
+  const showView = (facilityId: string) => {
+    setSelectedFacilityId(facilityId);
+    setViewOpen(true);
+  };
+  const openView = (facilityId: string) => {
+    showView(facilityId);
+    setLink(facilityId);
+  };
+  const openEdit = (facilityId: string) => {
+    setEditingFacilityId(facilityId);
+    setLink(facilityId, 'edit');
+  };
+  const canEditLinked = async (facility: GetFacilityResponse) => {
+    if (canEditAll) return true;
+    if (!canEditMine || !accountId || !selectedBatchId) return false;
+    if (facilityList.some(({ id }) => id === facility.id)) return true;
+    const mine = await facilityService.getMyFacilityList({
+      batchId: selectedBatchId,
+      accountId,
+      key: facility.name,
+    });
+    return mine.facilityList.some(({ id }) => id === facility.id);
+  };
   const columns = canEditMine
     ? getMyFacilityColumns({
-        onEdit: (facilityId) => {
-          setEditingFacilityId(facilityId);
-        },
+        onEdit: openEdit,
         onShare: setSharedFacility,
       })
     : getAllFacilityColumns({
-        onView: (facilityId) => {
-          setSelectedFacilityId(facilityId);
-          setViewOpen(true);
-        },
-        onEdit: canEditAll
-          ? (facilityId) => {
-              setEditingFacilityId(facilityId);
-            }
-          : undefined,
+        onView: openView,
+        onEdit: canEditAll ? openEdit : undefined,
         onShare: setSharedFacility,
       });
   const customColumnIds = new Set(
@@ -110,10 +130,9 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
           onRowDoubleClick={(facility) => {
             if (deleteMode) return;
             if (canModify && (isMine || isAdmin)) {
-              setEditingFacilityId(facility.id);
+              openEdit(facility.id);
             } else {
-              setSelectedFacilityId(facility.id);
-              setViewOpen(true);
+              openView(facility.id);
             }
           }}
           data={facilityList}
@@ -155,6 +174,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
               canUpdateFacility={canEditMine || canEditAll}
               onClose={() => {
                 setEditingFacilityId(null);
+                setLink(null);
               }}
               onUpdated={reloadFacilities}
               onPlanUsageChanged={() =>
@@ -165,9 +185,20 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
         )}
         <ViewFacilityModal
           open={viewOpen}
-          onClose={() => setViewOpen(false)}
+          onClose={() => {
+            setViewOpen(false);
+            setLink(null);
+          }}
           facilityId={selectedFacilityId}
           batchId={selectedBatchId ?? ''}
+        />
+        <FacilityLinkOpener
+          batchId={selectedBatchId}
+          ready={!!accountId}
+          canEdit={canEditLinked}
+          openView={showView}
+          openEdit={setEditingFacilityId}
+          setLink={setLink}
         />
         {sharedFacility && (
           <FacilityShareModal
