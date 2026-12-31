@@ -15,42 +15,69 @@ import type {
   RegistrationSchedule,
 } from '../types';
 
-const groups: { title: string; fields: [FieldKey, string][] }[] = [
+type Field = { key: FieldKey; label: string; span: string; long?: boolean };
+
+const field = (
+  key: FieldKey,
+  label: string,
+  span = 'sm:col-span-6',
+  long = false,
+): Field => ({ key, label, span, long });
+
+const groups: { title: string; rows: Field[][] }[] = [
   {
     title: 'Văn bản',
-    fields: [
-      ['thang_kiem_tra', 'Tháng kiểm tra'],
-      ['phuong', 'Phường'],
-      ['so_co_so', 'Số cơ sở'],
-      ['nam_ky', 'Năm ký'],
-      ['so_ke_hoach', 'Số kế hoạch'],
-      ['ngay_ke_hoach', 'Ngày kế hoạch'],
-      ['nam_ke_hoach_ap_dung', 'Năm áp dụng kế hoạch'],
-      ['so_to_trinh', 'Số tờ trình'],
-      ['ngay_to_trinh', 'Ngày tờ trình'],
+    rows: [
+      [
+        field('thang_kiem_tra', 'Tháng kiểm tra', 'sm:col-span-3'),
+        field('phuong', 'Phường', 'sm:col-span-5'),
+        field('so_co_so', 'Số cơ sở', 'sm:col-span-2'),
+        field('nam_ky', 'Năm ký', 'sm:col-span-2'),
+      ],
+      [field('ke_hoach', 'Kế hoạch (cả câu)', 'sm:col-span-12', true)],
+      [
+        field('so_to_trinh', 'Số tờ trình', 'sm:col-span-4'),
+        field('ngay_to_trinh', 'Ngày tờ trình', 'sm:col-span-8'),
+      ],
     ],
   },
   {
     title: 'Đoàn kiểm tra',
-    fields: [
-      ['truong_doan', 'Trưởng đoàn'],
-      ['truong_doan_chuc_vu', 'Chức vụ trưởng đoàn'],
-      ['pho_truong_doan', 'Phó trưởng đoàn'],
-      ['pho_truong_doan_chuc_vu', 'Chức vụ phó trưởng đoàn'],
-      ['thanh_vien', 'Thành viên'],
-      ['thanh_vien_chuc_vu', 'Chức vụ thành viên'],
-      ['can_bo_lien_he', 'Cán bộ liên hệ'],
-      ['sdt_lien_he', 'Số điện thoại liên hệ'],
+    rows: [
+      [
+        field('truong_doan', 'Trưởng đoàn', 'sm:col-span-4'),
+        field('truong_doan_chuc_vu', 'Chức vụ trưởng đoàn', 'sm:col-span-8'),
+      ],
+      [
+        field('pho_truong_doan', 'Phó trưởng đoàn', 'sm:col-span-4'),
+        field(
+          'pho_truong_doan_chuc_vu',
+          'Chức vụ phó trưởng đoàn',
+          'sm:col-span-8',
+        ),
+      ],
+      [
+        field('thanh_vien', 'Thành viên', 'sm:col-span-4'),
+        field('thanh_vien_chuc_vu', 'Chức vụ thành viên', 'sm:col-span-8'),
+      ],
+      [
+        field('can_bo_lien_he', 'Cán bộ liên hệ', 'sm:col-span-8'),
+        field('sdt_lien_he', 'Số điện thoại liên hệ', 'sm:col-span-4'),
+      ],
     ],
   },
   {
     title: 'Ký và nơi nhận',
-    fields: [
-      ['nguoi_ky', 'Người ký'],
-      ['pho_truong_phong_nhan', 'Phó trưởng phòng nhận'],
-      ['can_bo_lap', 'Cán bộ lập'],
-      ['nguoi_soan', 'Người soạn'],
-      ['so_ban', 'Số bản'],
+    rows: [
+      [
+        field('nguoi_ky', 'Người ký'),
+        field('pho_truong_phong_nhan', 'Phó trưởng phòng nhận'),
+      ],
+      [
+        field('can_bo_lap', 'Cán bộ lập', 'sm:col-span-6'),
+        field('nguoi_soan', 'Người soạn', 'sm:col-span-4'),
+        field('so_ban', 'Số bản', 'sm:col-span-2'),
+      ],
     ],
   },
 ];
@@ -61,10 +88,6 @@ const rowFields: [keyof RegistrationRow, string, string][] = [
   ['time', 'Thời gian', 'sm:w-32'],
   ['note', 'Ghi chú', ''],
 ];
-
-const placeholders: Partial<Record<FieldKey, string>> = {
-  ngay_ke_hoach: '11 tháng 12 năm 2026',
-};
 
 type Props = {
   schedules: RegistrationSchedule[];
@@ -119,21 +142,41 @@ function RegistrationDocsForm({
             <legend className="text-foreground mb-2 text-sm font-semibold">
               {group.title}
             </legend>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {group.fields.map(([key, label]) => (
-                <label key={key} className="space-y-1 text-xs font-medium">
-                  <span>{label}</span>
-                  <input
-                    value={values[key]}
-                    placeholder={placeholders[key]}
-                    maxLength={500}
-                    onChange={(event) => {
-                      const { value } = event.target;
+            <div className="space-y-3">
+              {group.rows.map((row) => (
+                <div
+                  key={row.map((item) => item.key).join()}
+                  className="grid gap-3 sm:grid-cols-12"
+                >
+                  {row.map(({ key, label, span, long }) => {
+                    const change = (value: string) =>
                       setValues((current) => ({ ...current, [key]: value }));
-                    }}
-                    className={inputClass()}
-                  />
-                </label>
+                    return (
+                      <label
+                        key={key}
+                        className={`min-w-0 space-y-1 text-xs font-medium ${span}`}
+                      >
+                        <span>{label}</span>
+                        {long ? (
+                          <textarea
+                            value={values[key]}
+                            rows={3}
+                            maxLength={500}
+                            onChange={(event) => change(event.target.value)}
+                            className={`${inputClass()} h-auto resize-y py-2 leading-relaxed`}
+                          />
+                        ) : (
+                          <input
+                            value={values[key]}
+                            maxLength={500}
+                            onChange={(event) => change(event.target.value)}
+                            className={inputClass()}
+                          />
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
               ))}
             </div>
           </fieldset>

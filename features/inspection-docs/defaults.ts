@@ -11,9 +11,7 @@ export const FIELD_KEYS = [
   'can_bo_lap',
   'nguoi_ky',
   'nam_ky',
-  'so_ke_hoach',
-  'ngay_ke_hoach',
-  'nam_ke_hoach_ap_dung',
+  'ke_hoach',
   'so_to_trinh',
   'ngay_to_trinh',
   'phuong',
@@ -35,6 +33,7 @@ export type FieldKey = (typeof FIELD_KEYS)[number];
 const NOT_REMEMBERED: readonly FieldKey[] = [
   'thang_kiem_tra',
   'so_co_so',
+  'so_ban',
   'nam_ky',
   'phuong',
 ];
@@ -42,8 +41,8 @@ const NOT_REMEMBERED: readonly FieldKey[] = [
 const TIME_SLOTS = ['08h00', '10h00', '13h30', '15h30'];
 
 const SAMPLE_VALUES: Partial<Record<FieldKey, string>> = {
-  so_ke_hoach: '4650',
-  ngay_ke_hoach: '11 tháng 12 năm 2026',
+  ke_hoach:
+    'Kế hoạch số 4650/KH-PC07 ngày 11 tháng 12 năm 2026 của Phòng Cảnh sát PCCC và CNCH về Kiểm tra về PCCC đối với cơ sở, phương tiện giao thông thuộc diện quản lý về PCCC của cơ quan Công an trên địa bàn Thành phố Hồ Chí Minh năm 2027',
   so_to_trinh: '239',
   ngay_to_trinh: '14 tháng 12 năm 2026',
   truong_doan: 'Trung tá Nguyễn Văn C',
@@ -56,7 +55,6 @@ const SAMPLE_VALUES: Partial<Record<FieldKey, string>> = {
     'Cán bộ Tổ Chữa cháy và cứu nạn, cứu hộ Đội Chữa cháy và cứu nạn, cứu hộ Khu vực 33',
   nguoi_ky: 'Thượng tá Nguyễn Văn A',
   pho_truong_phong_nhan: 'Nguyễn Văn A',
-  so_ban: '32',
 };
 
 function vietnamDate(date: Date) {
@@ -150,10 +148,9 @@ export function computeDefaults(
         ? `${inspectionMonth.month}/${inspectionMonth.year}`
         : '',
       so_co_so: String(sorted.length),
+      so_ban: String(sorted.length),
       phuong: mostFrequentWard(sorted),
       nam_ky: signed.year,
-      nam_ke_hoach_ap_dung:
-        values.nam_ke_hoach_ap_dung || (inspectionMonth?.year ?? ''),
       pho_truong_doan: values.pho_truong_doan || officerLabel,
       can_bo_lap: values.can_bo_lap || officerLabel,
       can_bo_lien_he: values.can_bo_lien_he || officerLabel,

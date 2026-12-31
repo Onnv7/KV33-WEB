@@ -30,17 +30,16 @@ test('computes month, year, ward and officer fields and leaves blanks', () => {
   assert.equal(values.thang_kiem_tra, '01/2027');
   assert.equal(values.so_co_so, '3');
   assert.equal(values.nam_ky, '2026');
-  assert.equal(values.nam_ke_hoach_ap_dung, '2027');
+  assert.equal(values.so_ban, '3');
+  assert.match(values.ke_hoach, /^Kế hoạch số 4650\/KH-PC07 .* năm 2027$/);
   for (const key of ['pho_truong_doan', 'can_bo_lap', 'can_bo_lien_he'])
     assert.equal(values[key], 'Đại úy Nguyễn Văn A');
   assert.equal(values.sdt_lien_he, '0900000000');
   assert.equal(values.nguoi_soan, 'A');
-  for (const key of []) assert.equal(values[key], '');
   assert.equal(values.nguoi_ky, 'Thượng tá Nguyễn Văn A');
   assert.equal(values.truong_doan, 'Trung tá Nguyễn Văn C');
   assert.equal(values.thanh_vien, 'Trung úy Nguyễn Văn D');
   assert.equal(values.so_to_trinh, '239');
-  assert.equal(values.so_ban, '32');
   assert.match(values.pho_truong_doan_chuc_vu, /^Cán bộ Tổ Tuyên truyền/);
   assert.deepEqual(Object.keys(values).sort(), [...FIELD_KEYS].sort());
 });
@@ -75,7 +74,8 @@ test('keeps remembered values but never the document numbers and dates', () => {
     phuong: 'Cũ',
     so_to_trinh: '239',
     ngay_to_trinh: '14 tháng 12 năm 2026',
-    nam_ke_hoach_ap_dung: '2030',
+    ke_hoach: 'Kế hoạch số 1/KH-PC07',
+    so_ban: '99',
     truong_doan: 'Trần B',
     pho_truong_doan: 'Lê C',
     can_bo_lap: 'Lê D',
@@ -89,13 +89,13 @@ test('keeps remembered values but never the document numbers and dates', () => {
     today,
     remembered,
   );
-  for (const key of []) assert.equal(values[key], '');
   assert.equal(values.nam_ky, '2026');
   assert.equal(values.phuong, 'Dĩ An');
+  assert.equal(values.so_ban, '1');
   for (const key of [
     'so_to_trinh',
     'ngay_to_trinh',
-    'nam_ke_hoach_ap_dung',
+    'ke_hoach',
     'truong_doan',
     'pho_truong_doan',
     'can_bo_lap',
