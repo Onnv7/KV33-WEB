@@ -1,13 +1,11 @@
 import { Workbook, type Worksheet } from 'exceljs';
-import {
-  Role,
-  roleLabels,
-} from '@/shared/constants/enum.constant';
+import { Role, roleLabels } from '@/shared/constants/enum.constant';
 import {
   downloadExcelWorkbook,
   styleExportSheet,
 } from '@/shared/excel/excel-export';
 import { accountApi, type Account, type ImportAccountRow } from './account.api';
+import { RANK_SUGGESTIONS } from '@/features/profile/ranks';
 
 export const MAX_IMPORT_ROWS = 500;
 
@@ -76,15 +74,35 @@ export async function downloadAccountTemplate() {
   const guide = workbook.addWorksheet('Giá trị hợp lệ');
   guide.columns = [
     { header: 'Vai trò', width: 24 },
+    { header: 'Cấp bậc', width: 18 },
   ];
   const roles = Object.values(roleLabels);
-  for (const role of roles) guide.addRow([role]);
-  workbook.definedNames.add(`'Giá trị hợp lệ'!$A$2:$A$${roles.length + 1}`, 'AccountRoles');
+  const lines = Math.max(roles.length, RANK_SUGGESTIONS.length);
+  for (let index = 0; index < lines; index++)
+    guide.addRow([roles[index] ?? null, RANK_SUGGESTIONS[index] ?? null]);
+  workbook.definedNames.add(
+    `'Giá trị hợp lệ'!$A$2:$A$${roles.length + 1}`,
+    'AccountRoles',
+  );
+  workbook.definedNames.add(
+    `'Giá trị hợp lệ'!$B$2:$B$${RANK_SUGGESTIONS.length + 1}`,
+    'AccountRanks',
+  );
   guide.getCell('C1').value = 'Ghi chú';
   guide.getColumn(3).width = 100;
-  guide.getCell('C2').value = 'Mật khẩu mặc định của tài khoản mới là mật khẩu mặc định của hệ thống; người dùng phải đổi khi đăng nhập lần đầu.';
+  guide.getCell('C2').value =
+    'Mật khẩu mặc định của tài khoản mới là mật khẩu mặc định của hệ thống; người dùng phải đổi khi đăng nhập lần đầu.';
   const roleColumn = columns.findIndex(({ key }) => key === 'role') + 1;
+  const rankColumn = columns.findIndex(({ key }) => key === 'rank') + 1;
   for (let row = 2; row <= 501; row++) {
+    sheet.getCell(row, rankColumn).dataValidation = {
+      type: 'list',
+      allowBlank: true,
+      formulae: ['AccountRanks'],
+      showErrorMessage: true,
+      errorTitle: 'Cấp bậc không hợp lệ',
+      error: 'Chọn cấp bậc trong danh sách.',
+    };
     sheet.getCell(row, roleColumn).dataValidation = {
       type: 'list',
       allowBlank: true,
@@ -187,9 +205,21 @@ export async function parseAccountFile(file: File) {
         values.birthDate = formatBirthDate(iso);
       } else errors.push('Ngày sinh không hợp lệ (dd/mm/yyyy)');
     }
-    if (values.rank) data.rank = values.rank;
+    if (values.rank) {
+      const rank = RANK_SUGGESTIONS.find(
+        (item) => normalize(item) === normalize(values.rank),
+      );
+      if (rank) {
+        data.rank = rank;
+        values.rank = rank;
+      } else errors.push('Cấp bậc không hợp lệ');
+    }
     if (values.role) {
-      const role = findByLabel<Role>(roleLabels, values.role) ?? Object.values(Role).find((value) => normalize(value) === normalize(values.role));
+      const role =
+        findByLabel<Role>(roleLabels, values.role) ??
+        Object.values(Role).find(
+          (value) => normalize(value) === normalize(values.role),
+        );
       if (role) data.role = role;
       else errors.push('Vai trò không hợp lệ');
     }

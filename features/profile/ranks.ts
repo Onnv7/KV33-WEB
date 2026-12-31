@@ -1,5 +1,3 @@
-export const RANK_MAX_LENGTH = 50;
-
 export const RANK_SUGGESTIONS = [
   'Thiếu úy',
   'Trung úy',

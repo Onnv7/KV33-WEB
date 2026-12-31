@@ -1,5 +1,5 @@
-import TextInput from '@/shared/ui/text-input';
-import { RANK_MAX_LENGTH, RANK_SUGGESTIONS } from '../ranks';
+import { inputClass } from '@/shared/ui/form-classes';
+import { RANK_SUGGESTIONS } from '../ranks';
 
 export function RankInput({
   id,
@@ -12,24 +12,36 @@ export function RankInput({
   disabled: boolean;
   onChange: (value: string) => void;
 }) {
+  const options =
+    value && !RANK_SUGGESTIONS.includes(value)
+      ? [value, ...RANK_SUGGESTIONS]
+      : RANK_SUGGESTIONS;
   return (
     <div>
-      <TextInput
+      <label
+        htmlFor={id}
+        className="text-foreground mb-1.5 block text-sm font-medium"
+      >
+        Cấp bậc
+        <span className="ml-1 text-red-500">*</span>
+      </label>
+      <select
         id={id}
-        variant="compact"
-        label="Cấp bậc"
-        list={`${id}-options`}
-        maxLength={RANK_MAX_LENGTH}
         required
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-      />
-      <datalist id={`${id}-options`}>
-        {RANK_SUGGESTIONS.map((rank) => (
-          <option key={rank} value={rank} />
+        className={inputClass()}
+      >
+        <option value="" disabled>
+          Chọn cấp bậc
+        </option>
+        {options.map((rank) => (
+          <option key={rank} value={rank}>
+            {rank}
+          </option>
         ))}
-      </datalist>
+      </select>
     </div>
   );
 }
