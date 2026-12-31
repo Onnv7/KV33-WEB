@@ -34,7 +34,14 @@ const groups: { title: string; rows: Field[][] }[] = [
         field('so_co_so', 'Số cơ sở', 'sm:col-span-2'),
         field('nam_ky', 'Năm ký', 'sm:col-span-2'),
       ],
-      [field('ke_hoach', 'Kế hoạch (cả câu)', 'sm:col-span-12', true)],
+      [
+        field(
+          'ke_hoach',
+          'Căn cứ kế hoạch (cả đoạn, Thông báo tự đổi thành "Thực hiện …")',
+          'sm:col-span-12',
+          true,
+        ),
+      ],
       [
         field('so_to_trinh', 'Số tờ trình', 'sm:col-span-4'),
         field('ngay_to_trinh', 'Ngày tờ trình', 'sm:col-span-8'),

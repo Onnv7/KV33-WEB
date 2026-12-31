@@ -31,7 +31,10 @@ test('computes month, year, ward and officer fields and leaves blanks', () => {
   assert.equal(values.so_co_so, '3');
   assert.equal(values.nam_ky, '2026');
   assert.equal(values.so_ban, '3');
-  assert.match(values.ke_hoach, /^Kế hoạch số 4650\/KH-PC07 .* năm 2027$/);
+  assert.match(
+    values.ke_hoach,
+    /^Căn cứ Kế hoạch số 4650\/KH-PC07 .* năm 2027;$/,
+  );
   for (const key of ['pho_truong_doan', 'can_bo_lap', 'can_bo_lien_he'])
     assert.equal(values[key], 'Đại úy Nguyễn Văn A');
   assert.equal(values.sdt_lien_he, '0900000000');
