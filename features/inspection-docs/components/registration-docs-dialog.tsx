@@ -5,7 +5,7 @@ import { downloadWord } from '@/features/daily-word/daily-word-download';
 import { AppError } from '@/shared/errors/app-error';
 import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
-import { inputClass } from '@/shared/ui/form-classes';
+import { choiceClass, inputClass } from '@/shared/ui/form-classes';
 import { Modal } from '@/shared/ui/modal';
 import {
   computeDefaults,
@@ -129,6 +129,7 @@ function RegistrationDocsForm({
   );
   const [values, setValues] = useState(initial.values);
   const [rows, setRows] = useState(initial.rows);
+  const [red, setRed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const toast = useToast();
@@ -143,6 +144,7 @@ function RegistrationDocsForm({
         inspectionIds: schedules.map((schedule) => schedule.id),
         values,
         rows,
+        red,
       });
       const month = values.thang_kiem_tra.replaceAll('/', '-');
       downloadWord(response, `Ho_so_dang_ky_kiem_tra_${month}.zip`);
@@ -274,8 +276,18 @@ function RegistrationDocsForm({
         </fieldset>
       </div>
       <div className="border-border flex flex-wrap items-center justify-end gap-2 border-t pt-4">
+        <label className="mr-auto flex h-10 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className={choiceClass}
+            checked={red}
+            disabled={busy}
+            onChange={(event) => setRed(event.currentTarget.checked)}
+          />
+          Tô đỏ phần được điền
+        </label>
         {error && (
-          <p role="alert" className="text-destructive mr-auto text-sm">
+          <p role="alert" className="text-destructive text-sm">
             {error}
           </p>
         )}

@@ -38,6 +38,7 @@ export type GeneratePayload = {
   inspectionIds: string[];
   values: RegistrationValues;
   rows: RegistrationRow[];
+  red: boolean;
 };
 
 export type TemplateKind = 'thong_bao' | 'danh_sach' | 'quyet_dinh';
