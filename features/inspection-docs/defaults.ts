@@ -97,6 +97,21 @@ function byDayThenName(a: RegistrationSchedule, b: RegistrationSchedule) {
   return a.facility.name.localeCompare(b.facility.name, 'vi');
 }
 
+export function formatLongDate(date: string) {
+  if (!date) return '';
+  const { day, month, year } = splitDay(date);
+  return `${Number(day)} tháng ${Number(month)} năm ${year}`;
+}
+
+export function parseLongDate(text: string) {
+  const match = /^(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+(\d{4})$/i.exec(
+    text.trim(),
+  );
+  if (!match) return '';
+  const [, day, month, year] = match;
+  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+}
+
 export function formatRowTime(date: string, time: string) {
   if (!date) return '';
   const { day, month, year } = splitDay(date);

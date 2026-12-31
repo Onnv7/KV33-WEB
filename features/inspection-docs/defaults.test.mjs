@@ -4,7 +4,9 @@ import test from 'node:test';
 import {
   FIELD_KEYS,
   computeDefaults,
+  formatLongDate,
   formatRowTime,
+  parseLongDate,
   parseRowTime,
 } from './defaults.ts';
 
@@ -155,4 +157,12 @@ test('formats a picked day with or without a time like the sample', () => {
     time: '',
   });
   assert.deepEqual(parseRowTime('sáng thứ hai'), { date: '', time: '' });
+});
+
+test('turns a picked day into the long Vietnamese date and back', () => {
+  assert.equal(formatLongDate('2026-12-04'), '4 tháng 12 năm 2026');
+  assert.equal(formatLongDate(''), '');
+  assert.equal(parseLongDate('14 tháng 12 năm 2026'), '2026-12-14');
+  assert.equal(parseLongDate('4 tháng 1 năm 2027'), '2027-01-04');
+  assert.equal(parseLongDate('hôm qua'), '');
 });

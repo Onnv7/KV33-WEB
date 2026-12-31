@@ -9,7 +9,9 @@ import { inputClass } from '@/shared/ui/form-classes';
 import { Modal } from '@/shared/ui/modal';
 import {
   computeDefaults,
+  formatLongDate,
   formatRowTime,
+  parseLongDate,
   parseRowTime,
   type FieldKey,
 } from '../defaults';
@@ -20,7 +22,13 @@ import type {
   RegistrationSchedule,
 } from '../types';
 
-type Field = { key: FieldKey; label: string; span: string; long?: boolean };
+type Field = {
+  key: FieldKey;
+  label: string;
+  span: string;
+  long?: boolean;
+  date?: boolean;
+};
 
 const field = (
   key: FieldKey,
@@ -49,7 +57,10 @@ const groups: { title: string; rows: Field[][] }[] = [
       ],
       [
         field('so_to_trinh', 'Số tờ trình', 'sm:col-span-4'),
-        field('ngay_to_trinh', 'Ngày tờ trình', 'sm:col-span-8'),
+        {
+          ...field('ngay_to_trinh', 'Ngày tờ trình', 'sm:col-span-8'),
+          date: true,
+        },
       ],
     ],
   },
@@ -95,10 +106,10 @@ const groups: { title: string; rows: Field[][] }[] = [
 ];
 
 const rowFields: [keyof RegistrationRow, string, string][] = [
-  ['name', 'Tên cơ sở', 'sm:w-[34%]'],
-  ['address', 'Địa chỉ', 'sm:w-[34%]'],
+  ['name', 'Tên cơ sở', ''],
+  ['address', 'Địa chỉ', ''],
   ['time', 'Thời gian', 'w-[300px]'],
-  ['note', 'Ghi chú', ''],
+  ['note', 'Ghi chú', 'w-[140px]'],
 ];
 
 type Props = {
@@ -160,7 +171,7 @@ function RegistrationDocsForm({
                   key={row.map((item) => item.key).join()}
                   className="grid gap-3 sm:grid-cols-12"
                 >
-                  {row.map(({ key, label, span, long }) => {
+                  {row.map(({ key, label, span, long, date }) => {
                     const change = (value: string) =>
                       setValues((current) => ({ ...current, [key]: value }));
                     return (
@@ -169,7 +180,16 @@ function RegistrationDocsForm({
                         className={`min-w-0 space-y-1 text-xs font-medium ${span}`}
                       >
                         <span>{label}</span>
-                        {long ? (
+                        {date ? (
+                          <input
+                            type="date"
+                            value={parseLongDate(values[key])}
+                            onChange={(event) =>
+                              change(formatLongDate(event.target.value))
+                            }
+                            className={inputClass()}
+                          />
+                        ) : long ? (
                           <textarea
                             value={values[key]}
                             rows={3}
@@ -198,7 +218,7 @@ function RegistrationDocsForm({
             Danh sách cơ sở ({rows.length})
           </legend>
           <div className="border-border overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[720px] text-sm">
+            <table className="w-full min-w-[960px] text-sm">
               <thead className="bg-muted text-left text-xs">
                 <tr>
                   <th className="w-12 px-2 py-2 text-center">STT</th>
@@ -319,13 +339,13 @@ function TimeCell({
 }) {
   const { date, time } = parseRowTime(value);
   return (
-    <div className="flex gap-1">
+    <div className="grid w-[290px] grid-cols-[160px_1fr] gap-1">
       <input
         type="date"
         value={date}
         aria-label={`Ngày kiểm tra dòng ${row}`}
         onChange={(event) => onChange(formatRowTime(event.target.value, time))}
-        className={`${inputClass()} min-w-0 flex-1`}
+        className={inputClass()}
       />
       <input
         type="time"
@@ -333,7 +353,7 @@ function TimeCell({
         disabled={!date}
         aria-label={`Giờ kiểm tra dòng ${row}`}
         onChange={(event) => onChange(formatRowTime(date, event.target.value))}
-        className={`${inputClass()} w-28 shrink-0`}
+        className={`${inputClass()} min-w-0`}
       />
     </div>
   );
