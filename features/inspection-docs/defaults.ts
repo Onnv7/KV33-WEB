@@ -43,7 +43,7 @@ const SAMPLE_VALUES: Partial<Record<FieldKey, string>> = {
     'Căn cứ Kế hoạch số 4650/KH-PC07 ngày 11 tháng 12 năm 2026 của Phòng Cảnh sát PCCC và CNCH về Kiểm tra về PCCC đối với cơ sở, phương tiện giao thông thuộc diện quản lý về PCCC của cơ quan Công an trên địa bàn Thành phố Hồ Chí Minh năm 2027;',
   so_to_trinh: '239',
   ngay_to_trinh: '14 tháng 12 năm 2026',
-  truong_doan: 'Trung tá Nguyễn Văn C',
+  truong_doan: 'Trung tá Phạm Duy Tùng',
   truong_doan_chuc_vu:
     'Phó Đội trưởng Đội Chữa cháy và cứu nạn, cứu hộ Khu vực 33',
   pho_truong_doan_chuc_vu:
