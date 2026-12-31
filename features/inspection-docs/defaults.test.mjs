@@ -31,7 +31,7 @@ test('computes month, year, ward and officer fields and leaves blanks', () => {
     today,
     {},
   );
-  assert.equal(values.phuong, 'Dĩ An');
+  assert.equal(values.phuong, 'Dĩ An và Đông Hòa');
   assert.equal(values.thang_kiem_tra, '01/2027');
   assert.equal(values.so_co_so, '3');
   assert.equal(values.nam_ky, '2026');
@@ -63,17 +63,19 @@ test('uses the bare name and empty phone when rank and phone are missing', () =>
   assert.equal(values.sdt_lien_he, '');
 });
 
-test('breaks ward ties by first row in order and drops the ward prefix', () => {
+test('lists every ward, most facilities first, without the ward prefix', () => {
   const { values } = computeDefaults(
     [
       row('B', '2027-01-06', 'Dĩ An'),
       row('A', '2027-01-05', 'Phường Đông Hòa'),
+      row('C', '2027-01-07', 'Đông Hòa'),
+      row('D', '2027-01-08', 'An Bình'),
     ],
     me,
     today,
     {},
   );
-  assert.equal(values.phuong, 'Đông Hòa');
+  assert.equal(values.phuong, 'Đông Hòa, Dĩ An và An Bình');
 });
 
 test('keeps remembered values but never the document numbers and dates', () => {

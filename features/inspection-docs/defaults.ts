@@ -76,16 +76,18 @@ function wardName(ward: string | null | undefined) {
   return (ward ?? '').trim().replace(/^phường\s+/i, '');
 }
 
-function mostFrequentWard(schedules: RegistrationSchedule[]) {
+function wardList(schedules: RegistrationSchedule[]) {
   const counts = new Map<string, number>();
   for (const { facility } of schedules) {
     const ward = wardName(facility.ward);
     if (ward) counts.set(ward, (counts.get(ward) ?? 0) + 1);
   }
-  let best = '';
-  for (const [ward, count] of counts)
-    if (count > (counts.get(best) ?? 0)) best = ward;
-  return best;
+  const wards = [...counts.keys()].sort(
+    (a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0),
+  );
+  return wards.length > 1
+    ? `${wards.slice(0, -1).join(', ')} và ${wards.at(-1)}`
+    : (wards[0] ?? '');
 }
 
 function byDayThenName(a: RegistrationSchedule, b: RegistrationSchedule) {
@@ -160,7 +162,7 @@ export function computeDefaults(
         : '',
       so_co_so: String(sorted.length),
       so_ban: String(sorted.length),
-      phuong: mostFrequentWard(sorted),
+      phuong: wardList(sorted),
       nam_ky: signed.year,
       pho_truong_doan: values.pho_truong_doan || officerLabel,
       can_bo_lap: values.can_bo_lap || officerLabel,
