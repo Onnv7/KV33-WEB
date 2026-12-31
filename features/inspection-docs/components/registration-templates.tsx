@@ -1,8 +1,10 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Download, RotateCcw, Upload } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Download, FilePenLine, RotateCcw, Upload } from 'lucide-react';
 import { downloadWord } from '@/features/daily-word/daily-word-download';
+import { RouteConstant } from '@/shared/constants/route.constant';
 import { AppError } from '@/shared/errors/app-error';
 import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
@@ -11,13 +13,8 @@ import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { DataTable } from '@/shared/ui/data-table';
 import { RowAction } from '@/shared/ui/row-action';
 import { inspectionDocsApi } from '../inspection-docs.api';
+import { templateKindLabels } from '../template-kinds';
 import type { RegistrationTemplate, TemplateKind } from '../types';
-
-const kindLabels: Record<TemplateKind, string> = {
-  thong_bao: 'Thông báo',
-  danh_sach: 'Danh sách',
-  quyet_dinh: 'Quyết định',
-};
 
 const uploadTime = new Intl.DateTimeFormat('vi-VN', {
   dateStyle: 'short',
@@ -30,6 +27,7 @@ export default function RegistrationTemplates() {
     inspectionDocsApi.getTemplates,
   );
   const toast = useToast();
+  const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploadKind, setUploadKind] = useState<TemplateKind>('thong_bao');
   const [resetting, setResetting] = useState<RegistrationTemplate | null>(null);
@@ -101,7 +99,7 @@ export default function RegistrationTemplates() {
             header: 'Mẫu',
             width: '140px',
             cell: (row) => (
-              <p className="font-medium">{kindLabels[row.kind]}</p>
+              <p className="font-medium">{templateKindLabels[row.kind]}</p>
             ),
           },
           {
@@ -128,6 +126,15 @@ export default function RegistrationTemplates() {
             hideable: false,
             cell: (row) => (
               <div className="flex gap-1">
+                <RowAction
+                  icon={FilePenLine}
+                  label="Xem / sửa chữ"
+                  onClick={() =>
+                    router.push(
+                      `${RouteConstant.dashboard.settings.inspectionDocs}/${row.kind}`,
+                    )
+                  }
+                />
                 <RowAction
                   icon={Download}
                   label="Tải về"
@@ -179,8 +186,8 @@ export default function RegistrationTemplates() {
           }, 'Đã khôi phục mẫu mặc định.').then(() => setResetting(null));
         }}
       >
-        Mẫu <strong>{resetting && kindLabels[resetting.kind]}</strong> đang dùng
-        sẽ được thay bằng mẫu mặc định.
+        Mẫu <strong>{resetting && templateKindLabels[resetting.kind]}</strong>{' '}
+        đang dùng sẽ được thay bằng mẫu mặc định.
       </ConfirmModal>
     </div>
   );

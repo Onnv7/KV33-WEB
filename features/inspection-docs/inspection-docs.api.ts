@@ -1,3 +1,4 @@
+import type { TextEdit } from '@/features/daily-word/types/daily-word.types';
 import { ApiPath } from '@/shared/api/api-path.constant';
 import { axiosAuth } from '@/shared/api/axios-auth';
 import { blobRequest } from '@/shared/api/blob-request';
@@ -6,6 +7,7 @@ import type {
   GeneratePayload,
   RegistrationDefaults,
   RegistrationTemplate,
+  RegistrationTemplateOutline,
   TemplateKind,
 } from './types';
 
@@ -48,5 +50,23 @@ export const inspectionDocsApi = {
   },
   downloadTemplate(kind: TemplateKind) {
     return axiosAuth.get<Blob>(`${templatePath(kind)}/file`, blobRequest);
+  },
+  async getOutline(kind: TemplateKind) {
+    const { data } = await axiosAuth.get<
+      RegistrationTemplateOutline | ApiResponse<RegistrationTemplateOutline>
+    >(`${templatePath(kind)}/outline`);
+    return unwrap(data);
+  },
+  async editText(kind: TemplateKind, edits: TextEdit[]) {
+    const { data } = await axiosAuth.put<
+      RegistrationTemplateOutline | ApiResponse<RegistrationTemplateOutline>
+    >(`${templatePath(kind)}/text`, { edits }, { timeout: 60000 });
+    return unwrap(data);
+  },
+  async restoreTemplate(kind: TemplateKind) {
+    const { data } = await axiosAuth.post<
+      RegistrationTemplateOutline | ApiResponse<RegistrationTemplateOutline>
+    >(`${templatePath(kind)}/restore`);
+    return unwrap(data);
   },
 };

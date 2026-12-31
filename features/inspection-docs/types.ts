@@ -1,3 +1,4 @@
+import type { TextPath } from '@/features/daily-word/types/daily-word.types';
 import type { FieldKey } from './defaults';
 
 export type RegistrationValues = Record<FieldKey, string>;
@@ -47,3 +48,22 @@ export type RegistrationTemplate = {
   uploadedAt: string | null;
   isDefault: boolean;
 };
+
+export type RegistrationTemplateOutline = RegistrationTemplate & {
+  hasPrevious: boolean;
+  previousUploadedAt: string | null;
+  blocks: TemplateBlock[];
+};
+
+export type TemplateBlock =
+  | {
+      kind: 'paragraph';
+      path: Extract<TextPath, { kind: 'paragraph' }>;
+      text: string;
+      locked: string | null;
+    }
+  | {
+      kind: 'table';
+      body: number;
+      rows: { row: number; texts: string[]; locked: (string | null)[] }[];
+    };
