@@ -46,7 +46,7 @@ test('computes month, year, ward and officer fields and leaves blanks', () => {
     assert.equal(values[key], 'Đại úy Nguyễn Văn A');
   assert.equal(values.sdt_lien_he, '0900000000');
   assert.equal(values.nguoi_soan, 'A');
-  assert.equal(values.nguoi_ky, 'Thượng tá Nguyễn Văn A');
+  assert.equal(values.nguoi_ky, 'Thượng tá Trần Xuân Phương');
   assert.equal(values.truong_doan, 'Trung tá Nguyễn Văn C');
   assert.equal(values.thanh_vien, 'Trung úy Nguyễn Văn D');
   assert.equal(values.so_to_trinh, '239');
