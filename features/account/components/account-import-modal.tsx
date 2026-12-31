@@ -41,6 +41,12 @@ const previewColumns: ColumnDef<PreviewRow>[] = [
       `${row.values.lastName} ${row.values.firstName}`.trim() || '—',
   },
   {
+    id: 'rank',
+    header: 'Cấp bậc',
+    width: '120px',
+    cell: (row) => row.values.rank || '—',
+  },
+  {
     id: 'role',
     header: 'Vai trò',
     width: '150px',
@@ -73,6 +79,7 @@ const fieldErrors = [
   ['email', 'Email không hợp lệ'],
   ['phoneNumber', 'Số điện thoại không hợp lệ'],
   ['birthDate', 'Ngày sinh không hợp lệ'],
+  ['rank', 'Cấp bậc không hợp lệ'],
   ['role', 'Vai trò không hợp lệ hoặc còn thiếu'],
 ];
 

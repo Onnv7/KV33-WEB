@@ -48,6 +48,12 @@ export function getAccountColumns({
         ),
     },
     {
+      id: 'rank',
+      header: 'Cấp bậc',
+      width: '120px',
+      cell: (row) => row.rank || '—',
+    },
+    {
       id: 'email',
       header: 'Email',
       width: '180px',

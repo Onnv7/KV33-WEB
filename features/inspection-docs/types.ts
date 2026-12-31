@@ -19,7 +19,21 @@ export type RegistrationSchedule = {
   };
 };
 
+export type RegistrationOfficer = {
+  id: string;
+  rank: string | null;
+  name: string;
+  givenName: string;
+  phone: string | null;
+};
+
+export type RegistrationDefaults = {
+  values: Record<string, string>;
+  officer: RegistrationOfficer;
+};
+
 export type GeneratePayload = {
+  officerId: string;
   inspectionIds: string[];
   values: RegistrationValues;
   rows: RegistrationRow[];

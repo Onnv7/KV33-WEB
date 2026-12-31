@@ -9,7 +9,11 @@ import { inputClass } from '@/shared/ui/form-classes';
 import { Modal } from '@/shared/ui/modal';
 import { computeDefaults, resolveValues, type FieldKey } from '../defaults';
 import { inspectionDocsApi } from '../inspection-docs.api';
-import type { RegistrationRow, RegistrationSchedule } from '../types';
+import type {
+  RegistrationDefaults,
+  RegistrationRow,
+  RegistrationSchedule,
+} from '../types';
 
 const groups: { title: string; fields: [FieldKey, string][] }[] = [
   {
@@ -63,20 +67,24 @@ const rowFields: [keyof RegistrationRow, string, string][] = [
   ['note', 'Ghi chú', ''],
 ];
 
+const placeholders: Partial<Record<FieldKey, string>> = {
+  ngay_ke_hoach: '11 tháng 12 năm 2026',
+};
+
 type Props = {
   schedules: RegistrationSchedule[];
-  officerName: string;
+  officerId: string;
   onClose: () => void;
 };
 
 function RegistrationDocsForm({
   schedules,
-  officerName,
-  remembered,
+  officerId,
+  defaults,
   onClose,
-}: Props & { remembered: Record<string, string> }) {
+}: Props & { defaults: RegistrationDefaults }) {
   const [initial] = useState(() =>
-    computeDefaults(schedules, { name: officerName }, new Date(), remembered),
+    computeDefaults(schedules, defaults.officer, new Date(), defaults.values),
   );
   const [values, setValues] = useState(initial.values);
   const [rows, setRows] = useState(initial.rows);
@@ -90,6 +98,7 @@ function RegistrationDocsForm({
     setError('');
     try {
       const response = await inspectionDocsApi.generate({
+        officerId,
         inspectionIds: schedules.map((schedule) => schedule.id),
         values: resolveValues(values),
         rows,
@@ -121,6 +130,7 @@ function RegistrationDocsForm({
                   <span>{label}</span>
                   <input
                     value={values[key]}
+                    placeholder={placeholders[key]}
                     maxLength={500}
                     onChange={(event) => {
                       const { value } = event.target;
@@ -207,8 +217,8 @@ function RegistrationDocsForm({
 
 export function RegistrationDocsDialog(props: Props) {
   const defaults = useResource(
-    'inspection-docs-defaults',
-    inspectionDocsApi.getDefaults,
+    `inspection-docs-defaults::${props.officerId}`,
+    () => inspectionDocsApi.getDefaults(props.officerId),
   );
 
   return (
@@ -219,7 +229,7 @@ export function RegistrationDocsDialog(props: Props) {
       maxWidth="max-w-5xl"
     >
       {defaults.data ? (
-        <RegistrationDocsForm {...props} remembered={defaults.data} />
+        <RegistrationDocsForm {...props} defaults={defaults.data} />
       ) : defaults.error ? (
         <p role="alert" className="text-destructive text-sm">
           Không tải được thông tin đã nhớ.{' '}

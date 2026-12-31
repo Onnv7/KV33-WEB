@@ -18,6 +18,7 @@ const columns = [
   { key: 'email', header: 'Email', width: 30 },
   { key: 'phoneNumber', header: 'Số điện thoại', width: 18 },
   { key: 'birthDate', header: 'Ngày sinh', width: 16 },
+  { key: 'rank', header: 'Cấp bậc', width: 16 },
   { key: 'role', header: 'Vai trò', width: 22 },
 ] as const;
 
@@ -57,6 +58,7 @@ export async function downloadAccountWorkbook(accounts: Account[]) {
       account.email ?? '',
       account.phoneNumber ?? '',
       formatBirthDate(account.birthDate),
+      account.rank ?? '',
       account.role ? roleLabels[account.role] : '',
     ]);
   styleExportSheet(sheet);
@@ -81,8 +83,9 @@ export async function downloadAccountTemplate() {
   guide.getCell('C1').value = 'Ghi chú';
   guide.getColumn(3).width = 100;
   guide.getCell('C2').value = 'Mật khẩu mặc định của tài khoản mới là mật khẩu mặc định của hệ thống; người dùng phải đổi khi đăng nhập lần đầu.';
+  const roleColumn = columns.findIndex(({ key }) => key === 'role') + 1;
   for (let row = 2; row <= 501; row++) {
-    sheet.getCell(`G${row}`).dataValidation = {
+    sheet.getCell(row, roleColumn).dataValidation = {
       type: 'list',
       allowBlank: true,
       formulae: ['AccountRoles'],
@@ -194,6 +197,7 @@ export async function parseAccountFile(file: File) {
         values.birthDate = formatBirthDate(iso);
       } else errors.push('Ngày sinh không hợp lệ (dd/mm/yyyy)');
     }
+    if (values.rank) data.rank = values.rank;
     if (values.role) {
       const role = findByLabel<Role>(roleLabels, values.role) ?? Object.values(Role).find((value) => normalize(value) === normalize(values.role));
       if (role) data.role = role;

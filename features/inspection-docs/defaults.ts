@@ -1,4 +1,5 @@
 import type {
+  RegistrationOfficer,
   RegistrationRow,
   RegistrationSchedule,
   RegistrationValues,
@@ -39,13 +40,16 @@ export type FieldKey = (typeof FIELD_KEYS)[number];
 const NOT_REMEMBERED: readonly FieldKey[] = [
   'thang_kiem_tra',
   'so_co_so',
-  'can_bo_lap',
+  'so_van_ban',
+  'so_thong_bao',
   'ngay_ky',
   'thang_ky',
   'nam_ky',
   'ngay_thong_bao',
   'phuong',
 ];
+
+const TIME_SLOTS = ['08h00', '10h00', '13h30', '15h30'];
 
 function vietnamDate(date: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -87,20 +91,28 @@ function byDayThenName(a: RegistrationSchedule, b: RegistrationSchedule) {
   return a.facility.name.localeCompare(b.facility.name, 'vi');
 }
 
-function toTableRow({
-  facility,
-  inspectionDay,
-}: RegistrationSchedule): RegistrationRow {
-  const day = inspectionDay ? splitDay(inspectionDay) : null;
-  return {
-    name: facility.name,
-    address: [facility.streetName, facility.ward]
-      .map((part) => part?.trim())
-      .filter(Boolean)
-      .join(', '),
-    time: day ? `${day.day}/${day.month}/${day.year}` : '',
-    note: '',
-  };
+function toTableRows(schedules: RegistrationSchedule[]): RegistrationRow[] {
+  const perDay = new Map<string, number>();
+  return schedules.map(({ facility, inspectionDay }) => {
+    const date = inspectionDay?.slice(0, 10);
+    let time = '';
+    if (date) {
+      const position = perDay.get(date) ?? 0;
+      perDay.set(date, position + 1);
+      const { day, month, year } = splitDay(date);
+      const slot = TIME_SLOTS[Math.min(position, TIME_SLOTS.length - 1)];
+      time = `${slot} - ${day}/${month}/${year}`;
+    }
+    const ward = wardName(facility.ward);
+    return {
+      name: facility.name,
+      address: [ward && `phường ${ward}`, 'thành phố Hồ Chí Minh']
+        .filter(Boolean)
+        .join(', '),
+      time,
+      note: '',
+    };
+  });
 }
 
 export function resolveValues<T extends Partial<RegistrationValues>>(
@@ -111,7 +123,7 @@ export function resolveValues<T extends Partial<RegistrationValues>>(
 
 export function computeDefaults(
   schedules: RegistrationSchedule[],
-  me: { name: string },
+  officer: RegistrationOfficer,
   today: Date,
   remembered: Record<string, string>,
 ): { values: RegistrationValues; rows: RegistrationRow[] } {
@@ -119,6 +131,7 @@ export function computeDefaults(
   const earliest = sorted[0]?.inspectionDay;
   const inspectionMonth = earliest ? splitDay(earliest) : null;
   const signed = vietnamDate(today);
+  const officerLabel = [officer.rank, officer.name].filter(Boolean).join(' ');
   const values = Object.fromEntries(
     FIELD_KEYS.map((key) => [
       key,
@@ -127,19 +140,22 @@ export function computeDefaults(
   ) as RegistrationValues;
 
   return {
-    values: resolveValues({
+    values: {
       ...values,
       thang_kiem_tra: inspectionMonth
         ? `${inspectionMonth.month}/${inspectionMonth.year}`
         : '',
       so_co_so: String(sorted.length),
-      can_bo_lap: me.name,
       phuong: mostFrequentWard(sorted),
-      ngay_ky: signed.day,
-      thang_ky: signed.month,
       nam_ky: signed.year,
-      ngay_thong_bao: `${signed.day}/${signed.month}/${signed.year}`,
-    }),
-    rows: sorted.map(toTableRow),
+      nam_ke_hoach_ap_dung:
+        values.nam_ke_hoach_ap_dung || (inspectionMonth?.year ?? ''),
+      pho_truong_doan: values.pho_truong_doan || officerLabel,
+      can_bo_lap: values.can_bo_lap || officerLabel,
+      can_bo_lien_he: values.can_bo_lien_he || officerLabel,
+      sdt_lien_he: values.sdt_lien_he || (officer.phone ?? ''),
+      nguoi_soan: values.nguoi_soan || officer.givenName,
+    },
+    rows: toTableRows(sorted),
   };
 }

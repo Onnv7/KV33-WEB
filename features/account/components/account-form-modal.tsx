@@ -8,6 +8,7 @@ import { FieldTitleForm } from '@/shared/ui/field-title-form';
 import { Role, roleLabels } from '@/shared/constants/enum.constant';
 import { validateContact } from '@/features/profile/validation';
 import type { Account, AccountInput } from '../account.api';
+import { RankInput } from '@/features/profile/components/rank-input';
 
 export function AccountFormModal({
   account,
@@ -30,6 +31,7 @@ export function AccountFormModal({
   const [birthDate, setBirthDate] = useState(
     account?.birthDate?.slice(0, 10) ?? '',
   );
+  const [rank, setRank] = useState(account?.rank ?? '');
   const [role, setRole] = useState<Role | null>(account?.role ?? null);
   const [error, setError] = useState('');
   const guard = useDirtyClose(
@@ -39,6 +41,7 @@ export function AccountFormModal({
       email !== (account?.email ?? '') ||
       phoneNumber !== (account?.phoneNumber ?? '') ||
       birthDate !== (account?.birthDate?.slice(0, 10) ?? '') ||
+      rank !== (account?.rank ?? '') ||
       role !== (account?.role ?? null),
     onClose,
   );
@@ -81,6 +84,7 @@ export function AccountFormModal({
       email: email.trim() || null,
       phoneNumber: phoneNumber.trim() || null,
       birthDate: birthDate || null,
+      rank: rank.trim() || null,
       role,
     });
   };
@@ -127,6 +131,12 @@ export function AccountFormModal({
               disabled={busy}
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
+            />
+            <RankInput
+              id="account-rank"
+              value={rank}
+              disabled={busy}
+              onChange={setRank}
             />
             <TextInput
               id="account-email"

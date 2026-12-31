@@ -7,6 +7,7 @@ type Entry = { schedule: InspectionSchedule; selected: boolean };
 type State = {
   scope: string;
   source?: InspectionSchedule[];
+  picked?: boolean;
   entries: Map<string, Entry>;
 };
 
@@ -24,9 +25,15 @@ export function useScheduleSelection(
         schedule,
         selected:
           entries.get(schedule.id)?.selected ??
-          Boolean(schedule.inspectionDay?.startsWith(currentMonth)),
+          (!(state.scope === scope && state.picked) &&
+            Boolean(schedule.inspectionDay?.startsWith(currentMonth))),
       });
-    setState({ scope, source: schedules, entries });
+    setState({
+      scope,
+      source: schedules,
+      picked: state.scope === scope && state.picked,
+      entries,
+    });
   }
 
   const selected = [...state.entries.values()].filter(
@@ -35,12 +42,17 @@ export function useScheduleSelection(
 
   return {
     currentMonth,
-    selectAll(schedules: InspectionSchedule[]) {
+    selectOnly(schedules: InspectionSchedule[]) {
       setState((current) => {
-        const entries = new Map(current.entries);
+        const entries = new Map(
+          [...current.entries].map(([id, entry]) => [
+            id,
+            { ...entry, selected: false },
+          ]),
+        );
         for (const schedule of schedules)
           entries.set(schedule.id, { schedule, selected: true });
-        return { ...current, entries };
+        return { ...current, picked: true, entries };
       });
     },
     selectedIds: selected.map((entry) => entry.schedule.id),

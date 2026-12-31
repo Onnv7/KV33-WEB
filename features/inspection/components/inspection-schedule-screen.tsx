@@ -7,7 +7,6 @@ import { ScheduleExport } from './schedule-export-button';
 import { CalendarPlus, CheckSquare, FileText } from 'lucide-react';
 import { loadSchedules } from '../schedule-pages';
 import { useState } from 'react';
-import { useAuth } from '@/features/auth/context/use-auth';
 import { RegistrationDocsDialog } from '@/features/inspection-docs/components/registration-docs-dialog';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { DataTable } from '@/shared/ui/data-table';
@@ -81,7 +80,6 @@ export default function InspectionSchedulePage() {
   const layout = useTableLayout('schedule');
   const groups = useColumnGroups('schedule');
   const facilityLayout = useTableLayout('facility');
-  const { user } = useAuth();
   const selection = useScheduleSelection(
     selectionScope,
     listResource.data?.facilityList,
@@ -89,23 +87,38 @@ export default function InspectionSchedulePage() {
   const [docsOpen, setDocsOpen] = useState(false);
   const [selectingMonth, setSelectingMonth] = useState(false);
 
+  const [pickedMonth, setPickedMonth] = useState(selection.currentMonth);
+  const docsOfficerId = isAdmin ? activeOfficer : accountId;
+  const docsSchedules = selection.selectedSchedules.filter(
+    (schedule) => schedule.accountId === docsOfficerId,
+  );
+  const officerHint =
+    isAdmin && !activeOfficer
+      ? 'Chọn một cán bộ ở bộ lọc để tạo hồ sơ'
+      : undefined;
+
   async function selectWholeMonth() {
-    const [year, month] = selection.currentMonth.split('-').map(Number);
+    const [year, month] = pickedMonth.split('-').map(Number);
     const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
     setSelectingMonth(true);
     try {
       const rows = await loadSchedules({
         ...filters,
-        from: `${selection.currentMonth}-01`,
-        to: `${selection.currentMonth}-${String(last).padStart(2, '0')}`,
+        accountId: isManager ? docsOfficerId : filters.accountId,
+        from: `${pickedMonth}-01`,
+        to: `${pickedMonth}-${String(last).padStart(2, '0')}`,
       });
-      const inMonth = rows.filter((row) =>
-        row.inspectionDay?.startsWith(selection.currentMonth),
+      const inMonth = rows.filter(
+        (row) =>
+          row.accountId === docsOfficerId &&
+          row.inspectionDay?.startsWith(pickedMonth),
       );
-      selection.selectAll(inMonth);
+      selection.selectOnly(inMonth);
       toast.success({
-        title: 'Đã chọn ' + inMonth.length + ' lịch trong tháng',
-        message: 'Bấm "Tạo hồ sơ đăng ký" để tạo file.',
+        title: `Đã chọn ${inMonth.length} lịch trong tháng ${month}/${year}`,
+        message: inMonth.length
+          ? 'Bấm "Tạo hồ sơ đăng ký" để tạo file.'
+          : 'Không có lịch nào trong tháng đã chọn.',
       });
     } catch (error) {
       toast.error({
@@ -206,23 +219,41 @@ export default function InspectionSchedulePage() {
               }}
             />
           )}
+          <div className="col-span-2 flex min-w-0 items-center gap-2">
+            <input
+              type="month"
+              aria-label="Tháng cần chọn"
+              value={pickedMonth}
+              disabled={selectingMonth}
+              onChange={(event) => setPickedMonth(event.target.value)}
+              className="border-border bg-background text-foreground focus:border-primary h-9 min-w-0 flex-1 rounded-lg border px-2 text-sm outline-none disabled:opacity-50 sm:w-40 sm:flex-none"
+            />
+            <button
+              type="button"
+              disabled={
+                selectingMonth ||
+                isAuthLoading ||
+                !accountId ||
+                !docsOfficerId ||
+                !pickedMonth
+              }
+              title={officerHint}
+              onClick={selectWholeMonth}
+              className="border-border bg-background hover:bg-muted inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <CheckSquare size={16} aria-hidden />
+              {selectingMonth ? 'Đang chọn…' : 'Chọn hết tháng'}
+            </button>
+          </div>
           <button
             type="button"
-            disabled={selectingMonth || isAuthLoading || !accountId}
-            onClick={selectWholeMonth}
-            className="border-border bg-background hover:bg-muted inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:justify-start"
-          >
-            <CheckSquare size={16} aria-hidden />
-            {selectingMonth ? 'Đang chọn…' : 'Chọn hết tháng này'}
-          </button>
-          <button
-            type="button"
-            disabled={selection.selectedIds.length === 0}
+            disabled={docsSchedules.length === 0}
+            title={officerHint}
             onClick={() => setDocsOpen(true)}
             className="border-border bg-background hover:bg-muted col-span-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:justify-start"
           >
             <FileText size={16} aria-hidden />
-            Tạo hồ sơ đăng ký ({selection.selectedIds.length})
+            Tạo hồ sơ đăng ký ({docsSchedules.length})
           </button>
           {canAct && (
             <button
@@ -242,6 +273,10 @@ export default function InspectionSchedulePage() {
           )}
         </div>
       </header>
+
+      {officerHint && (
+        <p className="text-muted-foreground shrink-0 text-sm">{officerHint}.</p>
+      )}
 
       {canAct && batchResource.error && (
         <p
@@ -393,12 +428,10 @@ export default function InspectionSchedulePage() {
         />
       )}
 
-      {docsOpen && (
+      {docsOpen && docsOfficerId && (
         <RegistrationDocsDialog
-          schedules={selection.selectedSchedules}
-          officerName={[user?.lastName, user?.firstName]
-            .filter(Boolean)
-            .join(' ')}
+          schedules={docsSchedules}
+          officerId={docsOfficerId}
           onClose={() => setDocsOpen(false)}
         />
       )}

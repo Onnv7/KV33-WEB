@@ -4,6 +4,7 @@ import { useDirtyClose } from '@/shared/hooks/use-dirty-close';
 import { authApi } from '@/features/auth/auth.api';
 import { ProfileZaloLink } from '@/features/notify/components/profile-zalo-link';
 import { profileApi } from '../profile.api';
+import { RankInput } from './rank-input';
 import type { GetProfileResponse } from '../types/profile-response.types';
 import { validateContact, validatePassword } from '../validation';
 import { roleLabels, roleTones } from '@/shared/constants/enum.constant';
@@ -53,6 +54,7 @@ function ProfileContent({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  const [rank, setRank] = useState('');
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -70,6 +72,7 @@ function ProfileContent({
         setEmail(data.email ?? '');
         setPhone(data.phoneNumber ?? '');
         setBirthDate(data.birthDate?.slice(0, 10) ?? '');
+        setRank(data.rank ?? '');
         setFailed(false);
       })
       .catch(() => {
@@ -84,6 +87,7 @@ function ProfileContent({
     (email !== (profile.email ?? '') ||
       phone !== (profile.phoneNumber ?? '') ||
       birthDate !== (profile.birthDate?.slice(0, 10) ?? '') ||
+      rank !== (profile.rank ?? '') ||
       oldPassword !== '' ||
       newPassword !== '' ||
       confirmation !== ''),
@@ -101,6 +105,7 @@ function ProfileContent({
       setContactError(error);
       return;
     }
+    const trimmedRank = rank.trim();
     setContactError('');
     setSaving(true);
     try {
@@ -108,6 +113,7 @@ function ProfileContent({
         email: trimmedEmail || null,
         phoneNumber: trimmedPhone || null,
         birthDate: birthDate || null,
+        rank: trimmedRank || null,
       });
       setProfile((current) =>
         current
@@ -116,11 +122,13 @@ function ProfileContent({
               email: trimmedEmail || null,
               phoneNumber: trimmedPhone || null,
               birthDate: birthDate || null,
+              rank: trimmedRank || null,
             }
           : current,
       );
       setEmail(trimmedEmail);
       setPhone(trimmedPhone);
+      setRank(trimmedRank);
       toast.success({
         title: 'Thông tin cá nhân',
         message: 'Đã cập nhật thông tin cá nhân.',
@@ -197,6 +205,12 @@ function ProfileContent({
                   '—'
                 )}
               </div>
+              <RankInput
+                id="profile-rank"
+                value={rank}
+                disabled={saving}
+                onChange={setRank}
+              />
               <TextInput
                 id="profile-email"
                 variant="compact"

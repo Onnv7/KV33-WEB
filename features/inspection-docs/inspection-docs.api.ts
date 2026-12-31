@@ -4,6 +4,7 @@ import { blobRequest } from '@/shared/api/blob-request';
 import type { ApiResponse } from '@/shared/types/api-response.types';
 import type {
   GeneratePayload,
+  RegistrationDefaults,
   RegistrationTemplate,
   TemplateKind,
 } from './types';
@@ -16,12 +17,11 @@ function unwrap<T extends object>(body: T | ApiResponse<T>): T {
 }
 
 export const inspectionDocsApi = {
-  async getDefaults() {
-    type Defaults = { values: Record<string, string> };
-    const { data } = await axiosAuth.get<Defaults | ApiResponse<Defaults>>(
-      `${endpoint}/defaults`,
-    );
-    return unwrap(data).values;
+  async getDefaults(officerId: string) {
+    const { data } = await axiosAuth.get<
+      RegistrationDefaults | ApiResponse<RegistrationDefaults>
+    >(`${endpoint}/defaults`, { params: { officerId } });
+    return unwrap(data);
   },
   generate(payload: GeneratePayload) {
     return axiosAuth.post<Blob>(`${endpoint}/generate`, payload, {

@@ -9,11 +9,12 @@ export interface GetProfileResponse {
   lastName: string;
   email: string | null;
   phoneNumber: string | null;
+  rank: string | null;
   birthDate: string | null;
   status: 'ACTIVE' | 'INACTIVE';
 }
 
 export type ProfileUpdate = Pick<
   GetProfileResponse,
-  'email' | 'phoneNumber' | 'birthDate'
+  'email' | 'phoneNumber' | 'birthDate' | 'rank'
 >;

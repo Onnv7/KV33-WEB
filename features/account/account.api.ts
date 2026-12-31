@@ -9,7 +9,13 @@ export type Account = GetProfileResponse & { createdAt: string };
 export type AccountListItem = Omit<Account, 'birthDate'>;
 export type AccountInput = Pick<
   Account,
-  'firstName' | 'lastName' | 'email' | 'phoneNumber' | 'birthDate' | 'role'
+  | 'firstName'
+  | 'lastName'
+  | 'email'
+  | 'phoneNumber'
+  | 'birthDate'
+  | 'role'
+  | 'rank'
 >;
 export type AccountPage = {
   totalItems: number;
@@ -23,6 +29,7 @@ export type ImportAccountRow = {
   firstName?: string;
   email?: string;
   phoneNumber?: string;
+  rank?: string;
   birthDate?: string;
   role?: Role;
 };
