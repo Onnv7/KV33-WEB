@@ -51,8 +51,8 @@ const SAMPLE_VALUES: Partial<Record<FieldKey, string>> = {
   thanh_vien: 'Trung úy Nguyễn Văn D',
   thanh_vien_chuc_vu:
     'Cán bộ Tổ Chữa cháy và cứu nạn, cứu hộ Đội Chữa cháy và cứu nạn, cứu hộ Khu vực 33',
-  nguoi_ky: 'Thượng tá Nguyễn Văn A',
-  pho_truong_phong_nhan: 'Nguyễn Văn A',
+  nguoi_ky: 'Thượng tá Trần Xuân Phương',
+  pho_truong_phong_nhan: 'Lê Tấn Châu',
 };
 
 function vietnamDate(date: Date) {
