@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { FIELD_KEYS, computeDefaults, resolveValues } from './defaults.ts';
+import { FIELD_KEYS, computeDefaults } from './defaults.ts';
 
 const row = (name, day, ward, streetName = null) => ({
   inspectionDay: day,
@@ -35,14 +35,7 @@ test('computes month, year, ward and officer fields and leaves blanks', () => {
     assert.equal(values[key], 'Đại úy Nguyễn Văn A');
   assert.equal(values.sdt_lien_he, '0900000000');
   assert.equal(values.nguoi_soan, 'A');
-  for (const key of [
-    'so_van_ban',
-    'so_thong_bao',
-    'ngay_thong_bao',
-    'ngay_ky',
-    'thang_ky',
-  ])
-    assert.equal(values[key], '');
+  for (const key of []) assert.equal(values[key], '');
   assert.equal(values.nguoi_ky, 'Thượng tá Nguyễn Văn A');
   assert.equal(values.truong_doan, 'Trung tá Nguyễn Văn C');
   assert.equal(values.thanh_vien, 'Trung úy Nguyễn Văn D');
@@ -78,11 +71,6 @@ test('breaks ward ties by first row in order and drops the ward prefix', () => {
 
 test('keeps remembered values but never the document numbers and dates', () => {
   const remembered = {
-    so_van_ban: '12',
-    so_thong_bao: '9',
-    ngay_thong_bao: '01/01/2026',
-    ngay_ky: '01',
-    thang_ky: '01',
     nam_ky: '2000',
     phuong: 'Cũ',
     so_to_trinh: '239',
@@ -101,14 +89,7 @@ test('keeps remembered values but never the document numbers and dates', () => {
     today,
     remembered,
   );
-  for (const key of [
-    'so_van_ban',
-    'so_thong_bao',
-    'ngay_thong_bao',
-    'ngay_ky',
-    'thang_ky',
-  ])
-    assert.equal(values[key], '');
+  for (const key of []) assert.equal(values[key], '');
   assert.equal(values.nam_ky, '2026');
   assert.equal(values.phuong, 'Dĩ An');
   for (const key of [
@@ -163,16 +144,5 @@ test('repeats the last slot after the fourth facility of a day', () => {
   assert.deepEqual(
     rows.map(({ time }) => time.split(' - ')[0]),
     ['08h00', '10h00', '13h30', '15h30', '15h30', '15h30'],
-  );
-});
-
-test('falls back to the document number on submit', () => {
-  assert.equal(
-    resolveValues({ so_van_ban: '7', so_thong_bao: '' }).so_thong_bao,
-    '7',
-  );
-  assert.equal(
-    resolveValues({ so_van_ban: '7', so_thong_bao: '8' }).so_thong_bao,
-    '8',
   );
 });

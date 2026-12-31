@@ -7,14 +7,9 @@ import type {
 
 export const FIELD_KEYS = [
   'thang_kiem_tra',
-  'so_thong_bao',
-  'ngay_thong_bao',
   'so_co_so',
   'can_bo_lap',
   'nguoi_ky',
-  'so_van_ban',
-  'ngay_ky',
-  'thang_ky',
   'nam_ky',
   'so_ke_hoach',
   'ngay_ke_hoach',
@@ -40,12 +35,7 @@ export type FieldKey = (typeof FIELD_KEYS)[number];
 const NOT_REMEMBERED: readonly FieldKey[] = [
   'thang_kiem_tra',
   'so_co_so',
-  'so_van_ban',
-  'so_thong_bao',
-  'ngay_ky',
-  'thang_ky',
   'nam_ky',
-  'ngay_thong_bao',
   'phuong',
 ];
 
@@ -131,12 +121,6 @@ function toTableRows(schedules: RegistrationSchedule[]): RegistrationRow[] {
       note: '',
     };
   });
-}
-
-export function resolveValues<T extends Partial<RegistrationValues>>(
-  values: T,
-): T {
-  return { ...values, so_thong_bao: values.so_thong_bao || values.so_van_ban };
 }
 
 export function computeDefaults(

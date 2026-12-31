@@ -7,7 +7,7 @@ import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
 import { inputClass } from '@/shared/ui/form-classes';
 import { Modal } from '@/shared/ui/modal';
-import { computeDefaults, resolveValues, type FieldKey } from '../defaults';
+import { computeDefaults, type FieldKey } from '../defaults';
 import { inspectionDocsApi } from '../inspection-docs.api';
 import type {
   RegistrationDefaults,
@@ -22,11 +22,6 @@ const groups: { title: string; fields: [FieldKey, string][] }[] = [
       ['thang_kiem_tra', 'Tháng kiểm tra'],
       ['phuong', 'Phường'],
       ['so_co_so', 'Số cơ sở'],
-      ['so_van_ban', 'Số văn bản'],
-      ['so_thong_bao', 'Số thông báo'],
-      ['ngay_thong_bao', 'Ngày thông báo'],
-      ['ngay_ky', 'Ngày ký'],
-      ['thang_ky', 'Tháng ký'],
       ['nam_ky', 'Năm ký'],
       ['so_ke_hoach', 'Số kế hoạch'],
       ['ngay_ke_hoach', 'Ngày kế hoạch'],
@@ -100,7 +95,7 @@ function RegistrationDocsForm({
       const response = await inspectionDocsApi.generate({
         officerId,
         inspectionIds: schedules.map((schedule) => schedule.id),
-        values: resolveValues(values),
+        values,
         rows,
       });
       const month = values.thang_kiem_tra.replaceAll('/', '-');
