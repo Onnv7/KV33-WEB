@@ -37,6 +37,7 @@ type BaseColumn = {
   label: string;
   width: number;
   editor?: Editor;
+  location?: boolean;
   options?: Option[];
   selectedLabel?: (row: FacilityInRowType) => string | undefined;
   read: (row: FacilityInRowType) => string;
@@ -206,6 +207,7 @@ export function quickEditColumns(
           id: column.id,
           key: column.id,
           kind: 'custom',
+          location: column.type === 'LOCATION',
           label: column.label,
           required: column.required,
           width:

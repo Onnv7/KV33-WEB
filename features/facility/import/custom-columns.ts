@@ -120,6 +120,7 @@ export function parseCustomCells(
   columns: TableColumn[],
   headers: Map<string, number>,
   date1904 = false,
+  locations: ReadonlyMap<string, string> = new Map(),
 ) {
   const draft: CustomDraft = {};
   const cellErrors: { columnId: string; message: string }[] = [];
@@ -173,7 +174,7 @@ export function parseCustomCells(
       draft[column.id] = dateText(raw, column.type, date1904);
       display[column.id] = draft[column.id] as string;
     } else if (column.type === 'LOCATION') {
-      const normalized = parseLocation(text);
+      const normalized = locations.get(text) ?? parseLocation(text);
       draft[column.id] = normalized ?? text;
       display[column.id] = normalized ?? text;
     } else {

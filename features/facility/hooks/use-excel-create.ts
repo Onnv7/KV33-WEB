@@ -17,7 +17,11 @@ import {
   defaultFacilityFieldRules,
   facilityFieldRules,
 } from '@/features/facility/facility-field-rules';
-import { readFacilityWorkbook } from '@/features/facility/import/read-facility-workbook';
+import {
+  readFacilityWorkbook,
+  workbookTexts,
+} from '@/features/facility/import/read-facility-workbook';
+import { resolveShortMapsLinks } from '@/features/table-column/short-maps-links';
 
 type ExcelCreateTabProps = {
   batchId: string;
@@ -101,12 +105,18 @@ export function useExcelCreate({
       const visibleColumns = editableColumns(layout);
       const fieldRules = facilityFieldRules(layout);
       const buffer = await file.arrayBuffer();
+      const locations = visibleColumns.some(
+        (column) => column.type === 'LOCATION',
+      )
+        ? await resolveShortMapsLinks(workbookTexts(buffer))
+        : new Map<string, string>();
 
       const parsedRows = readFacilityWorkbook(
         buffer,
         industryGroups,
         visibleColumns,
         fieldRules,
+        locations,
       );
       setColumns(visibleColumns);
       setRules(fieldRules);

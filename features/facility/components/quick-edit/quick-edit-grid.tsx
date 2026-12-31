@@ -15,6 +15,8 @@ import {
 } from '@/shared/ui/form-classes';
 import type { FacilityInRowType } from '../../types/facility.types';
 import { canPaste, cellError, pasteLines } from './quick-edit-drafts';
+import { isShortMapsLink } from '@/features/table-column/location';
+import { resolveShortMapsLink } from '@/features/table-column/short-maps-links';
 import type {
   DraftTable,
   QuickEditColumn,
@@ -69,7 +71,16 @@ function QuickEditCell({
       setPendingInput({ raw, value });
       setValue(value);
     },
-    onBlur: () => setPendingInput(null),
+    onBlur: (
+      event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>,
+    ) => {
+      setPendingInput(null);
+      const value = event.target.value;
+      if (column.location && isShortMapsLink(value))
+        void resolveShortMapsLink(value).then((location) => {
+          if (location) setValue(location);
+        });
+    },
     onPasteCapture: () => setPendingInput(null),
   };
   const controlProps = {

@@ -90,7 +90,8 @@ export function mergeLegacyCells(
       const selected = (['group1', 'group2'] as const).flatMap((key, index) => {
         const text = read(key);
         const checked = readBoolean(text);
-        if (checked) return [index === 0 ? 'APPENDIX_2_GROUP_1' : 'APPENDIX_2_GROUP_2'];
+        if (checked)
+          return [index === 0 ? 'APPENDIX_2_GROUP_1' : 'APPENDIX_2_GROUP_2'];
         if (text && checked === undefined)
           errors.push(`${legacyHeaders[key]}: vui lòng chọn Có hoặc Không.`);
         return [];

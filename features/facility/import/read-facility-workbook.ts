@@ -24,6 +24,7 @@ export function readFacilityWorkbook(
   industryGroups: Awaited<ReturnType<typeof industryApi.getIndustryList>>,
   columns: TableColumn[] = [],
   rules: FacilityFieldRules = defaultFacilityFieldRules,
+  locations: ReadonlyMap<string, string> = new Map(),
 ) {
   const workbook = XLSX.read(buffer, {
     type: 'array',
@@ -90,6 +91,7 @@ export function readFacilityWorkbook(
       columns,
       legacy.headers,
       Boolean(workbook.Workbook?.WBProps?.date1904),
+      locations,
     );
     const errors = [
       ...validateExcelRow(raw, data, rules),
@@ -112,4 +114,15 @@ export function readFacilityWorkbook(
     throw new Error('Không tìm thấy dòng dữ liệu cơ sở trong file Excel.');
   }
   return recomputeCustomDuplicates(parsedRows, columns);
+}
+
+export function workbookTexts(buffer: ArrayBuffer) {
+  const workbook = XLSX.read(buffer, { type: 'array', cellDates: false });
+  const sheet = workbook.Sheets['Danh sách cơ sở'];
+  if (!sheet) return [];
+  return Object.entries(sheet).flatMap(([address, cell]) =>
+    address.startsWith('!') || typeof (cell as XLSX.CellObject).v !== 'string'
+      ? []
+      : [(cell as XLSX.CellObject).v as string],
+  );
 }
