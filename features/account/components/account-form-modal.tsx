@@ -67,6 +67,10 @@ export function AccountFormModal({
       setError('Họ và tên là bắt buộc, mỗi trường tối đa 50 ký tự.');
       return;
     }
+    if (!rank.trim()) {
+      setError('Vui lòng nhập cấp bậc.');
+      return;
+    }
     const contactError = validateContact(email.trim(), phoneNumber.trim());
     if (contactError) {
       setError(contactError);
@@ -84,7 +88,7 @@ export function AccountFormModal({
       email: email.trim() || null,
       phoneNumber: phoneNumber.trim() || null,
       birthDate: birthDate || null,
-      rank: rank.trim() || null,
+      rank: rank.trim(),
       role,
     });
   };

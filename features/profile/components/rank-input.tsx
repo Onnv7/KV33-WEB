@@ -20,6 +20,7 @@ export function RankInput({
         label="Cấp bậc"
         list={`${id}-options`}
         maxLength={RANK_MAX_LENGTH}
+        required
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}

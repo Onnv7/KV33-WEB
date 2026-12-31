@@ -106,6 +106,10 @@ function ProfileContent({
       return;
     }
     const trimmedRank = rank.trim();
+    if (!trimmedRank) {
+      setContactError('Vui lòng nhập cấp bậc.');
+      return;
+    }
     setContactError('');
     setSaving(true);
     try {
@@ -113,7 +117,7 @@ function ProfileContent({
         email: trimmedEmail || null,
         phoneNumber: trimmedPhone || null,
         birthDate: birthDate || null,
-        rank: trimmedRank || null,
+        rank: trimmedRank,
       });
       setProfile((current) =>
         current
@@ -122,7 +126,7 @@ function ProfileContent({
               email: trimmedEmail || null,
               phoneNumber: trimmedPhone || null,
               birthDate: birthDate || null,
-              rank: trimmedRank || null,
+              rank: trimmedRank,
             }
           : current,
       );
