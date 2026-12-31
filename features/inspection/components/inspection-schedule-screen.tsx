@@ -87,7 +87,6 @@ export default function InspectionSchedulePage() {
   const [docsOpen, setDocsOpen] = useState(false);
   const [selectingMonth, setSelectingMonth] = useState(false);
 
-  const [pickedMonth, setPickedMonth] = useState(selection.currentMonth);
   const docsOfficerId = isAdmin ? activeOfficer : accountId;
   const docsSchedules = selection.selectedSchedules.filter(
     (schedule) => schedule.accountId === docsOfficerId,
@@ -97,28 +96,20 @@ export default function InspectionSchedulePage() {
       ? 'Chọn một cán bộ ở bộ lọc để tạo hồ sơ'
       : undefined;
 
-  async function selectWholeMonth() {
-    const [year, month] = pickedMonth.split('-').map(Number);
-    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  async function selectAllFiltered() {
     setSelectingMonth(true);
     try {
       const rows = await loadSchedules({
         ...filters,
         accountId: isManager ? docsOfficerId : filters.accountId,
-        from: `${pickedMonth}-01`,
-        to: `${pickedMonth}-${String(last).padStart(2, '0')}`,
       });
-      const inMonth = rows.filter(
-        (row) =>
-          row.accountId === docsOfficerId &&
-          row.inspectionDay?.startsWith(pickedMonth),
-      );
-      selection.selectOnly(inMonth);
+      const own = rows.filter((row) => row.accountId === docsOfficerId);
+      selection.selectOnly(own);
       toast.success({
-        title: `Đã chọn ${inMonth.length} lịch trong tháng ${month}/${year}`,
-        message: inMonth.length
+        title: `Đã chọn ${own.length} lịch theo bộ lọc`,
+        message: own.length
           ? 'Bấm "Tạo hồ sơ đăng ký" để tạo file.'
-          : 'Không có lịch nào trong tháng đã chọn.',
+          : 'Không có lịch nào khớp bộ lọc.',
       });
     } catch (error) {
       toast.error({
@@ -126,7 +117,7 @@ export default function InspectionSchedulePage() {
         message:
           error instanceof Error && error.message
             ? error.message
-            : 'Không tải được lịch trong tháng.',
+            : 'Không tải được danh sách lịch.',
       });
     } finally {
       setSelectingMonth(false);
@@ -220,14 +211,6 @@ export default function InspectionSchedulePage() {
             />
           )}
           <div className="col-span-2 flex min-w-0 items-center gap-2">
-            <input
-              type="month"
-              aria-label="Tháng cần chọn"
-              value={pickedMonth}
-              disabled={selectingMonth}
-              onChange={(event) => setPickedMonth(event.target.value)}
-              className="border-border bg-background text-foreground focus:border-primary h-9 min-w-0 flex-1 rounded-lg border px-2 text-sm outline-none disabled:opacity-50 sm:w-40 sm:flex-none"
-            />
             <button
               type="button"
               disabled={
@@ -235,15 +218,27 @@ export default function InspectionSchedulePage() {
                 isAuthLoading ||
                 !accountId ||
                 !docsOfficerId ||
-                !pickedMonth
+                !validRange
               }
-              title={officerHint}
-              onClick={selectWholeMonth}
-              className="border-border bg-background hover:bg-muted inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50"
+              title={
+                officerHint ??
+                'Chọn mọi lịch khớp bộ lọc ngày và trạng thái bên dưới'
+              }
+              onClick={selectAllFiltered}
+              className="border-border bg-background hover:bg-muted inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
             >
               <CheckSquare size={16} aria-hidden />
-              {selectingMonth ? 'Đang chọn…' : 'Chọn hết tháng'}
+              {selectingMonth ? 'Đang chọn…' : 'Chọn tất cả theo bộ lọc'}
             </button>
+            {selection.selectedIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => selection.changeSelection([])}
+                className="text-muted-foreground hover:text-foreground h-9 shrink-0 px-2 text-sm underline-offset-2 hover:underline"
+              >
+                Bỏ chọn
+              </button>
+            )}
           </div>
           <button
             type="button"
