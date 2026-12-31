@@ -7,7 +7,7 @@ import {
   referencedKeys,
   removeBlock,
   renameBlock,
-  summarizeReminders,
+  listReminders,
   validateBlockKey,
   settingsPayload,
   validateCommandName,
@@ -89,16 +89,16 @@ test('reminders use HH:mm and schedule lead time is an integer from zero to seve
   assert.ok(validateReminders([{ ...schedule, time: '6:30' }]));
 });
 
-test('reminder summary lists enabled reminders in a fixed order', () => {
-  assert.equal(
-    summarizeReminders([
+test('reminder list holds enabled reminders in a fixed order', () => {
+  assert.deepEqual(
+    listReminders([
       { kind: 'pending', enabled: true, time: '16:30', daysBefore: 0 },
       { kind: 'daily_stats', enabled: false, time: '18:00', daysBefore: 0 },
       { kind: 'schedule', enabled: true, time: '07:00', daysBefore: 1 },
     ]),
-    'Lịch 07:00 · Chưa nhập 16:30',
+    ['Lịch 07:00', 'Chưa nhập 16:30'],
   );
-  assert.equal(summarizeReminders([]), '');
+  assert.deepEqual(listReminders([]), []);
 });
 
 test('block keys are unique and never shadow system tags', () => {

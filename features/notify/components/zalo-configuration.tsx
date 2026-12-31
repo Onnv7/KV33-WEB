@@ -6,14 +6,13 @@ import { notifyApi } from '../notify.api';
 import type { NotifyLink } from '../types/notify.types';
 import { BotCommands } from './bot-commands';
 import { ConfigurationLeaveGuard } from './configuration-leave-guard';
-import { LinkedAccounts } from './linked-accounts';
 import { MessageTemplates } from './message-templates';
 import { NotifyLogs } from './notify-logs';
+import { OfficerReminders } from './officer-reminders';
 import { SegmentedTabs } from './segmented-tabs';
 
 const tabs = [
   { value: 'commands', label: 'Lệnh bot' },
-  { value: 'links', label: 'Người liên kết' },
   { value: 'templates', label: 'Mẫu nhắc' },
   { value: 'logs', label: 'Nhật ký' },
 ] as const;
@@ -33,21 +32,6 @@ export default function ZaloConfiguration() {
 
   const panels: Record<Tab, ReactNode> = {
     commands: <BotCommands links={links} />,
-    links: (
-      <LinkedAccounts
-        links={links}
-        loading={resource.loading}
-        error={resource.error}
-        retry={resource.retry}
-        onSaved={(link) =>
-          setChanges((current) => ({ ...current, [link.id]: link }))
-        }
-        onRemoved={(id) =>
-          setChanges((current) => ({ ...current, [id]: null }))
-        }
-        onLogChanged={() => setLogRevision((current) => current + 1)}
-      />
-    ),
     templates: <MessageTemplates links={links} />,
     logs: <NotifyLogs revision={logRevision} />,
   };
@@ -62,6 +46,19 @@ export default function ZaloConfiguration() {
   return (
     <ConfigurationLeaveGuard>
       <div className="space-y-3">
+        <OfficerReminders
+          links={links}
+          loading={resource.loading}
+          error={resource.error}
+          retry={resource.retry}
+          onSaved={(link) =>
+            setChanges((current) => ({ ...current, [link.id]: link }))
+          }
+          onRemoved={(id) =>
+            setChanges((current) => ({ ...current, [id]: null }))
+          }
+          onLogChanged={() => setLogRevision((current) => current + 1)}
+        />
         <SegmentedTabs
           id="zalo-configuration"
           label="Cấu hình bot Zalo"

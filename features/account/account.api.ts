@@ -79,6 +79,16 @@ export const accountApi = {
     );
     return data.data;
   },
+  async listAll(filters: { keyword: string; role: string; status: string }) {
+    const items = new Map<string, AccountListItem>();
+    let totalPages = 1;
+    for (let page = 1; page <= totalPages; page++) {
+      const data = await accountApi.list({ ...filters, page, pageSize: 100 });
+      totalPages = data.totalPages;
+      for (const item of data.accountList) items.set(item.id, item);
+    }
+    return [...items.values()];
+  },
   async get(id: string) {
     const { data } = await axiosAuth.get<ApiResponse<Account>>(
       `${ApiPath.ACCOUNT}/${id}`,

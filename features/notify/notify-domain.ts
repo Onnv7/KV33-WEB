@@ -78,14 +78,12 @@ const summaryLabels: [ReminderKind, string][] = [
   ['daily_stats', 'Thống kê'],
 ];
 
-export function summarizeReminders(reminders: Reminder[]) {
-  return summaryLabels
-    .flatMap(([kind, label]) => {
-      const reminder = reminders.find((item) => item.kind === kind);
-      if (!reminder?.enabled) return [];
-      return [`${label} ${reminder.time}`];
-    })
-    .join(' · ');
+export function listReminders(reminders: Reminder[]) {
+  return summaryLabels.flatMap(([kind, label]) => {
+    const reminder = reminders.find((item) => item.kind === kind);
+    if (!reminder?.enabled) return [];
+    return [`${label} ${reminder.time}`];
+  });
 }
 
 export function referencedKeys(reply: string) {

@@ -101,17 +101,7 @@ export async function loadAllAccounts(filters: {
   role: string;
   status: string;
 }) {
-  const items = new Map<
-    string,
-    Awaited<ReturnType<typeof accountApi.list>>['accountList'][number]
-  >();
-  let totalPages = 1;
-  for (let page = 1; page <= totalPages; page++) {
-    const data = await accountApi.list({ ...filters, page, pageSize: 100 });
-    totalPages = data.totalPages;
-    for (const item of data.accountList) items.set(item.id, item);
-  }
-  const list = [...items.values()];
+  const list = await accountApi.listAll(filters);
   const accounts: Account[] = [];
   for (let start = 0; start < list.length; start += 8)
     accounts.push(
