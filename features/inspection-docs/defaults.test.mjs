@@ -41,10 +41,14 @@ test('computes month, year, ward and officer fields and leaves blanks', () => {
     'ngay_thong_bao',
     'ngay_ky',
     'thang_ky',
-    'so_to_trinh',
-    'ngay_to_trinh',
   ])
     assert.equal(values[key], '');
+  assert.equal(values.nguoi_ky, 'Thượng tá Nguyễn Văn A');
+  assert.equal(values.truong_doan, 'Trung tá Nguyễn Văn C');
+  assert.equal(values.thanh_vien, 'Trung úy Nguyễn Văn D');
+  assert.equal(values.so_to_trinh, '239');
+  assert.equal(values.so_ban, '32');
+  assert.match(values.pho_truong_doan_chuc_vu, /^Cán bộ Tổ Tuyên truyền/);
   assert.deepEqual(Object.keys(values).sort(), [...FIELD_KEYS].sort());
 });
 

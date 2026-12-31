@@ -51,6 +51,24 @@ const NOT_REMEMBERED: readonly FieldKey[] = [
 
 const TIME_SLOTS = ['08h00', '10h00', '13h30', '15h30'];
 
+const SAMPLE_VALUES: Partial<Record<FieldKey, string>> = {
+  so_ke_hoach: '4650',
+  ngay_ke_hoach: '11 tháng 12 năm 2026',
+  so_to_trinh: '239',
+  ngay_to_trinh: '14 tháng 12 năm 2026',
+  truong_doan: 'Trung tá Nguyễn Văn C',
+  truong_doan_chuc_vu:
+    'Phó Đội trưởng Đội Chữa cháy và cứu nạn, cứu hộ Khu vực 33',
+  pho_truong_doan_chuc_vu:
+    'Cán bộ Tổ Tuyên truyền, hướng dẫn, kiểm tra an toàn về PCCC và CNCH - Đội Chữa cháy và cứu nạn, cứu hộ Khu vực 33',
+  thanh_vien: 'Trung úy Nguyễn Văn D',
+  thanh_vien_chuc_vu:
+    'Cán bộ Tổ Chữa cháy và cứu nạn, cứu hộ Đội Chữa cháy và cứu nạn, cứu hộ Khu vực 33',
+  nguoi_ky: 'Thượng tá Nguyễn Văn A',
+  pho_truong_phong_nhan: 'Nguyễn Văn A',
+  so_ban: '32',
+};
+
 function vietnamDate(date: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Ho_Chi_Minh',
@@ -135,7 +153,9 @@ export function computeDefaults(
   const values = Object.fromEntries(
     FIELD_KEYS.map((key) => [
       key,
-      NOT_REMEMBERED.includes(key) ? '' : (remembered[key] ?? ''),
+      NOT_REMEMBERED.includes(key)
+        ? ''
+        : remembered[key] || (SAMPLE_VALUES[key] ?? ''),
     ]),
   ) as RegistrationValues;
 
