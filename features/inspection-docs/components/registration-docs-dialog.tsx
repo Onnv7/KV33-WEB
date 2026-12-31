@@ -7,7 +7,12 @@ import { useResource } from '@/shared/hooks/use-resource';
 import { useToast } from '@/shared/toast/use-toast';
 import { inputClass } from '@/shared/ui/form-classes';
 import { Modal } from '@/shared/ui/modal';
-import { computeDefaults, type FieldKey } from '../defaults';
+import {
+  computeDefaults,
+  formatRowTime,
+  parseRowTime,
+  type FieldKey,
+} from '../defaults';
 import { inspectionDocsApi } from '../inspection-docs.api';
 import type {
   RegistrationDefaults,
@@ -92,7 +97,7 @@ const groups: { title: string; rows: Field[][] }[] = [
 const rowFields: [keyof RegistrationRow, string, string][] = [
   ['name', 'Tên cơ sở', 'sm:w-[34%]'],
   ['address', 'Địa chỉ', 'sm:w-[34%]'],
-  ['time', 'Thời gian', 'sm:w-32'],
+  ['time', 'Thời gian', 'w-[300px]'],
   ['note', 'Ghi chú', ''],
 ];
 
@@ -210,21 +215,35 @@ function RegistrationDocsForm({
                     <td className="px-2 py-1 text-center">{index + 1}</td>
                     {rowFields.map(([key, label]) => (
                       <td key={key} className="px-1 py-1">
-                        <input
-                          value={row[key]}
-                          aria-label={`${label} dòng ${index + 1}`}
-                          onChange={(event) => {
-                            const { value } = event.target;
-                            setRows((current) =>
-                              current.map((item, position) =>
-                                position === index
-                                  ? { ...item, [key]: value }
-                                  : item,
-                              ),
-                            );
-                          }}
-                          className={inputClass()}
-                        />
+                        {key === 'time' ? (
+                          <TimeCell
+                            value={row.time}
+                            row={index + 1}
+                            onChange={(time) =>
+                              setRows((current) =>
+                                current.map((item, position) =>
+                                  position === index ? { ...item, time } : item,
+                                ),
+                              )
+                            }
+                          />
+                        ) : (
+                          <input
+                            value={row[key]}
+                            aria-label={`${label} dòng ${index + 1}`}
+                            onChange={(event) => {
+                              const { value } = event.target;
+                              setRows((current) =>
+                                current.map((item, position) =>
+                                  position === index
+                                    ? { ...item, [key]: value }
+                                    : item,
+                                ),
+                              );
+                            }}
+                            className={inputClass()}
+                          />
+                        )}
                       </td>
                     ))}
                   </tr>
@@ -286,5 +305,36 @@ export function RegistrationDocsDialog(props: Props) {
         <p className="text-muted-foreground text-sm">Đang tải...</p>
       )}
     </Modal>
+  );
+}
+
+function TimeCell({
+  value,
+  row,
+  onChange,
+}: {
+  value: string;
+  row: number;
+  onChange: (value: string) => void;
+}) {
+  const { date, time } = parseRowTime(value);
+  return (
+    <div className="flex gap-1">
+      <input
+        type="date"
+        value={date}
+        aria-label={`Ngày kiểm tra dòng ${row}`}
+        onChange={(event) => onChange(formatRowTime(event.target.value, time))}
+        className={`${inputClass()} min-w-0 flex-1`}
+      />
+      <input
+        type="time"
+        value={time}
+        disabled={!date}
+        aria-label={`Giờ kiểm tra dòng ${row}`}
+        onChange={(event) => onChange(formatRowTime(date, event.target.value))}
+        className={`${inputClass()} w-28 shrink-0`}
+      />
+    </div>
   );
 }

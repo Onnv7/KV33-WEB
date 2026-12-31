@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { FIELD_KEYS, computeDefaults } from './defaults.ts';
+import {
+  FIELD_KEYS,
+  computeDefaults,
+  formatRowTime,
+  parseRowTime,
+} from './defaults.ts';
 
 const row = (name, day, ward, streetName = null) => ({
   inspectionDay: day,
@@ -109,7 +114,7 @@ test('keeps remembered values but never the document numbers and dates', () => {
     assert.equal(values[key], remembered[key]);
 });
 
-test('builds sorted table rows with daily time slots', () => {
+test('builds sorted table rows with the inspection day only', () => {
   const { rows } = computeDefaults(
     [
       row('Zeta', null, null),
@@ -126,26 +131,26 @@ test('builds sorted table rows with daily time slots', () => {
     {
       name: 'Cường',
       address: 'thành phố Hồ Chí Minh',
-      time: '08h00 - 02/01/2027',
+      time: '02/01/2027',
       note: '',
     },
-    { name: 'An', address, time: '08h00 - 05/01/2027', note: '' },
-    { name: 'Bình', address, time: '10h00 - 05/01/2027', note: '' },
+    { name: 'An', address, time: '05/01/2027', note: '' },
+    { name: 'Bình', address, time: '05/01/2027', note: '' },
     { name: 'Zeta', address: 'thành phố Hồ Chí Minh', time: '', note: '' },
   ]);
 });
 
-test('repeats the last slot after the fourth facility of a day', () => {
-  const { rows } = computeDefaults(
-    ['A', 'B', 'C', 'D', 'E', 'F'].map((name) =>
-      row(name, '2027-01-05', 'Dĩ An'),
-    ),
-    me,
-    today,
-    {},
-  );
-  assert.deepEqual(
-    rows.map(({ time }) => time.split(' - ')[0]),
-    ['08h00', '10h00', '13h30', '15h30', '15h30', '15h30'],
-  );
+test('formats a picked day with or without a time like the sample', () => {
+  assert.equal(formatRowTime('2027-01-04', '08:00'), '08h00 - 04/01/2027');
+  assert.equal(formatRowTime('2027-01-04', ''), '04/01/2027');
+  assert.equal(formatRowTime('', '08:00'), '');
+  assert.deepEqual(parseRowTime('13h30 - 4/1/2027'), {
+    date: '2027-01-04',
+    time: '13:30',
+  });
+  assert.deepEqual(parseRowTime('04/01/2027'), {
+    date: '2027-01-04',
+    time: '',
+  });
+  assert.deepEqual(parseRowTime('sáng thứ hai'), { date: '', time: '' });
 });

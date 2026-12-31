@@ -38,8 +38,6 @@ const NOT_REMEMBERED: readonly FieldKey[] = [
   'phuong',
 ];
 
-const TIME_SLOTS = ['08h00', '10h00', '13h30', '15h30'];
-
 const SAMPLE_VALUES: Partial<Record<FieldKey, string>> = {
   ke_hoach:
     'Căn cứ Kế hoạch số 4650/KH-PC07 ngày 11 tháng 12 năm 2026 của Phòng Cảnh sát PCCC và CNCH về Kiểm tra về PCCC đối với cơ sở, phương tiện giao thông thuộc diện quản lý về PCCC của cơ quan Công an trên địa bàn Thành phố Hồ Chí Minh năm 2027;',
@@ -97,25 +95,38 @@ function byDayThenName(a: RegistrationSchedule, b: RegistrationSchedule) {
   return a.facility.name.localeCompare(b.facility.name, 'vi');
 }
 
+export function formatRowTime(date: string, time: string) {
+  if (!date) return '';
+  const { day, month, year } = splitDay(date);
+  const dayText = `${day}/${month}/${year}`;
+  if (!time) return dayText;
+  const [hour, minute] = time.split(':');
+  return `${hour}h${minute} - ${dayText}`;
+}
+
+export function parseRowTime(text: string) {
+  const match =
+    /^(?:(\d{1,2})h(\d{2})\s*-\s*)?(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(
+      text.trim(),
+    );
+  if (!match) return { date: '', time: '' };
+  const [, hour, minute, day, month, year] = match;
+  const pad = (value: string) => value.padStart(2, '0');
+  return {
+    date: `${year}-${pad(month)}-${pad(day)}`,
+    time: hour ? `${pad(hour)}:${minute}` : '',
+  };
+}
+
 function toTableRows(schedules: RegistrationSchedule[]): RegistrationRow[] {
-  const perDay = new Map<string, number>();
   return schedules.map(({ facility, inspectionDay }) => {
-    const date = inspectionDay?.slice(0, 10);
-    let time = '';
-    if (date) {
-      const position = perDay.get(date) ?? 0;
-      perDay.set(date, position + 1);
-      const { day, month, year } = splitDay(date);
-      const slot = TIME_SLOTS[Math.min(position, TIME_SLOTS.length - 1)];
-      time = `${slot} - ${day}/${month}/${year}`;
-    }
     const ward = wardName(facility.ward);
     return {
       name: facility.name,
       address: [ward && `phường ${ward}`, 'thành phố Hồ Chí Minh']
         .filter(Boolean)
         .join(', '),
-      time,
+      time: formatRowTime(inspectionDay?.slice(0, 10) ?? '', ''),
       note: '',
     };
   });
