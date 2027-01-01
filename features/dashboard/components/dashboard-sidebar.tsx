@@ -13,14 +13,12 @@ interface DashboardSidebarProps {
   mobile?: boolean;
 }
 
-import { getDashboardMenu } from './dashboard-menu';
+import {
+  getDashboardMenu,
+  isCurrentRoute as isCurrent,
+} from './dashboard-menu';
+import { RouteConstant } from '@/shared/constants/route.constant';
 import { ProfileModal } from '@/features/profile/components/profile-modal';
-
-function isCurrent(pathname: string, href: string | undefined) {
-  return Boolean(
-    href && (pathname === href || pathname.startsWith(`${href}/`)),
-  );
-}
 
 export default function DashboardSidebar({
   role,
@@ -37,7 +35,12 @@ export default function DashboardSidebar({
   const [expansion, setExpansion] = useState<{
     pathname: string;
     menu: string | null;
-  }>({ pathname, menu: activeMenu ?? 'Quản lý cơ sở' });
+  }>({
+    pathname,
+    menu:
+      activeMenu ??
+      (pathname === RouteConstant.dashboard.route ? null : 'Quản lý cơ sở'),
+  });
   if (expansion.pathname !== pathname)
     setExpansion({ pathname, menu: activeMenu ?? expansion.menu });
   const expandedMenu = expansion.menu;
@@ -97,11 +100,7 @@ export default function DashboardSidebar({
             isCurrent(pathname, child.href),
           );
 
-          const isActive =
-            (item.href &&
-              (pathname === item.href ||
-                pathname.startsWith(`${item.href}/`))) ||
-            isChildActive;
+          const isActive = isCurrent(pathname, item.href) || isChildActive;
 
           return (
             <div key={item.label} className="space-y-1">

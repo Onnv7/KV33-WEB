@@ -12,6 +12,7 @@ export const ApiPath = {
   INSPECTION_DOCS: `${prefix}/inspection-docs`,
   CATALOG: `${prefix}/catalog`,
   REPORT: `${prefix}/report`,
+  OVERVIEW: `${prefix}/overview`,
   OUTREACH: `${prefix}/outreach`,
   FIGURES: `${prefix}/figures`,
   FIGURES_RANDOM: `${prefix}/figures-random`,

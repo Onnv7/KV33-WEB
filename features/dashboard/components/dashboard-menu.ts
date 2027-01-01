@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   ClipboardList,
   Layers,
+  LayoutDashboard,
   Settings,
   Users,
 } from 'lucide-react';
@@ -27,8 +28,19 @@ type MenuItem = {
   }[];
 };
 
+export function isCurrentRoute(pathname: string, href: string | undefined) {
+  if (!href) return false;
+  if (href === RouteConstant.dashboard.route) return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function getDashboardMenu(role: Role | null) {
   const menuItems: MenuItem[] = [
+    {
+      label: 'Tổng quan',
+      icon: LayoutDashboard,
+      href: RouteConstant.dashboard.route,
+    },
     {
       label: 'Quản lý cơ sở',
       icon: Building2,
@@ -51,12 +63,29 @@ export function getDashboardMenu(role: Role | null) {
       label: 'Báo cáo ngày',
       icon: ClipboardList,
       children: [
-        { label: 'Công tác kiểm tra', href: RouteConstant.dashboard.dailyReport.inspections },
-        { label: 'Xử phạt vi phạm', href: RouteConstant.dashboard.dailyReport.penalties },
-        { label: 'Tuyên truyền', href: RouteConstant.dashboard.dailyReport.outreach },
-        { label: 'Số liệu ngày', href: RouteConstant.dashboard.dailyReport.figures },
+        {
+          label: 'Công tác kiểm tra',
+          href: RouteConstant.dashboard.dailyReport.inspections,
+        },
+        {
+          label: 'Xử phạt vi phạm',
+          href: RouteConstant.dashboard.dailyReport.penalties,
+        },
+        {
+          label: 'Tuyên truyền',
+          href: RouteConstant.dashboard.dailyReport.outreach,
+        },
+        {
+          label: 'Số liệu ngày',
+          href: RouteConstant.dashboard.dailyReport.figures,
+        },
         ...(role === Role.ADMIN
-          ? [{ label: 'Báo cáo Word', href: RouteConstant.dashboard.dailyReport.word }]
+          ? [
+              {
+                label: 'Báo cáo Word',
+                href: RouteConstant.dashboard.dailyReport.word,
+              },
+            ]
           : []),
       ],
     },
@@ -90,7 +119,11 @@ export function getDashboardMenu(role: Role | null) {
     href,
   }));
   if (settings.length)
-    menuItems.push({ label: settingsLabel, icon: Settings, children: settings });
+    menuItems.push({
+      label: settingsLabel,
+      icon: Settings,
+      children: settings,
+    });
   return menuItems;
 }
 
@@ -106,9 +139,6 @@ export function getPageTitle(role: Role | null, pathname: string) {
   if (settings) return `${settingsLabel} / ${settings.label}`;
   const page = getDashboardMenu(role)
     .flatMap((item) => item.children ?? [item])
-    .find(
-      ({ href }) =>
-        href && (pathname === href || pathname.startsWith(`${href}/`)),
-    );
+    .find(({ href }) => isCurrentRoute(pathname, href));
   return page?.label ?? 'Tổng quan';
 }

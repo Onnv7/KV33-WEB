@@ -1,4 +1,1 @@
-
-export default function DashboardPage() {
-  return <></>;
-}
+export { default } from '@/features/overview/components/overview-screen';
