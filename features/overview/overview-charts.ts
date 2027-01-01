@@ -79,16 +79,18 @@ export function officerProgressChart(
     title: 'Tiến độ hôm nay theo cán bộ',
     kinds: ['bar'],
     series: officerSeries,
-    points: officers.map((officer) => ({
-      id: officer.accountId,
-      label: officer.name,
-      fullLabel: officer.name,
-      values: [
-        officer.reportedToday,
-        Math.max(0, officer.dueToday - officer.reportedToday),
-        officer.overdue,
-      ],
-    })),
+    points: officers
+      .filter((officer) => officer.dueToday + officer.overdue > 0)
+      .map((officer) => ({
+        id: officer.accountId,
+        label: officer.name,
+        fullLabel: officer.name,
+        values: [
+          officer.reportedToday,
+          Math.max(0, officer.dueToday - officer.reportedToday),
+          officer.overdue,
+        ],
+      })),
     unit: 'lịch',
   };
 }

@@ -44,11 +44,23 @@ function scheduleColumns(today: string): ColumnDef<OverviewSchedule>[] {
       width: '130px',
       cell: (row) => formatDate(row.inspectionDay),
     },
-    { id: 'facilityName', header: 'Cơ sở', accessorKey: 'facilityName' },
+    {
+      id: 'facilityName',
+      header: 'Cơ sở',
+      cell: (row) => (
+        <span className="block max-w-[16rem] wrap-anywhere whitespace-normal">
+          {row.facilityName}
+        </span>
+      ),
+    },
     {
       id: 'address',
       header: 'Địa chỉ',
-      cell: (row) => row.address ?? '—',
+      cell: (row) => (
+        <span className="block max-w-[20rem] wrap-anywhere whitespace-normal">
+          {row.address ?? '—'}
+        </span>
+      ),
     },
     {
       id: 'status',

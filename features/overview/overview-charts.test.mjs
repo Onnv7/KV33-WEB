@@ -48,7 +48,7 @@ test('progressChart with all zero has shareTotal 0', () => {
   );
 });
 
-test('officerProgressChart one point per officer', () => {
+test('officerProgressChart one point per officer with schedules', () => {
   const officer = (accountId, dueToday, reportedToday, overdue) => ({
     accountId,
     name: `Cán bộ ${accountId}`,
@@ -61,6 +61,7 @@ test('officerProgressChart one point per officer', () => {
   const chart = officerProgressChart([
     officer('a', 3, 1, 2),
     officer('b', 1, 2, 0),
+    officer('c', 0, 0, 0),
   ]);
   assert.equal(chart.points.length, 2);
   assert.deepEqual(chart.points[0].values, [1, 2, 2]);
