@@ -2,13 +2,8 @@ import { chartColors } from '@/features/daily-report/summary-charts';
 import type {
   ChartDataset,
   ChartPoint,
-  ChartSeries,
 } from '@/features/daily-report/types/chart.types';
-import type {
-  OverviewOfficerRow,
-  OverviewProgress,
-  TrendPoint,
-} from './types/overview.types';
+import type { OverviewProgress, TrendPoint } from './types/overview.types';
 
 const dayMilliseconds = 86_400_000;
 const trendDays = 30;
@@ -65,60 +60,30 @@ export function progressChart(progress: OverviewProgress): ChartDataset {
   };
 }
 
-const officerSeries: ChartSeries[] = [
-  { id: 'reported', label: 'Đã báo cáo', color: chartColors.blue },
-  { id: 'remaining', label: 'Còn lại', color: chartColors.rest },
-  { id: 'overdue', label: 'Quá hạn', color: chartColors.orange },
-];
-
-export function officerProgressChart(
-  officers: OverviewOfficerRow[],
-): ChartDataset {
-  return {
-    id: 'overview-officer-progress',
-    title: 'Tiến độ hôm nay theo cán bộ',
-    kinds: ['bar'],
-    series: officerSeries,
-    points: officers
-      .filter((officer) => officer.dueToday + officer.overdue > 0)
-      .map((officer) => ({
-        id: officer.accountId,
-        label: officer.name,
-        fullLabel: officer.name,
-        values: [
-          officer.reportedToday,
-          Math.max(0, officer.dueToday - officer.reportedToday),
-          officer.overdue,
-        ],
-      })),
-    unit: 'lịch',
-  };
-}
-
 export function trendChart(trend: TrendPoint[], today: string): ChartDataset {
-  const reportedByDay = new Map(
-    trend.map(({ day, reported }) => [day, reported]),
-  );
+  const byDay = new Map(trend.map((point) => [point.day, point]));
   const points: ChartPoint[] = Array.from({ length: trendDays }, (_, index) => {
     const day = shiftDay(today, index - trendDays + 1);
     return {
       id: day,
       label: dateLabel(day),
       fullLabel: fullDateLabel(day),
-      values: [reportedByDay.get(day) ?? 0],
+      values: [byDay.get(day)?.reported ?? 0, byDay.get(day)?.penalties ?? 0],
       from: day,
       to: day,
     };
   });
   return {
     id: 'overview-trend',
-    title: 'Kiểm tra 30 ngày qua',
+    title: 'Kiểm tra và xử phạt 30 ngày qua',
     kinds: ['column'],
     series: [
-      { id: 'reported', label: 'Lượt kiểm tra', color: chartColors.blue },
+      { id: 'reported', label: 'Cơ sở kiểm tra', color: chartColors.blue },
+      { id: 'penalties', label: 'Cơ sở xử phạt', color: chartColors.orange },
     ],
+    grouped: true,
     points,
-    unit: 'lượt',
+    unit: 'cơ sở',
   };
 }
 

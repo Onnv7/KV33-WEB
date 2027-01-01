@@ -125,7 +125,7 @@ export default function DashboardLayout({
             <div className="hidden items-center gap-3 sm:flex">
               <div className="text-right">
                 <p className="text-sm font-semibold">
-                  Xin chào, {`${user?.firstName} ${user?.lastName}`}!
+                  Xin chào, {`${user?.lastName} ${user?.firstName}`}!
                 </p>
                 <p className="text-xs text-slate-500">
                   Chúc bạn một ngày làm việc hiệu quả

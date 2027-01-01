@@ -11,6 +11,8 @@ import {
   textareaClass,
 } from '@/shared/ui/form-classes';
 import { MultiSelect } from '@/shared/ui/multi-select';
+import { NumberInput } from './number-input';
+import { isNumeric } from '../column-types';
 import { optionTone } from './custom-value';
 import { LocationInput } from './location-input';
 import { editableColumns, type CustomDraft } from '../custom-values';
@@ -277,6 +279,24 @@ export function CustomValueFields({
             </FieldTitleForm>
           );
         }
+
+        if (isNumeric(column.type))
+          return (
+            <FieldTitleForm key={column.id} {...titled}>
+              <NumberInput
+                id={controlId}
+                decimal={column.type === 'NUMBER' || column.type === 'PERCENT'}
+                placeholder={
+                  placeholders[column.type ?? 'TEXT'] ??
+                  `Nhập ${lowerFirst(column.label)}`
+                }
+                disabled={disabled}
+                value={textValue}
+                onValueChange={(next) => updateField(column.id, next)}
+                className={inputClass()}
+              />
+            </FieldTitleForm>
+          );
 
         return (
           <FieldTitleForm key={column.id} {...titled}>

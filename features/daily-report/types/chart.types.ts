@@ -31,6 +31,7 @@ export type ChartDataset = {
   headline?: string;
   money?: boolean;
   unit?: string;
+  grouped?: boolean;
 };
 
 export type ChartPointSelect = (

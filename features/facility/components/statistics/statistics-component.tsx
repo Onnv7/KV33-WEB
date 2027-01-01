@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { ChartNoAxesCombined } from 'lucide-react';
 import { facilityService } from '@/features/facility/facility.service';
 import type { FacilityStatisticsType } from '@/features/facility/types/facility.types';
-import { getDetailedStatistics } from '@/features/facility/statistics/facility-statistics-data';
 import { FacilityStatisticalDetailsModal } from './statistical-details-modal';
 
 type FacilityStatisticsProps = {
@@ -60,7 +59,7 @@ export function FacilityStatisticsButton({
         accountId={accountId}
         open={open}
         onClose={() => setOpen(false)}
-        detailGroups={data ? getDetailedStatistics(data) : []}
+        data={data}
         header={
           message && (
             <p className="text-muted-foreground py-6 text-center text-sm">

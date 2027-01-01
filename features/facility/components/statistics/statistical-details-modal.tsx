@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ModalTabs } from '@/shared/ui/modal-tabs';
-import type { StatisticGroup } from '@/features/facility/statistics/facility-statistics-data';
+import type { FacilityStatisticsType } from '@/features/facility/types/facility.types';
 import { StatisticFacilityTab } from './statistics-facility-tab';
 import { StatisticsIndustryTab } from './statistics-industry-tab';
 import { StatisticsChartTab } from './statistics-chart-tab';
@@ -10,14 +10,14 @@ export function FacilityStatisticalDetailsModal({
   accountId,
   open,
   onClose,
-  detailGroups,
+  data,
   header,
 }: {
   batchId: string;
   accountId?: string;
   open: boolean;
   onClose: () => void;
-  detailGroups: StatisticGroup[];
+  data: FacilityStatisticsType | null;
   header?: ReactNode;
 }) {
   return (
@@ -32,13 +32,7 @@ export function FacilityStatisticalDetailsModal({
         {
           key: 'detail',
           label: 'Thống kê chi tiết',
-          content: (
-            <div className="space-y-4">
-              {detailGroups.map((group) => (
-                <StatisticFacilityTab key={group.title} group={group} />
-              ))}
-            </div>
-          ),
+          content: data && <StatisticFacilityTab data={data} />,
         },
         {
           key: 'industry',

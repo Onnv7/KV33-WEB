@@ -24,6 +24,7 @@ import { fieldDrafts, parseFieldDrafts } from '../builtin-fields';
 import { BuiltinFieldSettings } from './builtin-field-settings';
 import {
   formatVietnameseNumber,
+  groupVietnameseNumber,
   parseVietnameseNumber,
 } from '../custom-values';
 import type {
@@ -131,12 +132,12 @@ function ColumnForm({
   const [min, setMin] = useState(
     column?.rules?.min === undefined
       ? ''
-      : formatVietnameseNumber(column.rules.min),
+      : groupVietnameseNumber(formatVietnameseNumber(column.rules.min), true),
   );
   const [max, setMax] = useState(
     column?.rules?.max === undefined
       ? ''
-      : formatVietnameseNumber(column.rules.max),
+      : groupVietnameseNumber(formatVietnameseNumber(column.rules.max), true),
   );
   const [maxLength, setMaxLength] = useState(
     column?.rules?.maxLength === undefined
@@ -578,7 +579,9 @@ function ColumnForm({
                         disabled={busy}
                         value={min}
                         onChange={(event) => {
-                          setMin(event.target.value);
+                          setMin(
+                            groupVietnameseNumber(event.target.value, true),
+                          );
                           setError('');
                         }}
                       />
@@ -590,7 +593,9 @@ function ColumnForm({
                         disabled={busy}
                         value={max}
                         onChange={(event) => {
-                          setMax(event.target.value);
+                          setMax(
+                            groupVietnameseNumber(event.target.value, true),
+                          );
                           setError('');
                         }}
                       />

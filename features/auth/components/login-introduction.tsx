@@ -1,3 +1,4 @@
+import { BrandLogo } from '@/shared/ui/brand-logo';
 export function LoginIntroduction() {
   return (
     <div className="from-primary via-primary to-secondary relative hidden overflow-hidden bg-gradient-to-br p-12 lg:flex lg:flex-col lg:justify-between">
@@ -11,26 +12,7 @@ export function LoginIntroduction() {
       <div className="relative z-10">
         {/* Logo */}
         <div className="mb-10 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20 backdrop-blur-md">
-            <svg
-              className="h-6 w-6 text-white"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 3l8 4.5v5c0 4.8-3.4 7.6-8 8.5-4.6-.9-8-3.7-8-8.5v-5L12 3z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M9 12l2 2 4-4"
-              />
-            </svg>
-          </div>
+          <BrandLogo className="h-12 w-12 rounded-xl ring-2 ring-white/40" />
 
           <div>
             <p className="text-sm font-semibold text-white">

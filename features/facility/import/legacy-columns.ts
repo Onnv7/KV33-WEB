@@ -24,7 +24,7 @@ const legacyOptions: Record<string, string> = {
   [normalizeHeader('Đang hoạt động')]: 'ACTIVE',
   [normalizeHeader('Tạm ngưng hoạt động')]: 'TEMPORARILY_SUSPENDED',
   [normalizeHeader('Ngưng hoạt động')]: 'INACTIVE',
-  [normalizeHeader('Giải thể')]: 'DISSOLVED',
+  [normalizeHeader('Giải thể')]: 'INACTIVE',
   [normalizeHeader('Tổ chức')]: 'ORGANIZATION',
   [normalizeHeader('Cá nhân')]: 'INDIVIDUAL',
   [normalizeHeader('Phụ lục II - Nhóm 1')]: 'APPENDIX_2_GROUP_1',

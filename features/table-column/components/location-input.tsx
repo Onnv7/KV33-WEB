@@ -82,7 +82,9 @@ export function LocationInput({
           onChange(parsed);
         })
         .catch(() => {
-          setError('Không đọc được link rút gọn, hãy mở link rồi copy lại link đầy đủ');
+          setError(
+            'Không đọc được link rút gọn, hãy mở link rồi copy lại link đầy đủ',
+          );
         })
         .finally(() => setResolving(false));
       return;

@@ -1,4 +1,5 @@
-import { Building2, ChevronRight, LogOut, X } from 'lucide-react';
+import { ChevronRight, LogOut, X } from 'lucide-react';
+import { BrandLogo } from '@/shared/ui/brand-logo';
 import { useState } from 'react';
 import { useAuth } from '@/features/auth/context/use-auth';
 import { usePathname } from 'next/navigation';
@@ -59,9 +60,7 @@ export default function DashboardSidebar({
     >
       {/* Logo */}
       <div className="flex h-14 shrink-0 items-center gap-3 border-b border-[var(--color-border)] px-5">
-        <div className="bg-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-card)] text-white">
-          <Building2 size={23} />
-        </div>
+        <BrandLogo />
 
         {sidebarOpen && (
           <div className="min-w-0">

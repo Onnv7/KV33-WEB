@@ -86,7 +86,7 @@ export function ChartCanvas({
   const max = Math.max(
     0,
     ...points.map((point) =>
-      kind === 'area'
+      kind === 'area' || (kind === 'column' && dataset.grouped)
         ? Math.max(0, ...visible.map((s) => point.values[s.index] || 0))
         : total(point),
     ),
@@ -376,6 +376,31 @@ export function ChartCanvas({
                   .find(
                     (series) => (point.values[series.index] || 0) > 0,
                   )?.index;
+                if (dataset.grouped) {
+                  const groupWidth = Math.min(36, step * 0.8);
+                  const slot = groupWidth / Math.max(1, visible.length);
+                  const start = left + step * index + (step - groupWidth) / 2;
+                  return (
+                    <g key={point.id} {...mark(point)}>
+                      {visible.map((series, position) => {
+                        const h =
+                          ((point.values[series.index] || 0) / axisMax) *
+                          plotHeight;
+                        return (
+                          <rect
+                            key={series.id}
+                            x={start + slot * position + 0.5}
+                            y={top + plotHeight - h}
+                            width={Math.max(1, slot - 1)}
+                            height={Math.max(0, h)}
+                            rx={Math.min(3, slot / 3)}
+                            fill={series.color}
+                          />
+                        );
+                      })}
+                    </g>
+                  );
+                }
                 return (
                   <g key={point.id} {...mark(point)}>
                     {visible.map((series) => {

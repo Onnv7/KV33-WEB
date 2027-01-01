@@ -1,5 +1,6 @@
 import { isNumeric } from '@/features/table-column/column-types';
 import { CustomValueFields } from '@/features/table-column/components/custom-value-fields';
+import { NumberInput } from '@/features/table-column/components/number-input';
 import type { CustomDraft } from '@/features/table-column/custom-values';
 import type { TableColumn } from '@/features/table-column/types/table-column.types';
 import { formatNumber } from '@/shared/format-number';
@@ -179,19 +180,16 @@ function FigureInput({
   const integer = column.type === 'INTEGER';
   const value = draft[column.id];
   return (
-    <input
+    <NumberInput
       aria-label={label}
       className={`${inputClass()} text-center tabular-nums ${generated ? 'bg-amber-100!' : ''}`}
-      inputMode={integer ? 'numeric' : 'decimal'}
-      min={0}
+      decimal={!integer && column.type !== 'MONEY'}
       disabled={disabled}
       value={typeof value === 'string' ? value : ''}
-      onChange={(event) =>
+      onValueChange={(next) =>
         onChange({
           ...draft,
-          [column.id]: integer
-            ? event.target.value.replace(/\D/g, '')
-            : event.target.value,
+          [column.id]: integer ? next.replace('-', '') : next,
         })
       }
     />

@@ -19,6 +19,15 @@ function chartFigure(dataset: ChartDataset) {
     (sum, point) => sum + pointSum(point.values),
     0,
   );
+  if (dataset.grouped)
+    return dataset.series
+      .map(
+        (series, index) =>
+          `${series.label}: ${dataset.points
+            .reduce((sum, point) => sum + (point.values[index] ?? 0), 0)
+            .toLocaleString('vi-VN')}`,
+      )
+      .join(' · ');
   if (dataset.kinds[0] === 'donut') {
     const first = dataset.points[0];
     return first
@@ -42,6 +51,19 @@ export function OverviewChart({ dataset }: { dataset: ChartDataset }) {
       <p className="text-muted-foreground truncate text-xs">
         {empty ? 'Chưa có số liệu' : chartFigure(dataset)}
       </p>
+      {dataset.kinds[0] !== 'donut' && dataset.series.length > 1 && (
+        <ul className="text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          {dataset.series.map((series) => (
+            <li key={series.id} className="flex items-center gap-1.5">
+              <span
+                className="h-2.5 w-2.5 rounded-sm"
+                style={{ backgroundColor: series.color }}
+              />
+              {series.label}
+            </li>
+          ))}
+        </ul>
+      )}
       {empty ? (
         <div
           className="text-muted-foreground mt-2 flex items-center justify-center rounded-lg border border-dashed text-sm"

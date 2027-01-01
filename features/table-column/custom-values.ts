@@ -100,7 +100,7 @@ export function customDraft(
 
     if (isNumeric(column.type)) {
       draft[column.id] = value.toLocaleString('vi-VN', {
-        useGrouping: false,
+        useGrouping: 'always',
         maximumFractionDigits: 20,
       });
       continue;
@@ -110,6 +110,20 @@ export function customDraft(
   }
 
   return draft;
+}
+
+export function groupVietnameseNumber(raw: string, decimal: boolean): string {
+  const negative = raw.trimStart().startsWith('-');
+  const typed =
+    decimal && raw.endsWith('.') && !raw.includes(',')
+      ? `${raw.slice(0, -1)},`
+      : raw;
+  const [whole = '', ...rest] = typed.split(',');
+  const digits = whole.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const fraction =
+    decimal && rest.length ? `,${rest.join('').replace(/\D/g, '')}` : '';
+  return `${negative ? '-' : ''}${grouped}${fraction}`;
 }
 
 export function parseVietnameseNumber(raw: string): number | null {
