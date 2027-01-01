@@ -13,6 +13,8 @@ export type AfterTiming = {
   mode: 'after';
   parentId: string;
   delayMinutes: number;
+  weekdays: number[];
+  notBefore: string | null;
 };
 
 export type Timing = FixedTiming | AfterTiming;

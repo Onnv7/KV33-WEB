@@ -50,7 +50,7 @@ export function AccountFormModal({
     if (busy) return;
     const name = username.trim();
     if (
-      !account &&
+      (!account || name !== account.username) &&
       (name.length < 4 || name.length > 50 || !/^[a-zA-Z0-9._]+$/.test(name))
     ) {
       setError(
@@ -110,11 +110,16 @@ export function AccountFormModal({
             variant="compact"
             label="Tên đăng nhập"
             required
-            disabled={!!account || busy}
+            disabled={busy}
             value={username}
             maxLength={50}
             onChange={(e) => setUsername(e.target.value)}
           />
+          {account && username.trim() !== account.username && (
+            <p className="text-muted-foreground -mt-2 text-xs">
+              Sau khi đổi, cán bộ đăng nhập bằng tên mới với mật khẩu cũ.
+            </p>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <TextInput
               id="account-last-name"

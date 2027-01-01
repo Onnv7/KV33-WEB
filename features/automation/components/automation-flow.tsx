@@ -14,7 +14,8 @@ import {
   cardNames,
   cardsById,
   cardTypes,
-  everyDay,
+  earlierThanParent,
+  earliestClock,
   expectedClock,
   infoSignature,
   moveInfoToGroup,
@@ -155,6 +156,12 @@ function Editor({ initial }: { initial: AutomationView }) {
       parent={
         card.timing.mode === 'after' ? byId[card.timing.parentId] : undefined
       }
+      parentTime={
+        card.timing.mode === 'after' && byId[card.timing.parentId]
+          ? earliestClock(byId[card.timing.parentId], byId)
+          : null
+      }
+      earlyParent={earlierThanParent(card, byId)}
       run={view.runs.find((run) => run.type === card.type)}
       today={view.today}
       accounts={view.linkedAccounts}
@@ -162,10 +169,11 @@ function Editor({ initial }: { initial: AutomationView }) {
       dirty={dirty}
       busy={action.busy}
       onChange={(patch) => updateCard(card.id, patch)}
-      onFixed={() => {
-        if (card.timing.mode === 'after')
-          updateCard(card.id, { timing: everyDay() });
-      }}
+      onFixed={(time) =>
+        updateCard(card.id, {
+          timing: { mode: 'fixed', time, weekdays: card.timing.weekdays },
+        })
+      }
       onRemove={() => remove({ kind: 'job', id: card.id })}
       onRerun={() =>
         request(

@@ -1,12 +1,13 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import Link from 'next/link';
 import { LogOut, RotateCcw } from 'lucide-react';
 import { secondaryButton } from '@/features/daily-report/components/report-controls';
 import { formatNotifyDate } from '@/features/notify/notify.constants';
 import { Role, roleLabels } from '@/shared/constants/enum.constant';
 import { choiceClass, inputClass } from '@/shared/ui/form-classes';
+import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { MultiSelect } from '@/shared/ui/multi-select';
 import {
   cardNames,
@@ -31,6 +32,8 @@ const roleOptions = Object.values(Role).map((value) => ({
 export function AutomationPanel({
   card,
   parent,
+  parentTime,
+  earlyParent,
   run,
   today,
   accounts,
@@ -44,6 +47,8 @@ export function AutomationPanel({
 }: {
   card: AutomationNode;
   parent?: AutomationNode;
+  parentTime: string | null;
+  earlyParent: string | null;
   run?: AutomationRun;
   today: string;
   accounts: LinkedAccount[];
@@ -51,11 +56,12 @@ export function AutomationPanel({
   dirty: boolean;
   busy: boolean;
   onChange: (patch: Partial<AutomationNode>) => void;
-  onFixed: () => void;
+  onFixed: (time: string) => void;
   onRemove: () => void;
   onRerun: () => void;
 }) {
   const id = useId();
+  const [unlinkAt, setUnlinkAt] = useState<string | null>(null);
   const { timing } = card;
   const { roles, accountIds } = recipients(card);
   const setTiming = (value: Timing) => onChange({ timing: value });
@@ -102,29 +108,6 @@ export function AutomationPanel({
       </div>
       <fieldset className="space-y-2">
         <legend className="mb-2 font-medium">Giờ chạy</legend>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            name={`${id}-mode`}
-            className={choiceClass}
-            checked={timing.mode === 'fixed'}
-            onChange={onFixed}
-          />
-          Giờ cụ thể
-        </label>
-        {card.chainId !== null && (
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              name={`${id}-mode`}
-              className={choiceClass}
-              checked={timing.mode === 'after'}
-              disabled={timing.mode !== 'after'}
-              readOnly
-            />
-            Theo thẻ trước
-          </label>
-        )}
         {timing.mode === 'fixed' ? (
           <>
             {card.chainId !== null && (
@@ -141,64 +124,122 @@ export function AutomationPanel({
                 setTiming({ ...timing, time: event.target.value })
               }
             />
-            <div className="flex flex-wrap gap-1">
-              {weekdayOrder.map((day) => {
-                const active = timing.weekdays.includes(day);
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      setTiming({
-                        ...timing,
-                        weekdays: active
-                          ? timing.weekdays.filter((item) => item !== day)
-                          : [...timing.weekdays, day],
-                      })
-                    }
-                    className={`h-8 min-w-9 rounded-lg border px-2 text-xs font-medium transition ${
-                      active
-                        ? 'border-primary bg-primary text-white'
-                        : 'border-border hover:bg-muted'
-                    }`}
-                  >
-                    {weekdayLabels[day]}
-                  </button>
-                );
-              })}
-            </div>
           </>
         ) : (
           <>
-            <p>
-              Sau thẻ:{' '}
-              <strong>{parent ? cardNames[parent.type] : 'đã xóa'}</strong>
-            </p>
-            <label htmlFor={`${id}-delay`} className="block">
-              Số phút chờ
+            <div className="flex items-center justify-between gap-2">
+              <p>
+                Nối sau thẻ:{' '}
+                <strong>{parent ? cardNames[parent.type] : 'đã xóa'}</strong>
+                {parentTime && (
+                  <span className="text-muted-foreground"> ({parentTime})</span>
+                )}
+              </p>
+              <button
+                type="button"
+                className="text-primary hover:bg-muted shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs font-medium"
+                onClick={() =>
+                  setUnlinkAt(timing.notBefore ?? parentTime ?? '07:00')
+                }
+              >
+                Hủy nối
+              </button>
+            </div>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name={`${id}-mode`}
+                className={choiceClass}
+                checked={timing.notBefore === null}
+                onChange={() => setTiming({ ...timing, notBefore: null })}
+              />
+              Theo thẻ trước
             </label>
-            <input
-              id={`${id}-delay`}
-              type="number"
-              min={0}
-              max={maxDelayMinutes}
-              className={inputClass()}
-              value={
-                Number.isNaN(timing.delayMinutes) ? '' : timing.delayMinutes
-              }
-              onChange={(event) =>
-                setTiming({
-                  ...timing,
-                  delayMinutes:
-                    event.target.value === ''
-                      ? Number.NaN
-                      : Number(event.target.value),
-                })
-              }
-            />
+            {timing.notBefore === null && (
+              <>
+                <label htmlFor={`${id}-delay`} className="block">
+                  Chạy sau khi thẻ trước xong (phút)
+                </label>
+                <input
+                  id={`${id}-delay`}
+                  type="number"
+                  min={0}
+                  max={maxDelayMinutes}
+                  className={inputClass()}
+                  value={
+                    Number.isNaN(timing.delayMinutes) ? '' : timing.delayMinutes
+                  }
+                  onChange={(event) =>
+                    setTiming({
+                      ...timing,
+                      delayMinutes:
+                        event.target.value === ''
+                          ? Number.NaN
+                          : Number(event.target.value),
+                    })
+                  }
+                />
+              </>
+            )}
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name={`${id}-mode`}
+                className={choiceClass}
+                checked={timing.notBefore !== null}
+                onChange={() =>
+                  setTiming({
+                    ...timing,
+                    delayMinutes: 0,
+                    notBefore: parentTime ?? '07:00',
+                  })
+                }
+              />
+              Giờ cụ thể
+            </label>
+            {timing.notBefore !== null && (
+              <>
+                <input
+                  type="time"
+                  aria-label="Giờ cụ thể"
+                  className={inputClass()}
+                  value={timing.notBefore}
+                  onChange={(event) =>
+                    setTiming({
+                      ...timing,
+                      notBefore: event.target.value || parentTime || '07:00',
+                    })
+                  }
+                />
+                {earlyParent ? (
+                  <div className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
+                    <p>
+                      {timing.notBefore} sớm hơn thẻ trước ({earlyParent}). Chọn
+                      từ {earlyParent} trở đi, hoặc hủy nối.
+                    </p>
+                    <button
+                      type="button"
+                      className="mt-1 cursor-pointer font-medium underline"
+                      onClick={() => setUnlinkAt(timing.notBefore)}
+                    >
+                      Hủy nối để chạy lúc {timing.notBefore}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-xs">
+                    Nếu tới giờ này mà thẻ trước chưa xong thì chờ thẻ trước
+                    xong rồi chạy ngay.
+                  </p>
+                )}
+              </>
+            )}
           </>
         )}
+        <p>Chạy vào các thứ</p>
+        <WeekdayPicker
+          weekdays={timing.weekdays}
+          onChange={(weekdays) => setTiming({ ...timing, weekdays })}
+        />
       </fieldset>
       {card.type === 'zalo_word_link' && (
         <div className="space-y-2">
@@ -272,6 +313,59 @@ export function AutomationPanel({
           </button>
         )}
       </div>
+      <ConfirmModal
+        open={unlinkAt !== null}
+        title="Hủy nối với thẻ trước"
+        confirmLabel="Hủy nối"
+        loadingLabel="Đang xử lý..."
+        isLoading={false}
+        onConfirm={() => {
+          if (unlinkAt !== null) onFixed(unlinkAt);
+          setUnlinkAt(null);
+        }}
+        onClose={() => setUnlinkAt(null)}
+      >
+        Thẻ sẽ không chờ{' '}
+        <strong>{parent ? cardNames[parent.type] : 'thẻ trước'}</strong> nữa mà
+        chạy lúc <strong>{unlinkAt}</strong> vào các thứ đã chọn.
+      </ConfirmModal>
+    </div>
+  );
+}
+
+function WeekdayPicker({
+  weekdays,
+  onChange,
+}: {
+  weekdays: number[];
+  onChange: (weekdays: number[]) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {weekdayOrder.map((day) => {
+        const active = weekdays.includes(day);
+        return (
+          <button
+            key={day}
+            type="button"
+            aria-pressed={active}
+            onClick={() =>
+              onChange(
+                active
+                  ? weekdays.filter((item) => item !== day)
+                  : [...weekdays, day],
+              )
+            }
+            className={`h-8 min-w-9 rounded-lg border px-2 text-xs font-medium transition ${
+              active
+                ? 'border-primary bg-primary text-white'
+                : 'border-border hover:bg-muted'
+            }`}
+          >
+            {weekdayLabels[day]}
+          </button>
+        );
+      })}
     </div>
   );
 }

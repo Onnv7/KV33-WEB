@@ -6,7 +6,7 @@ export const authService = {
   handleOnLogin: async (data: LoginFormData) => {
     const response = await authApi.login(data);
     if (response) {
-      tokenStore.set(response.accessToken);
+      tokenStore.set(response.accessToken, data.rememberMe ?? false);
     }
 
     return response;

@@ -102,7 +102,7 @@ export const accountApi = {
     );
     return data.data;
   },
-  async update(id: string, body: AccountInput) {
+  async update(id: string, body: AccountInput & { username?: string }) {
     const { data } = await axiosAuth.patch<ApiResponse<unknown>>(
       `${ApiPath.ACCOUNT}/${id}`,
       body,

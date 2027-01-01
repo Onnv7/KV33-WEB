@@ -13,7 +13,11 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
 
-  login: (data: { username: string; password: string }) => Promise<void>;
+  login: (data: {
+    username: string;
+    password: string;
+    rememberMe?: boolean;
+  }) => Promise<void>;
 
   logout: () => void;
 }

@@ -147,6 +147,7 @@ export function LoginForm() {
         <label className="flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
+            {...register('rememberMe')}
             className="text-primary focus:ring-primary/20 h-4 w-4 rounded border-slate-300 focus:ring-2"
           />
 

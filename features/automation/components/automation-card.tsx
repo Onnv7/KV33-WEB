@@ -31,18 +31,19 @@ export const cardIcons: Record<NodeType, LucideIcon> = {
 
 export const cardLinks: Record<NodeType, string> = {
   figures_random: RouteConstant.dashboard.settings.figuresRandom,
-  report_open: RouteConstant.dashboard.settings.dailyReport,
-  report_lock: RouteConstant.dashboard.settings.dailyReport,
+  report_open: RouteConstant.dashboard.dailyReport.inspections,
+  report_lock: RouteConstant.dashboard.dailyReport.inspections,
   daily_word: RouteConstant.dashboard.settings.dailyWord,
   zalo_word_link: RouteConstant.dashboard.notify.zaloConfiguration,
 };
 
-export const runStates: Record<RunStatus, { label: string; tone: BadgeTone }> = {
-  ok: { label: 'Xong', tone: 'emerald' },
-  error: { label: 'Lỗi', tone: 'red' },
-  skipped: { label: 'Bỏ qua', tone: 'neutral' },
-  running: { label: 'Đang chạy', tone: 'sky' },
-};
+export const runStates: Record<RunStatus, { label: string; tone: BadgeTone }> =
+  {
+    ok: { label: 'Xong', tone: 'emerald' },
+    error: { label: 'Lỗi', tone: 'red' },
+    skipped: { label: 'Bỏ qua', tone: 'neutral' },
+    running: { label: 'Đang chạy', tone: 'sky' },
+  };
 
 export function RunBadge({
   run,

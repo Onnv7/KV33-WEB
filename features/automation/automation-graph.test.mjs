@@ -10,6 +10,9 @@ import {
   moveToGroup,
   removeGroup,
   renameGroup,
+  earlierThanParent,
+  earliestClock,
+  timingText,
   toEdges,
   toFlowNode,
   validateDraft,
@@ -24,6 +27,8 @@ const after = (parentId, delayMinutes = 0) => ({
   mode: 'after',
   parentId,
   delayMinutes,
+  weekdays: [0, 1, 2, 3, 4, 5, 6],
+  notBefore: null,
 });
 const chain = {
   id: 'chain',
@@ -247,4 +252,77 @@ test('weekdays and expected times are readable', () => {
   assert.equal(formatWeekdays([0, 1, 3]), 'T2, T4, CN');
   assert.equal(expectedClock('2026-12-30T10:05:00.000Z'), '17:05');
   assert.equal(expectedClock('17:05'), '17:05');
+});
+
+test('a chained card keeps its own weekdays', () => {
+  const card = {
+    id: 'c',
+    type: 'figures_random',
+    enabled: true,
+    runOnFailure: false,
+    timing: { ...after('p'), weekdays: [1, 2, 3, 4, 5, 6] },
+    config: {},
+    x: 0,
+    y: 0,
+    chainId: 'g',
+  };
+  const parent = {
+    ...card,
+    id: 'p',
+    type: 'report_lock',
+    timing: { mode: 'fixed', time: '17:00', weekdays: [0, 1, 2, 3, 4, 5, 6] },
+  };
+  assert.equal(
+    timingText(card, { p: parent, c: card }),
+    'Ngay sau Khóa báo cáo · T2–T7',
+  );
+  assert.equal(
+    timingText({ ...card, timing: after('p') }, { p: parent }),
+    'Ngay sau Khóa báo cáo',
+  );
+  assert.equal(
+    timingText(
+      { ...card, timing: { ...after('p'), notBefore: '17:30' } },
+      { p: parent },
+    ),
+    'Lúc 17:30, sau Khóa báo cáo',
+  );
+});
+
+test('a chained time may not be earlier than the card before it', () => {
+  const base = {
+    enabled: true,
+    runOnFailure: false,
+    config: {},
+    x: 0,
+    y: 0,
+    chainId: 'g',
+  };
+  const lock = {
+    ...base,
+    id: 'lock',
+    type: 'report_lock',
+    timing: { mode: 'fixed', time: '17:00', weekdays: [0, 1, 2, 3, 4, 5, 6] },
+  };
+  const figures = {
+    ...base,
+    id: 'fig',
+    type: 'figures_random',
+    timing: { ...after('lock', 10), notBefore: '16:00' },
+  };
+  const word = {
+    ...base,
+    id: 'word',
+    type: 'daily_word',
+    timing: after('fig', 5),
+  };
+  const drafts = { lock, fig: figures, word };
+  assert.equal(earlierThanParent(figures, drafts), '17:00');
+  assert.equal(earliestClock(word, drafts), '17:15');
+  const later = {
+    ...figures,
+    timing: { ...figures.timing, notBefore: '17:30' },
+  };
+  assert.equal(earlierThanParent(later, { ...drafts, fig: later }), null);
+  assert.equal(earliestClock(word, { ...drafts, fig: later }), '17:35');
 });

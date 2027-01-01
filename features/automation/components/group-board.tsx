@@ -211,6 +211,11 @@ export function GroupBoard({
                 parentId: connection.source,
                 delayMinutes:
                   card.timing.mode === 'after' ? card.timing.delayMinutes : 0,
+                weekdays: card.timing.weekdays,
+                notBefore:
+                  card.timing.mode === 'after'
+                    ? card.timing.notBefore
+                    : card.timing.time || null,
               },
             }
           : card,

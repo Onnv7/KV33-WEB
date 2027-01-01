@@ -58,7 +58,11 @@ function fixedAtExpected(
     : value;
   return {
     ...card,
-    timing: { ...everyDay(), time: expectedClock(rounded) || '07:00' },
+    timing: {
+      ...everyDay(),
+      time: expectedClock(rounded) || '07:00',
+      weekdays: card.timing.weekdays,
+    },
   };
 }
 
@@ -245,9 +249,74 @@ export function isCycle(
   if (!child) return false;
   drafts[childId] = {
     ...child,
-    timing: { mode: 'after', parentId, delayMinutes: 0 },
+    timing: {
+      mode: 'after',
+      parentId,
+      delayMinutes: 0,
+      weekdays: child.timing.weekdays,
+      notBefore: null,
+    },
   };
   return inCycle(childId, drafts);
+}
+
+const clockPattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function toMinutes(clock: string) {
+  const [hours, minutes] = clock.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
+function toClock(total: number) {
+  const minutes = Math.min(total, 23 * 60 + 59);
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+function earliestMinutes(
+  card: AutomationNode,
+  drafts: Record<string, AutomationNode>,
+  seen = new Set<string>(),
+): number | null {
+  const { timing } = card;
+  if (timing.mode === 'fixed')
+    return clockPattern.test(timing.time) ? toMinutes(timing.time) : null;
+  const parent = drafts[timing.parentId];
+  if (!parent || seen.has(card.id)) return null;
+  seen.add(card.id);
+  const parentAt = earliestMinutes(parent, drafts, seen);
+  const afterParent =
+    parentAt === null || !Number.isInteger(timing.delayMinutes)
+      ? null
+      : parentAt + timing.delayMinutes;
+  const own =
+    timing.notBefore && clockPattern.test(timing.notBefore)
+      ? toMinutes(timing.notBefore)
+      : null;
+  if (afterParent === null) return own;
+  return own === null ? afterParent : Math.max(afterParent, own);
+}
+
+export function earliestClock(
+  card: AutomationNode,
+  drafts: Record<string, AutomationNode>,
+) {
+  const minutes = earliestMinutes(card, drafts);
+  return minutes === null ? null : toClock(minutes);
+}
+
+export function earlierThanParent(
+  card: AutomationNode,
+  drafts: Record<string, AutomationNode>,
+) {
+  const { timing } = card;
+  if (timing.mode !== 'after' || !timing.notBefore) return null;
+  const parent = drafts[timing.parentId];
+  const parentAt = parent ? earliestMinutes(parent, drafts) : null;
+  return parentAt !== null &&
+    clockPattern.test(timing.notBefore) &&
+    toMinutes(timing.notBefore) < parentAt
+    ? toClock(parentAt)
+    : null;
 }
 
 function cardError(
@@ -259,11 +328,11 @@ function cardError(
   if (!cardTypes.includes(card.type)) return 'Loại thẻ không hợp lệ.';
   if (timing.mode === 'after' && card.chainId === null)
     return `Thẻ "${cardNames[card.type]}" chưa thuộc nhóm phải có giờ cụ thể.`;
+  if (!timing.weekdays.length) return 'Chọn ít nhất một thứ.';
+  if (timing.weekdays.some((day) => !weekdayOrder.includes(day)))
+    return 'Thứ không hợp lệ.';
   if (timing.mode === 'fixed') {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timing.time)) return 'Chọn giờ chạy.';
-    if (!timing.weekdays.length) return 'Chọn ít nhất một thứ.';
-    if (timing.weekdays.some((day) => !weekdayOrder.includes(day)))
-      return 'Thứ không hợp lệ.';
   } else {
     if (timing.parentId === card.id) return 'Thẻ không thể nối vào chính nó.';
     if (!drafts[timing.parentId]) return 'Thẻ phía trước không còn tồn tại.';
@@ -274,6 +343,14 @@ function cardError(
       timing.delayMinutes > maxDelayMinutes
     )
       return `Số phút chờ phải là số nguyên từ 0 đến ${maxDelayMinutes}.`;
+    if (
+      timing.notBefore !== null &&
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(timing.notBefore)
+    )
+      return 'Chọn giờ chạy.';
+    const parentAt = earlierThanParent(card, drafts);
+    if (parentAt)
+      return `Giờ chạy phải từ ${parentAt} trở đi (giờ của thẻ trước), hoặc hủy nối.`;
   }
   if (card.type === 'zalo_word_link') {
     const { roles, accountIds } = recipients(card);
@@ -344,9 +421,17 @@ export function timingText(
     return `${timing.time || '--:--'} · ${formatWeekdays(timing.weekdays) || 'chưa chọn thứ'}`;
   const parent = drafts[timing.parentId];
   const name = parent ? cardNames[parent.type] : 'thẻ chưa xác định';
-  return timing.delayMinutes > 0
-    ? `Sau ${name} ${timing.delayMinutes} phút`
-    : `Ngay sau ${name}`;
+  const text =
+    timing.delayMinutes > 0
+      ? `Sau ${name} ${timing.delayMinutes} phút`
+      : `Ngay sau ${name}`;
+  const withTime = timing.notBefore
+    ? `Lúc ${timing.notBefore}, sau ${name}`
+    : text;
+  const days = formatWeekdays(timing.weekdays);
+  return days === 'Hằng ngày'
+    ? withTime
+    : `${withTime} · ${days || 'chưa chọn thứ'}`;
 }
 
 export function expectedClock(value: string | null | undefined) {
@@ -383,7 +468,12 @@ export function signature(cards: AutomationNode[], layout = true) {
           card.runOnFailure,
           timing.mode === 'fixed'
             ? [timing.time, [...timing.weekdays].sort()]
-            : [timing.parentId, timing.delayMinutes],
+            : [
+                timing.parentId,
+                timing.delayMinutes,
+                [...timing.weekdays].sort(),
+                timing.notBefore,
+              ],
           [...roles].sort(),
           [...accountIds].sort(),
           ...(layout ? [card.chainId, card.x, card.y] : []),

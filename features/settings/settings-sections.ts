@@ -10,7 +10,6 @@ export type SettingsSection = {
 const settings = RouteConstant.dashboard.settings;
 
 export const settingsSections: SettingsSection[] = [
-  { label: 'Báo cáo ngày', href: settings.dailyReport, roles: [Role.ADMIN] },
   { label: 'Cột dữ liệu', href: settings.columns, roles: [Role.ADMIN] },
   { label: 'Báo cáo Word', href: settings.dailyWord, roles: [Role.ADMIN] },
   { label: 'Mẫu đăng ký kiểm tra', href: settings.inspectionDocs, roles: [Role.ADMIN] },

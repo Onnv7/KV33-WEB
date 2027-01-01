@@ -1,15 +1,18 @@
 'use client';
 
-import Link from 'next/link';
-import { Settings } from 'lucide-react';
-import { RouteConstant } from '@/shared/constants/route.constant';
 import { useDailyReport } from '../context/daily-report-context';
+import { useReportAction } from '../hooks/use-report-action';
+import { reportService } from '../report.service';
 import { windowTimes } from './report-window';
 
 export function ReportWindowStatus() {
   const { isAdmin, reportWindow, refresh } = useDailyReport();
   const { data, error } = reportWindow;
   const { message, label, changeText } = windowTimes(data);
+  const { busy, run } = useReportAction(
+    refresh,
+    'Mở hoặc khóa thủ công có hiệu lực đến mốc tự động tiếp theo.',
+  );
   const dot = error
     ? 'bg-amber-500'
     : data?.isOpen
@@ -54,15 +57,21 @@ export function ReportWindowStatus() {
           )}
         </div>
       )}
-      {isAdmin && (
-        <Link
-          href={RouteConstant.dashboard.settings.dailyReport}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md transition"
-          title="Cài đặt giờ nhập"
-          aria-label="Cài đặt giờ nhập"
+      {isAdmin && data && (
+        <button
+          type="button"
+          disabled={busy}
+          className="text-primary hover:bg-muted shrink-0 cursor-pointer rounded-md px-2 py-1 font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
+          title="Có hiệu lực đến mốc tự động tiếp theo"
+          onClick={() =>
+            void run(
+              () => reportService.setManual(!data.isOpen),
+              data.isOpen ? 'Đã khóa nhập báo cáo' : 'Đã mở nhập báo cáo',
+            )
+          }
         >
-          <Settings size={16} aria-hidden />
-        </Link>
+          {data.isOpen ? 'Khóa nhập ngay' : 'Mở nhập ngay'}
+        </button>
       )}
     </div>
   );

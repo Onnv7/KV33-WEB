@@ -104,10 +104,16 @@ export default function AccountScreen() {
         });
         setPage(1);
       } else if (form) {
-        await accountApi.update(form.id, fields);
+        const renamed = username !== form.username;
+        await accountApi.update(
+          form.id,
+          renamed ? { ...fields, username } : fields,
+        );
         toast.success({
           title: 'Sửa tài khoản',
-          message: 'Đã cập nhật tài khoản.',
+          message: renamed
+            ? `Đã đổi tên đăng nhập từ ${form.username} sang ${username}.`
+            : 'Đã cập nhật tài khoản.',
         });
       }
       setForm(null);
