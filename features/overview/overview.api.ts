@@ -10,13 +10,13 @@ export async function getOverview(): Promise<OverviewView> {
   return data.data;
 }
 
-export async function getOfficerStats(
-  day: string,
-  range?: { from: string; to: string },
-): Promise<OfficerStatsView> {
+export async function getOfficerStats(range: {
+  from: string;
+  to: string;
+}): Promise<OfficerStatsView> {
   const { data } = await axiosAuth.get<ApiResponse<OfficerStatsView>>(
     `${ApiPath.OVERVIEW}/officers`,
-    { params: { day, ...range } },
+    { params: range },
   );
   return data.data;
 }

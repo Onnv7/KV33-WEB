@@ -1,30 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { LoadError } from '@/features/daily-report/components/report-controls';
 import { formatDate } from '@/shared/format-date';
 import { useResource } from '@/shared/hooks/use-resource';
 import { getOfficerStats } from '../overview.api';
-import type {
-  OfficerStatsRow,
-  OfficerStatsView,
-  PeriodCounts,
-} from '../types/overview.types';
+import type { OfficerStatsRow } from '../types/overview.types';
 
-type Period = keyof PeriodCounts;
-
-const periods: { id: Period; label: string; name: string }[] = [
-  { id: 'day', label: 'Ngày', name: 'Trong ngày' },
-  { id: 'week', label: 'Tuần', name: 'Trong tuần' },
-  { id: 'month', label: 'Tháng', name: 'Trong tháng' },
-  { id: 'range', label: 'Khoảng ngày', name: 'Từ ngày đến ngày' },
-];
+type Range = { from: string; to: string };
 
 const dateClass =
   'border-border focus:border-primary h-8 rounded-lg border bg-white px-2.5 text-sm tabular-nums outline-none';
 
 const number = (value: number) => value.toLocaleString('vi-VN');
+const money = (value: number) =>
+  `${Math.round(value).toLocaleString('vi-VN')} đ`;
 
 function shiftDay(day: string, offset: number) {
   const date = new Date(`${day}T00:00:00.000Z`);
@@ -32,8 +22,23 @@ function shiftDay(day: string, offset: number) {
   return date.toISOString().slice(0, 10);
 }
 
-function periodRange(view: OfficerStatsView, period: Period) {
-  const { from, to } = view.periods[period];
+function presets(today: string): { id: string; label: string; range: Range }[] {
+  return [
+    { id: 'week', label: 'Tuần này', range: thisWeek(today) },
+    {
+      id: 'month',
+      label: 'Tháng này',
+      range: { from: `${today.slice(0, 7)}-01`, to: today },
+    },
+  ];
+}
+
+function thisWeek(today: string): Range {
+  const weekday = (new Date(`${today}T00:00:00.000Z`).getUTCDay() + 6) % 7;
+  return { from: shiftDay(today, -weekday), to: today };
+}
+
+function rangeText({ from, to }: Range) {
   return from === to
     ? formatDate(from)
     : `${formatDate(from)} – ${formatDate(to)}`;
@@ -43,20 +48,12 @@ function sum(rows: OfficerStatsRow[], pick: (row: OfficerStatsRow) => number) {
   return rows.reduce((total, row) => total + pick(row), 0);
 }
 
-function Meter({
-  value,
-  max,
-  tone,
-}: {
-  value: number;
-  max: number;
-  tone: 'sky' | 'orange';
-}) {
+function Meter({ value, max }: { value: number; max: number }) {
   return (
     <div className="flex items-center justify-end gap-3">
       <div className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-slate-100 sm:block">
         <div
-          className={`h-full rounded-full ${tone === 'sky' ? 'bg-sky-500' : 'bg-orange-500'}`}
+          className="h-full rounded-full bg-sky-500"
           style={{ width: `${max ? (value / max) * 100 : 0}%` }}
         />
       </div>
@@ -65,6 +62,23 @@ function Meter({
       >
         {number(value)}
       </span>
+    </div>
+  );
+}
+
+function Penalties({ count, amount }: { count: number; amount: number }) {
+  return (
+    <div className="text-right">
+      <span
+        className={`tabular-nums ${count ? 'font-semibold' : 'text-slate-300'}`}
+      >
+        {number(count)}
+      </span>
+      <div
+        className={`mt-0.5 text-xs tabular-nums ${amount ? 'font-medium text-orange-600' : 'text-slate-300'}`}
+      >
+        {money(amount)}
+      </div>
     </div>
   );
 }
@@ -89,27 +103,25 @@ function Managed({ managed }: Pick<OfficerStatsRow, 'managed'>) {
 }
 
 export function OfficerStats({ today }: { today: string }) {
-  const [day, setDay] = useState(today);
-  const [period, setPeriod] = useState<Period>('day');
-  const [from, setFrom] = useState(shiftDay(today, -6));
-  const [to, setTo] = useState(today);
-  const range = from <= to ? { from, to } : { from: to, to: from };
+  const [range, setRange] = useState<Range>(() => thisWeek(today));
+  const from = range.from <= range.to ? range.from : range.to;
+  const to = range.from <= range.to ? range.to : range.from;
   const { data, error, loading, retry } = useResource(
-    `overview-officers:${day}:${range.from}:${range.to}`,
-    () => getOfficerStats(day, range),
+    `overview-officers:${from}:${to}`,
+    () => getOfficerStats({ from, to }),
   );
   const rows = [...(data?.officers ?? [])].sort(
     (left, right) =>
-      right.registered[period] - left.registered[period] ||
-      right.penalties[period] - left.penalties[period] ||
+      right.inspected - left.inspected ||
+      right.penalties - left.penalties ||
       left.name.localeCompare(right.name, 'vi'),
   );
-  const maxRegistered = Math.max(
-    0,
-    ...rows.map((row) => row.registered[period]),
+  const maxInspected = Math.max(0, ...rows.map((row) => row.inspected));
+  const maxPenalties = Math.max(0, ...rows.map((row) => row.penalties));
+  const quick = presets(today);
+  const active = quick.find(
+    ({ range: preset }) => preset.from === from && preset.to === to,
   );
-  const maxPenalties = Math.max(0, ...rows.map((row) => row.penalties[period]));
-  const current = periods.find(({ id }) => id === period) ?? periods[0];
 
   return (
     <section className="border-border bg-card rounded-xl border shadow-sm">
@@ -117,98 +129,58 @@ export function OfficerStats({ today }: { today: string }) {
         <div>
           <h2 className="text-base font-semibold">Số liệu theo cán bộ</h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
-            {current.name}
-            {data ? ` · ${periodRange(data, period)}` : ''}
+            {active ? `${active.label} · ` : ''}
+            {rangeText({ from, to })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div
-            role="tablist"
-            aria-label="Kỳ thống kê"
+            aria-label="Chọn nhanh"
             className="inline-flex rounded-lg bg-slate-100 p-1"
           >
-            {periods.map(({ id, label }) => (
+            {quick.map((preset) => (
               <button
-                key={id}
+                key={preset.id}
                 type="button"
-                role="tab"
-                aria-selected={period === id}
-                onClick={() => setPeriod(id)}
-                className={`min-w-14 rounded-md px-3 py-1 text-sm transition ${
-                  period === id
-                    ? 'text-foreground bg-white font-semibold shadow-sm'
+                aria-pressed={active?.id === preset.id}
+                onClick={() => setRange(preset.range)}
+                className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+                  active?.id === preset.id
+                    ? 'text-foreground bg-white shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {label}
+                {preset.label}
               </button>
             ))}
           </div>
-          {period === 'range' ? (
-            <div className="inline-flex items-center gap-1.5 text-sm">
-              <span className="text-muted-foreground text-xs">Từ</span>
-              <input
-                type="date"
-                value={from}
-                max={to}
-                onChange={(event) =>
-                  event.target.value && setFrom(event.target.value)
-                }
-                aria-label="Từ ngày"
-                className={dateClass}
-              />
-              <span className="text-muted-foreground text-xs">đến</span>
-              <input
-                type="date"
-                value={to}
-                min={from}
-                max="9999-12-31"
-                onChange={(event) =>
-                  event.target.value && setTo(event.target.value)
-                }
-                aria-label="Đến ngày"
-                className={dateClass}
-              />
-            </div>
-          ) : (
-            <div className="inline-flex items-center gap-1">
-              <button
-                type="button"
-                aria-label="Ngày trước"
-                onClick={() => setDay(shiftDay(day, -1))}
-                className="text-muted-foreground hover:text-foreground flex h-8 w-8 items-center justify-center rounded-lg hover:bg-slate-100"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <input
-                type="date"
-                value={day}
-                max="9999-12-31"
-                onChange={(event) =>
-                  event.target.value && setDay(event.target.value)
-                }
-                aria-label="Ngày xem số liệu"
-                className="border-border focus:border-primary h-8 rounded-lg border bg-white px-2.5 text-sm tabular-nums outline-none"
-              />
-              <button
-                type="button"
-                aria-label="Ngày sau"
-                onClick={() => setDay(shiftDay(day, 1))}
-                className="text-muted-foreground hover:text-foreground flex h-8 w-8 items-center justify-center rounded-lg hover:bg-slate-100"
-              >
-                <ChevronRight size={16} />
-              </button>
-              {day !== today && (
-                <button
-                  type="button"
-                  onClick={() => setDay(today)}
-                  className="border-border hover:bg-muted ml-1 h-8 rounded-lg border px-3 text-sm"
-                >
-                  Hôm nay
-                </button>
-              )}
-            </div>
-          )}
+          <div className="inline-flex items-center gap-1.5 text-sm">
+            <span className="text-muted-foreground text-xs">Từ</span>
+            <input
+              type="date"
+              value={range.from}
+              max={range.to}
+              onChange={(event) =>
+                event.target.value &&
+                setRange({ ...range, from: event.target.value })
+              }
+              aria-label="Từ ngày"
+              className={dateClass}
+            />
+            <span className="text-muted-foreground text-xs">đến</span>
+            <input
+              type="date"
+              value={range.to}
+              min={range.from}
+              max="9999-12-31"
+              onChange={(event) =>
+                event.target.value &&
+                setRange({ ...range, to: event.target.value })
+              }
+              aria-label="Đến ngày"
+              className={dateClass}
+            />
+          </div>
         </div>
       </header>
 
@@ -241,13 +213,16 @@ export function OfficerStats({ today }: { today: string }) {
                 <th className="py-2.5 pr-6 text-right font-medium">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-sky-500" />
-                    Cơ sở kiểm tra
+                    Cơ sở đã kiểm tra
                   </span>
                 </th>
                 <th className="py-2.5 pr-4 text-right font-medium">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-orange-500" />
                     Cơ sở xử phạt
+                  </span>
+                  <span className="block text-[11px] font-normal text-slate-400">
+                    Số cơ sở · Tổng tiền phạt
                   </span>
                 </th>
               </tr>
@@ -276,18 +251,23 @@ export function OfficerStats({ today }: { today: string }) {
                       <Managed managed={row.managed} />
                     </td>
                     <td className="py-2.5 pr-6">
-                      <Meter
-                        value={row.registered[period]}
-                        max={maxRegistered}
-                        tone="sky"
-                      />
+                      <Meter value={row.inspected} max={maxInspected} />
                     </td>
                     <td className="py-2.5 pr-4">
-                      <Meter
-                        value={row.penalties[period]}
-                        max={maxPenalties}
-                        tone="orange"
-                      />
+                      <div className="flex items-center justify-end gap-3">
+                        <div className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-slate-100 sm:block">
+                          <div
+                            className="h-full rounded-full bg-orange-500"
+                            style={{
+                              width: `${maxPenalties ? (row.penalties / maxPenalties) * 100 : 0}%`,
+                            }}
+                          />
+                        </div>
+                        <Penalties
+                          count={row.penalties}
+                          amount={row.penaltyAmount}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -317,10 +297,13 @@ export function OfficerStats({ today }: { today: string }) {
                     />
                   </td>
                   <td className="py-2.5 pr-6 text-right tabular-nums">
-                    {number(sum(rows, (row) => row.registered[period]))}
+                    {number(sum(rows, (row) => row.inspected))}
                   </td>
-                  <td className="py-2.5 pr-4 text-right tabular-nums">
-                    {number(sum(rows, (row) => row.penalties[period]))}
+                  <td className="py-2.5 pr-4">
+                    <Penalties
+                      count={sum(rows, (row) => row.penalties)}
+                      amount={sum(rows, (row) => row.penaltyAmount)}
+                    />
                   </td>
                 </tr>
               </tfoot>
@@ -330,8 +313,8 @@ export function OfficerStats({ today }: { today: string }) {
       )}
       <p className="border-border text-muted-foreground border-t px-4 py-2.5 text-xs">
         Cơ sở hiện hành lấy theo đợt quản lý đang mở, không đổi theo ngày chọn.
-        Cơ sở kiểm tra tính theo ngày kiểm tra đã đăng ký; tuần tính từ thứ Hai
-        đến Chủ nhật; khoảng ngày tối đa 367 ngày.
+        Cơ sở đã kiểm tra và xử phạt tính theo ngày báo cáo; khoảng ngày tối đa
+        367 ngày.
       </p>
     </section>
   );

@@ -24,6 +24,7 @@ import { LastUpdateInfo } from '@/shared/ui/last-update';
 import { Modal } from '@/shared/ui/modal';
 import { reportDate, vietnamTime } from '../date-ranges';
 import { hasStatusColumn, reportText, yesNo } from '../report-values';
+import { FacilityChangesDetail } from './facility-changes';
 import type { Report } from '../types/report.types';
 
 function DetailSection({
@@ -162,6 +163,7 @@ export function ReportDetail({
       onClose={onClose}
     >
       <div className="space-y-4 text-sm">
+        <FacilityChangesDetail changes={facility.changes} />
         <DetailSection title="Cơ sở">
           <DetailRow label="Tên cơ sở">{reportText(facility.name)}</DetailRow>
           <DetailRow label="Địa chỉ">{reportText(facility.address)}</DetailRow>

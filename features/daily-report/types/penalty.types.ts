@@ -6,7 +6,7 @@ import type {
   CustomValueChanges,
   CustomValues,
 } from '@/features/table-column/types/table-column.types';
-import type { DateRange } from './report.types';
+import type { DateRange, FacilityChange } from './report.types';
 
 export type PenaltySaveBody = {
   customValues: CustomValueChanges;
@@ -29,6 +29,7 @@ export type Penalty = {
     pc07RecordCode: string | null;
     field: string | null;
     industry: string | null;
+    changes?: FacilityChange[];
   };
   inspectionType: { id: string; name: string };
   officerId: string;

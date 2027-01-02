@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
+  ArrowRightLeft,
   ChevronDown,
   Copy,
   FileSpreadsheet,
@@ -17,6 +18,8 @@ import {
   useFacilityExport,
 } from './facility-export-buttons';
 import { QuickEditModal } from '../quick-edit/quick-edit-modal';
+import { TransferInbox } from '../../transfer/transfer-inbox';
+import { TransferModal } from '../../transfer/transfer-modal';
 
 import type { useFacilityList } from '../../hooks/use-facility-list';
 export function FacilityListActions({
@@ -25,6 +28,7 @@ export function FacilityListActions({
   model: ReturnType<typeof useFacilityList>;
 }) {
   const [quickEditOpen, setQuickEditOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -33,6 +37,7 @@ export function FacilityListActions({
     canEditMine,
     canEditAll,
     isAdmin,
+    isMine,
     canDelete,
     batches,
     selectedBatchId,
@@ -40,6 +45,9 @@ export function FacilityListActions({
     setShowCreateModal,
     deleteMode,
     setDeleteMode,
+    transferMode,
+    setTransferMode,
+    canTransfer,
     selectedFacilityIds,
     setSelectedFacilityIds,
     isDeleting,
@@ -98,7 +106,30 @@ export function FacilityListActions({
       </div>
 
       <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-        {!deleteMode && (
+        {transferMode && (
+          <>
+            <button
+              type="button"
+              disabled={selectedFacilityIds.length === 0}
+              onClick={() => setTransferOpen(true)}
+              className="bg-primary hover:bg-primary-hover inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+            >
+              <ArrowRightLeft size={16} aria-hidden />
+              Điều chuyển đã chọn ({selectedFacilityIds.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTransferMode(false);
+                setSelectedFacilityIds([]);
+              }}
+              className="border-border bg-background hover:bg-muted inline-flex h-9 items-center rounded-lg border px-3 text-sm font-medium shadow-sm"
+            >
+              Hủy chọn
+            </button>
+          </>
+        )}
+        {!deleteMode && !transferMode && (
           <div
             ref={dropdownRef}
             className={`relative sm:hidden ${canCreate ? 'flex-1' : 'w-full'}`}
@@ -177,6 +208,21 @@ export function FacilityListActions({
                       Sửa nhanh
                     </button>
                   )}
+                  {canTransfer && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={menuItemClass}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setTransferMode(true);
+                        setSelectedFacilityIds([]);
+                      }}
+                    >
+                      <ArrowRightLeft size={15} className="text-primary" />
+                      Điều chuyển
+                    </button>
+                  )}
                   {canShowDelete && (
                     <button
                       type="button"
@@ -203,7 +249,23 @@ export function FacilityListActions({
             disabled={exportState.disabled}
             runExport={exportState.runExport}
           />
-          {canQuickEdit && !deleteMode && (
+          {canTransfer && !deleteMode && !transferMode && (
+            <>
+              <TransferInbox onChanged={reloadFacilities} />
+              <button
+                type="button"
+                onClick={() => {
+                  setTransferMode(true);
+                  setSelectedFacilityIds([]);
+                }}
+                className="border-border bg-background text-foreground hover:bg-muted inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium shadow-sm transition"
+              >
+                <ArrowRightLeft size={16} aria-hidden />
+                Điều chuyển
+              </button>
+            </>
+          )}
+          {canQuickEdit && !deleteMode && !transferMode && (
             <button
               type="button"
               onClick={() => setQuickEditOpen(true)}
@@ -213,7 +275,7 @@ export function FacilityListActions({
               Sửa nhanh
             </button>
           )}
-          {canShowDelete && !deleteMode && (
+          {canShowDelete && !deleteMode && !transferMode && (
             <button
               type="button"
               onClick={() => {
@@ -272,6 +334,21 @@ export function FacilityListActions({
           </button>
         )}
       </div>
+
+      {transferOpen && (
+        <TransferModal
+          facilityIds={selectedFacilityIds}
+          excludeAccountId={isMine ? accountId : undefined}
+          immediate={isAdmin}
+          onClose={(done) => {
+            setTransferOpen(false);
+            if (!done) return;
+            setTransferMode(false);
+            setSelectedFacilityIds([]);
+            reloadFacilities();
+          }}
+        />
+      )}
 
       {canQuickEdit && quickEditOpen && selectedBatchId && (
         <QuickEditModal

@@ -2,6 +2,7 @@ import type { IndustryFieldType } from '@/features/industry/types/industry.types
 import { arrangeColumns } from '@/features/table-column/arrange-columns';
 import {
   customDraft,
+  editableColumns,
   customValueText,
   parseCustomDraft,
 } from '@/features/table-column/custom-values';
@@ -11,7 +12,7 @@ import type {
   CustomValue,
   TableColumn,
 } from '@/features/table-column/types/table-column.types';
-import { facilityFormColumns } from '../../facility-column-rules';
+import { facilityRoleColumn } from '../../facility-column-rules';
 import { facilityFieldRules } from '../../facility-field-rules';
 import { createFacilitySchema } from '../../schemas/facility-create.schema';
 import type {
@@ -30,7 +31,8 @@ type Editor =
   | 'datetime-local'
   | 'time'
   | 'checkbox'
-  | 'select';
+  | 'select'
+  | 'multi';
 
 type BaseColumn = {
   id: string;
@@ -53,6 +55,10 @@ type BaseColumn = {
   ) => Option[];
   parse?: (raw: string) => CellValue;
   required?: boolean;
+  unavailable?: (
+    row: FacilityInRowType,
+    draft: RowDraft | undefined,
+  ) => string | undefined;
 };
 
 export type QuickEditColumn = BaseColumn &
@@ -88,6 +94,7 @@ export function emptyDraftTable(): DraftTable {
   };
 }
 
+const approvalAppendix = 'APPENDIX_3';
 const noSelection = { value: '', label: 'Chưa chọn' };
 const customEditors: Partial<Record<ColumnType, Editor>> = {
   TEXT: 'text',
@@ -106,7 +113,27 @@ const customEditors: Partial<Record<ColumnType, Editor>> = {
   BOOLEAN: 'checkbox',
   SELECT: 'select',
   ENUM: 'select',
+  MULTI_SELECT: 'multi',
+  MULTI_DROPLIST: 'multi',
 };
+
+const multiSeparator = ',';
+
+function multiIds(raw: string, options: TableColumn['options']) {
+  return raw
+    .split(/[,;\n]/)
+    .map((token) => token.trim())
+    .filter(Boolean)
+    .map((token) => {
+      const lower = token.toLocaleLowerCase('vi');
+      return (
+        options.find(
+          ({ id, label }) =>
+            id === token || label.toLocaleLowerCase('vi') === lower,
+        )?.id ?? token
+      );
+    });
+}
 
 function selectOptions(options: Option[], required: boolean) {
   return required ? options : [noSelection, ...options];
@@ -184,21 +211,32 @@ export function quickEditColumns(
     },
   });
 
-  const custom = facilityFormColumns(layout, {}).flatMap(
+  const appendix = facilityRoleColumn(layout, 'appendix');
+  const approvalScoped = Boolean(
+    appendix?.type === 'MULTI_DROPLIST' &&
+    appendix.options.some(
+      ({ id, hidden }) => id === approvalAppendix && !hidden,
+    ),
+  );
+  const inApprovalScope = (row: FacilityInRowType, draft?: RowDraft) => {
+    if (!appendix) return true;
+    const edited = draft?.get(appendix.id);
+    const ids = edited
+      ? multiIds(edited.raw, appendix.options)
+      : (row.customValues?.[appendix.id] ?? []);
+    return Array.isArray(ids) && ids.includes(approvalAppendix);
+  };
+  const custom = editableColumns(layout).flatMap(
     (column): QuickEditColumn[] => {
-      const editable =
-        column.role !== 'appendix2' &&
-        column.role !== 'appendix' &&
-        column.role !== 'approval';
-      const editor =
-        editable && column.type ? customEditors[column.type] : undefined;
+      const editor = column.type ? customEditors[column.type] : undefined;
+      const scoped = approvalScoped && column.role === 'approval';
       const options =
-        editor === 'select'
+        editor === 'select' || editor === 'multi'
           ? selectOptions(
               column.options
                 .filter(({ hidden }) => !hidden)
                 .map(({ id, label }) => ({ value: id, label })),
-              column.required,
+              column.required && editor === 'select' && !scoped,
             )
           : undefined;
       const singleColumn = [column];
@@ -209,13 +247,21 @@ export function quickEditColumns(
           kind: 'custom',
           location: column.type === 'LOCATION',
           label: column.label,
-          required: column.required,
+          required: column.required && !scoped,
           width:
             editor === 'checkbox'
               ? 140
-              : editor === 'datetime-local' || editor === 'longText'
+              : editor === 'datetime-local' ||
+                  editor === 'longText' ||
+                  editor === 'multi'
                 ? 240
                 : 192,
+          unavailable: scoped
+            ? (row, draft) =>
+                inApprovalScope(row, draft)
+                  ? undefined
+                  : 'Không thuộc diện thẩm duyệt, nghiệm thu'
+            : undefined,
           editor,
           options,
           selectedLabel:
@@ -230,12 +276,14 @@ export function quickEditColumns(
             if (!editor)
               return customValueText(column, row.customValues?.[column.id]);
             const raw = customDraft(singleColumn, row.customValues)[column.id];
+            if (Array.isArray(raw)) return raw.join(multiSeparator);
             return typeof raw === 'string' ? raw : '';
           },
           parse: editor
             ? (raw) => {
                 const { values, error } = parseCustomDraft(singleColumn, {
-                  [column.id]: raw,
+                  [column.id]:
+                    editor === 'multi' ? multiIds(raw, column.options) : raw,
                 });
                 return error ? { error } : { value: values[column.id] };
               }

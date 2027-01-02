@@ -27,6 +27,7 @@ import {
 } from './report-controls';
 import { reportText, withReportStatus, yesNo } from '../report-values';
 import { ReportExport } from './report-export';
+import { FacilityChangedBadge } from './facility-changes';
 
 const reportColumns: ColumnDef<Report>[] = [
   {
@@ -34,9 +35,10 @@ const reportColumns: ColumnDef<Report>[] = [
     header: 'Cơ sở',
     width: '18rem',
     cell: ({ facility }) => (
-      <p className="font-medium whitespace-normal">
-        {reportText(facility.name)}
-      </p>
+      <div className="whitespace-normal">
+        <p className="font-medium">{reportText(facility.name)}</p>
+        <FacilityChangedBadge changes={facility.changes} />
+      </div>
     ),
   },
   {

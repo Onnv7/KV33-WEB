@@ -3,6 +3,7 @@ import type { ColumnDef } from '@/shared/ui/data-table';
 import type { Penalty } from '../types/penalty.types';
 import { reportDate } from '../date-ranges';
 import { reportText } from '../report-values';
+import { FacilityChangedBadge } from './facility-changes';
 
 export function penaltyColumns(): ColumnDef<Penalty>[] {
   return [
@@ -16,6 +17,7 @@ export function penaltyColumns(): ColumnDef<Penalty>[] {
           <p className="text-muted-foreground">
             {reportText(facility.address)}
           </p>
+          <FacilityChangedBadge changes={facility.changes} />
         </div>
       ),
     },
@@ -50,6 +52,7 @@ export const penaltyDetailColumns: ColumnDef<Penalty>[] = [
       <div className="space-y-1 whitespace-normal">
         <p className="font-medium">{reportText(facility.name)}</p>
         <p className="text-muted-foreground">{reportText(facility.address)}</p>
+        <FacilityChangedBadge changes={facility.changes} />
         <div className="flex flex-wrap gap-1">
           <FacilityRoleValues values={facilityValues} />
         </div>

@@ -10,12 +10,19 @@ import type {
 import type { PenaltySaveBody, ReportPenalty } from './penalty.types';
 import type { LastUpdate } from '@/shared/types/last-update';
 
+export type FacilityChange = {
+  label: string;
+  reported: string;
+  current: string;
+};
+
 type ReportFacility = {
   id: string;
   name: string;
   address: string | null;
   ward: string | null;
   pc07RecordCode: string | null;
+  changes?: FacilityChange[];
 };
 
 type Officer = { officerId: string; officerName: string };
@@ -33,6 +40,8 @@ export type PendingReport = Officer & {
 
 export type ReportFields = {
   facilityStatus?: string;
+  appendix2?: string | null;
+  updateFacility?: boolean;
   insuranceRequired: boolean;
   note: string;
   penalty?: PenaltySaveBody;

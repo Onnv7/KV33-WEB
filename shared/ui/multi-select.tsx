@@ -18,6 +18,7 @@ type MultiSelectProps<T extends string = string> = {
   id?: string;
   disabled?: boolean;
   'aria-label'?: string;
+  compact?: boolean;
 };
 
 export function MultiSelect<T extends string = string>({
@@ -29,6 +30,7 @@ export function MultiSelect<T extends string = string>({
   id,
   disabled,
   'aria-label': ariaLabel,
+  compact = false,
 }: MultiSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const valueId = id ? `${id}-value` : undefined;
@@ -86,7 +88,7 @@ export function MultiSelect<T extends string = string>({
         aria-describedby={valueId}
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`bg-background flex h-10 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left text-sm transition outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`bg-background flex w-full items-center justify-between gap-2 rounded-lg border text-left transition ${compact ? 'h-8 px-2 text-xs' : 'h-10 px-3 text-sm'} outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
           open
             ? 'border-primary ring-primary/10 ring-2'
             : 'border-border hover:border-primary/50'
@@ -97,9 +99,11 @@ export function MultiSelect<T extends string = string>({
             <span className="text-muted-foreground">{placeholder}</span>
           ) : (
             <span className="text-foreground font-medium">
-              {selectedLabels.length > 0
-                ? `${selectedLabels.length} mục đã chọn`
-                : `${value.length} mục đã chọn`}
+              {compact && selectedLabels.length > 0
+                ? selectedLabels.join(', ')
+                : selectedLabels.length > 0
+                  ? `${selectedLabels.length} mục đã chọn`
+                  : `${value.length} mục đã chọn`}
             </span>
           )}
         </span>

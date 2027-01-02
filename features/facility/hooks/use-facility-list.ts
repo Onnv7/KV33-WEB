@@ -42,6 +42,7 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
   const [viewOpen, setViewOpen] = useState(false);
   const [selectedFacilityId, setSelectedFacilityId] = useState('');
   const [deleteMode, setDeleteMode] = useState(false);
+  const [transferMode, setTransferMode] = useState(false);
   const [selectedFacilityIds, setSelectedFacilityIds] = useState<string[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -93,6 +94,9 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
     batches.find((batch) => batch.id === selectedBatchId)?.status ===
     BatchStatus.OPEN;
   const canModify = !!selectedBatchId && (isBatchOpen || isAdmin);
+  const canTransfer =
+    isBatchOpen &&
+    (isAdmin || (isMine && user?.role === Role.INSPECTION_OFFICER));
   const canEditMine = isMine && canModify;
   const canEditAll = !isMine && isAdmin && !!selectedBatchId;
 
@@ -217,6 +221,9 @@ export function useFacilityList({ scope }: FacilityListViewProps) {
     setSelectedFacilityId,
     deleteMode,
     setDeleteMode,
+    transferMode,
+    setTransferMode,
+    canTransfer,
     selectedFacilityIds,
     setSelectedFacilityIds,
     isDeleting,

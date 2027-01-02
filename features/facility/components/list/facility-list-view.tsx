@@ -41,6 +41,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
     viewOpen,
     selectedFacilityId,
     deleteMode,
+    transferMode,
     selectedFacilityIds,
     setSelectedFacilityIds,
     isDeleting,
@@ -128,7 +129,7 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
           sorting={sorting}
           onSortChange={changeSort}
           onRowDoubleClick={(facility) => {
-            if (deleteMode) return;
+            if (deleteMode || transferMode) return;
             if (canModify && (isMine || isAdmin)) {
               openEdit(facility.id);
             } else {
@@ -146,10 +147,10 @@ export function FacilityListView({ scope }: FacilityListViewProps) {
             onPageChange: handlePageChange,
             onPageSizeChange: handlePageSizeChange,
           }}
-          selectable={canDelete && canModify && deleteMode}
+          selectable={(canDelete && canModify && deleteMode) || transferMode}
           selectedRowIds={selectedFacilityIds}
           onSelectionChange={setSelectedFacilityIds}
-          canSelectRow={(row) => row.canDelete}
+          canSelectRow={(row) => transferMode || row.canDelete}
         />
         {canDelete && (
           <>

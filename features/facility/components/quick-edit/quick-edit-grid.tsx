@@ -8,6 +8,7 @@ import {
 } from '@/shared/constants/enum.constant';
 import { Badge } from '@/shared/ui/badge';
 import DropList from '@/shared/ui/drop-list';
+import { MultiSelect } from '@/shared/ui/multi-select';
 import {
   choiceClass,
   inputClass,
@@ -91,8 +92,31 @@ function QuickEditCell({
     title: error,
   };
   const compactClass = 'h-8! px-2! text-xs!';
+  const unavailable = column.unavailable?.(row, draft);
+  if (unavailable)
+    return (
+      <span
+        className="text-muted-foreground truncate italic"
+        title={unavailable}
+      >
+        {unavailable}
+      </span>
+    );
 
   switch (column.editor) {
+    case 'multi':
+      return (
+        <MultiSelect
+          compact
+          className="min-w-0 flex-1"
+          disabled={disabled}
+          aria-label={column.label}
+          placeholder="Chưa chọn"
+          value={raw.split(',').filter(Boolean)}
+          options={column.options ?? []}
+          onChange={(ids) => setValue(ids.join(','))}
+        />
+      );
     case 'select':
       return (
         <DropList

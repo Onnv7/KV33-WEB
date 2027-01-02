@@ -27,25 +27,19 @@ export type OfficerCounts = {
 
 export type TrendPoint = { day: string; reported: number; penalties: number };
 
-export type PeriodCounts = {
-  day: number;
-  week: number;
-  month: number;
-  range: number;
-};
-
 export type OfficerStatsRow = {
   accountId: string;
   name: string;
   managed: { active: number; new: number; ended: number };
-  registered: PeriodCounts;
-  penalties: PeriodCounts;
+  inspected: number;
+  penalties: number;
+  penaltyAmount: number;
 };
 
 export type OfficerStatsView = {
-  day: string;
+  from: string;
+  to: string;
   batch: OverviewBatch;
-  periods: Record<keyof PeriodCounts, { from: string; to: string }>;
   officers: OfficerStatsRow[];
 };
 
